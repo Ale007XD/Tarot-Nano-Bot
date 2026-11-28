@@ -706,6 +706,10 @@ class MultiProviderLLMClient:
             return provider.active_model
 
         cleaned = requested_model.strip()
+        default_cfg_model = str(getattr(bot_config, "LLM_MODEL", "") or "").strip()
+        if default_cfg_model and cleaned == default_cfg_model:
+            return provider.active_model
+
         own_prefix = f"{provider.litellm_prefix}/"
         if cleaned.startswith(own_prefix):
             return self._normalize_model_id(provider, cleaned) or provider.active_model

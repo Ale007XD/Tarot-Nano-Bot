@@ -8,6 +8,7 @@ from aiogram import Router
 from aiogram.filters import Command
 from aiogram.types import Message
 
+from bot.config import LLM_MODEL
 from bot.database import delete_pending_execution, save_reading
 from bot.keyboards import share_kb
 from bot.vm_runner import get_trace_hash, run_full_reading
@@ -30,6 +31,7 @@ async def test_payment(message: Message) -> None:
         trace = await run_full_reading(
             user_id=user_id,
             free_spreads=1,
+            model=LLM_MODEL,
         )
     except Exception as e:
         logging.error(f"[test_payment] run_full_reading failed: {e}")

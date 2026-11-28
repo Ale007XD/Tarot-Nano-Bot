@@ -11,7 +11,7 @@ from aiogram.types import CallbackQuery, FSInputFile
 from aiogram.types.media_union import MediaUnion
 from aiogram.utils.media_group import MediaGroupBuilder
 
-from bot.config import TAROT_SALT
+from bot.config import LLM_MODEL, TAROT_SALT
 from bot.database import (
     get_user,
     save_pending_execution,
@@ -91,6 +91,7 @@ async def draw(callback: CallbackQuery) -> None:
             user_id=user_id,
             execution_date=execution_date,
             salt=TAROT_SALT,
+            model=LLM_MODEL,
             language=lang,
         )
     except Exception as e:
@@ -164,6 +165,7 @@ async def full_reading(callback: CallbackQuery) -> None:
         trace = await run_full_reading(
             user_id=user_id,
             free_spreads=free_spreads,
+            model=LLM_MODEL,
             language=lang,
         )
     except Exception as e:

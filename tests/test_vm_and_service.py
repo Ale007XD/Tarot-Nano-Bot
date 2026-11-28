@@ -183,3 +183,55 @@ async def test_tarot_and_payment_handlers_end_to_end(
     assert len(readings_after) == 2
     assert readings_after[0][1] == "past_present_future"
     assert readings_after[0][4] == 1  # paid=1
+
+
+@pytest.mark.asyncio
+async def test_legacy_llm_model_patch_compat_and_admin_override(
+    isolated_db: str,
+    clean_global_llm_client: MultiProviderLLMClient,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from unittest.mock import MagicMock, patch
+
+    from bot.handlers.tarot import draw
+
+    # 1) Legacy test compatibility: `patch("bot.handlers.tarot.LLM_MODEL", ...)` and
+    # `patch("bot.handlers.payment.LLM_MODEL", ...)` must work without AttributeError.
+    with (
+        patch("bot.handlers.tarot.LLM_MODEL", "test-model"),
+        patch("bot.handlers.payment.LLM_MODEL", "test-model"),
+        patch("bot.handlers.tarot.run_card_of_day", new=AsyncMock()) as mock_run,
+    ):
+        mock_run.return_value = MagicMock(status="FAILED", steps=[])
+        cb = MagicMock()
+        cb.from_user = MagicMock(id=101, language_code="en")
+        cb.message = MagicMock(answer=AsyncMock())
+        cb.answer = AsyncMock()
+        await draw(cb)
+        assert mock_run.await_args.kwargs["model"] == "test-model"
+
+    # 2) Runtime admin override: even when tarot.py passes global LLM_MODEL
+    # ("openrouter/mistralai/mistral-7b-instruct"), an admin model change on OpenRouter wins!
+    await clean_global_llm_client.reload_provider(
+        "openrouter", "or-live-key-1234", persist=False, check_health=False
+    )
+    await clean_global_llm_client.set_custom_model(
+        "openrouter", "deepseek/deepseek-r1:free", persist=False
+    )
+
+    mock_acompletion = AsyncMock(
+        return_value=make_litellm_response(
+            content="Admin override model used.",
+            model="openrouter/deepseek/deepseek-r1:free",
+        )
+    )
+    monkeypatch.setattr(llm_module, "acompletion", mock_acompletion)
+
+    cb2 = MagicMock()
+    cb2.from_user = MagicMock(id=101, language_code="en")
+    cb2.message = MagicMock(answer=AsyncMock(), answer_photo=AsyncMock())
+    cb2.answer = AsyncMock()
+    await draw(cb2)
+
+    mock_acompletion.assert_awaited_once()
+    assert mock_acompletion.await_args.kwargs["model"] == "openrouter/deepseek/deepseek-r1:free"
