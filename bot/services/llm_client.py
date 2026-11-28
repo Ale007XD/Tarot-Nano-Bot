@@ -364,7 +364,10 @@ class MultiProviderLLMClient:
         self._sort_providers()
         logger.info(
             "Loaded LLM provider overrides from DB: %s",
-            [(p.name, p.active_model, p.priority, p.enabled, bool(p.api_key)) for p in self.providers],
+            [
+                (p.name, p.active_model, p.priority, p.enabled, bool(p.api_key))
+                for p in self.providers
+            ],
         )
 
     async def _persist_provider(self, provider: Provider) -> None:
@@ -541,7 +544,10 @@ class MultiProviderLLMClient:
 
         if norm not in provider.models:
             provider.models.append(norm)
-        if norm not in PROVIDER_TEMPLATES[provider.name]["models"] and norm not in provider.custom_models:
+        if (
+            norm not in PROVIDER_TEMPLATES[provider.name]["models"]
+            and norm not in provider.custom_models
+        ):
             provider.custom_models.append(norm)
 
         provider.active_model = norm
@@ -942,7 +948,11 @@ class MultiProviderLLMClient:
         if response_format and provider.name in ("groq", "openai", "gemini", "openrouter"):
             params["response_format"] = response_format
 
-        if reasoning_effort and provider.name == "groq" and provider_model.startswith("openai/gpt-oss"):
+        if (
+            reasoning_effort
+            and provider.name == "groq"
+            and provider_model.startswith("openai/gpt-oss")
+        ):
             params["reasoning_effort"] = reasoning_effort
 
         response = await acompletion(**params)

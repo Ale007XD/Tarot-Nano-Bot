@@ -40,9 +40,9 @@ def test_provider_aliases_and_masking() -> None:
 
 def test_rate_limit_and_auth_helpers() -> None:
     assert _rate_limit_wait(Exception("500 Internal Error")) is None
-    assert _rate_limit_wait(Exception("429 Rate limit reached, try again in 6.5s")) == pytest.approx(
-        6.5
-    )
+    assert _rate_limit_wait(
+        Exception("429 Rate limit reached, try again in 6.5s")
+    ) == pytest.approx(6.5)
     assert _rate_limit_wait(
         Exception("Rate limit exceeded: Please try again in 1m20s")
     ) == pytest.approx(80.0)
@@ -95,6 +95,7 @@ async def test_primary_provider_calls_litellm_with_expected_params(
     }
 
     mock_acompletion.assert_awaited_once()
+    assert mock_acompletion.await_args is not None
     call_kwargs = mock_acompletion.await_args.kwargs
     assert call_kwargs["model"] == "openrouter/mistralai/mistral-7b-instruct"
     assert call_kwargs["api_key"] == "or-key-11112222"
@@ -186,7 +187,7 @@ async def test_short_rate_limit_waits_and_retries_same_provider(
             raise RuntimeError("429 Rate limit reached. Please try again in 2.5s")
         return make_litellm_response(content="Recovered on retry", model=kwargs["model"])
 
-    monkeypatch.setattr(llm_module.asyncio, "sleep", fake_sleep)
+    monkeypatch.setattr("bot.services.llm_client.asyncio.sleep", fake_sleep)
     monkeypatch.setattr(llm_module, "acompletion", fake_acompletion)
 
     resp = await client.chat_with_fallback(messages=[Message(role="user", content="Hi")])
@@ -243,21 +244,23 @@ async def test_health_checks_per_provider_auth_headers(
         async def __aexit__(self, *args: object) -> None:
             return None
 
-        async def get(
-            self, url: str, headers: dict[str, str], timeout: float
-        ) -> SimpleNamespace:
+        async def get(self, url: str, headers: dict[str, str], timeout: float) -> SimpleNamespace:
             recorded_requests.append((url, dict(headers)))
             if "openai.com" in url:
                 return SimpleNamespace(status_code=401)
             return SimpleNamespace(status_code=200)
 
-    monkeypatch.setattr(llm_module.httpx, "AsyncClient", DummyAsyncClient)
+    monkeypatch.setattr("bot.services.llm_client.httpx.AsyncClient", DummyAsyncClient)
 
     await client.check_health()
 
     by_url = {url: hdrs for url, hdrs in recorded_requests}
-    assert by_url["https://openrouter.ai/api/v1/auth/key"]["Authorization"] == "Bearer or-secret-key"
-    assert by_url["https://api.groq.com/openai/v1/models"]["Authorization"] == "Bearer gsk-secret-key"
+    assert (
+        by_url["https://openrouter.ai/api/v1/auth/key"]["Authorization"] == "Bearer or-secret-key"
+    )
+    assert (
+        by_url["https://api.groq.com/openai/v1/models"]["Authorization"] == "Bearer gsk-secret-key"
+    )
     assert by_url["https://api.openai.com/v1/models"]["Authorization"] == "Bearer sk-secret-key"
     assert (
         by_url["https://generativelanguage.googleapis.com/v1beta/models"]["x-goog-api-key"]

@@ -71,9 +71,7 @@ async def test_vm_full_reading_free_and_paywall_flows(
     await clean_global_llm_client.reload_provider(
         "groq", "gsk-key-99998888", persist=False, check_health=False
     )
-    await clean_global_llm_client.set_custom_model(
-        "groq", "llama-3.3-70b-versatile", persist=False
-    )
+    await clean_global_llm_client.set_custom_model("groq", "llama-3.3-70b-versatile", persist=False)
 
     mock_acompletion = AsyncMock(
         return_value=make_litellm_response(
@@ -97,6 +95,7 @@ async def test_vm_full_reading_free_and_paywall_flows(
     ok_trace = await run_full_reading(user_id=7, free_spreads=1, language="ru")
     assert str(ok_trace.status).upper().endswith("SUCCESS")
     mock_acompletion.assert_awaited_once()
+    assert mock_acompletion.await_args is not None
     assert mock_acompletion.await_args.kwargs["model"] == "groq/llama-3.3-70b-versatile"
     assert mock_acompletion.await_args.kwargs["api_key"] == "gsk-key-99998888"
 
@@ -208,6 +207,7 @@ async def test_legacy_llm_model_patch_compat_and_admin_override(
         cb.message = MagicMock(answer=AsyncMock())
         cb.answer = AsyncMock()
         await draw(cb)
+        assert mock_run.await_args is not None
         assert mock_run.await_args.kwargs["model"] == "test-model"
 
     # 2) Runtime admin override: even when tarot.py passes global LLM_MODEL
@@ -234,4 +234,5 @@ async def test_legacy_llm_model_patch_compat_and_admin_override(
     await draw(cb2)
 
     mock_acompletion.assert_awaited_once()
+    assert mock_acompletion.await_args is not None
     assert mock_acompletion.await_args.kwargs["model"] == "openrouter/deepseek/deepseek-r1:free"

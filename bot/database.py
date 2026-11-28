@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import json
+from typing import Any
 
 import aiosqlite
 
@@ -325,7 +326,7 @@ async def get_reading_by_trace_hash(trace_hash: str) -> tuple[int, str, str, str
 # ---------------------------------------------------------------------------
 
 
-def _row_to_provider_dict(row: aiosqlite.Row | tuple[object, ...]) -> dict[str, object]:
+def _row_to_provider_dict(row: aiosqlite.Row | tuple[Any, ...]) -> dict[str, Any]:
     raw_custom = str(row[5]) if row[5] else "[]"
     try:
         parsed_custom = json.loads(raw_custom)
@@ -343,7 +344,7 @@ def _row_to_provider_dict(row: aiosqlite.Row | tuple[object, ...]) -> dict[str, 
     }
 
 
-async def get_llm_providers() -> list[dict[str, object]]:
+async def get_llm_providers() -> list[dict[str, Any]]:
     """Return all persisted LLM provider configurations ordered by priority."""
     async with aiosqlite.connect(DB_PATH) as db:
         cursor = await db.execute(
@@ -354,7 +355,7 @@ async def get_llm_providers() -> list[dict[str, object]]:
         return [_row_to_provider_dict(row) for row in rows]
 
 
-async def get_llm_provider(name: str) -> dict[str, object] | None:
+async def get_llm_provider(name: str) -> dict[str, Any] | None:
     """Return persisted configuration for a single provider, or None."""
     async with aiosqlite.connect(DB_PATH) as db:
         cursor = await db.execute(
@@ -386,9 +387,7 @@ async def upsert_llm_provider(
         else str(existing["active_model"] if existing else "")
     )
     final_priority = (
-        priority
-        if priority is not None
-        else int(existing["priority"] if existing else 0)  # type: ignore[arg-type]
+        priority if priority is not None else int(existing["priority"] if existing else 0)
     )
     final_enabled = (
         int(enabled)

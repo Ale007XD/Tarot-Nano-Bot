@@ -308,11 +308,7 @@ def _render_llm_dashboard() -> tuple[str, InlineKeyboardMarkup]:
         elif not info["has_key"]:
             state_note = " [НЕТ КЛЮЧА]"
 
-        line = (
-            f"{icon} #{prio} {display}{state_note}\n"
-            f"   Модель: {model}\n"
-            f"   Ключ: {masked}"
-        )
+        line = f"{icon} #{prio} {display}{state_note}\n   Модель: {model}\n   Ключ: {masked}"
         if rt:
             line += f" | {rt:.0f} ms"
         if errs:
@@ -321,9 +317,7 @@ def _render_llm_dashboard() -> tuple[str, InlineKeyboardMarkup]:
             line += f"\n   ⚠️ {str(last_err)[:80]}"
         lines.append(line)
 
-    lines.append(
-        "\nВыберите провайдера ниже для смены модели, ключа или приоритета."
-    )
+    lines.append("\nВыберите провайдера ниже для смены модели, ключа или приоритета.")
     return "\n\n".join(lines), admin_llm_home_kb(infos)
 
 
@@ -609,9 +603,7 @@ async def handle_admin_llm_callback(
         if rendered:
             text, kb = rendered
             await _safe_edit_text(callback.message, text, reply_markup=kb)
-        await callback.answer(
-            "✅ Приоритет обновлён" if moved else "Крайняя позиция в списке"
-        )
+        await callback.answer("✅ Приоритет обновлён" if moved else "Крайняя позиция в списке")
         return
 
     if action == "toggle" and len(parts) >= 3:
@@ -676,10 +668,7 @@ async def handle_admin_llm_callback(
             await state.set_state(AdminLLMStates.waiting_for_custom_model)
             await state.update_data(provider=prov.name)
         example = _PROVIDER_EXAMPLES.get(prov.name, prov.active_model)
-        prompt_text = (
-            f"✏️ Отправьте ID модели для {prov.display_name}.\n\n"
-            f"Пример: {example}"
-        )
+        prompt_text = f"✏️ Отправьте ID модели для {prov.display_name}.\n\nПример: {example}"
         await _safe_edit_text(
             callback.message,
             prompt_text,

@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from collections.abc import Iterator
 from types import SimpleNamespace
 from typing import Any
 
@@ -47,15 +48,11 @@ async def isolated_db(tmp_path: Any, monkeypatch: pytest.MonkeyPatch) -> str:
 
 
 @pytest.fixture
-def clean_global_llm_client(monkeypatch: pytest.MonkeyPatch) -> MultiProviderLLMClient:
+def clean_global_llm_client(monkeypatch: pytest.MonkeyPatch) -> Iterator[MultiProviderLLMClient]:
     """Reset the global `llm_client` singleton to clean empty-key state before & after test."""
     llm_client.stop_health_monitor()
-    llm_client._setup_providers(
-        env_keys={"openrouter": "", "groq": "", "openai": "", "gemini": ""}
-    )
+    llm_client._setup_providers(env_keys={"openrouter": "", "groq": "", "openai": "", "gemini": ""})
     llm_client.retry_delay = 0.0
     yield llm_client
     llm_client.stop_health_monitor()
-    llm_client._setup_providers(
-        env_keys={"openrouter": "", "groq": "", "openai": "", "gemini": ""}
-    )
+    llm_client._setup_providers(env_keys={"openrouter": "", "groq": "", "openai": "", "gemini": ""})

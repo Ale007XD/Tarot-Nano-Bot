@@ -62,8 +62,7 @@ async def test_admin_filter_blocks_non_admin_users(
     assert admin_module._is_admin(_make_mock_message(user_id=NON_ADMIN_UID)) is False
     assert admin_module._is_admin(_make_mock_callback("adm_llm:home", user_id=ADMIN_UID)) is True
     assert (
-        admin_module._is_admin(_make_mock_callback("adm_llm:home", user_id=NON_ADMIN_UID))
-        is False
+        admin_module._is_admin(_make_mock_callback("adm_llm:home", user_id=NON_ADMIN_UID)) is False
     )
 
 
@@ -103,9 +102,7 @@ async def test_slash_commands_setkey_setmodel_setpriority(
     msg_model = _make_mock_message(text="/setmodel openrouter deepseek/deepseek-r1:free")
     await admin_module.cmd_setmodel(
         msg_model,
-        CommandObject(
-            prefix="/", command="setmodel", args="openrouter deepseek/deepseek-r1:free"
-        ),
+        CommandObject(prefix="/", command="setmodel", args="openrouter deepseek/deepseek-r1:free"),
     )
     assert (
         clean_global_llm_client.get_provider("openrouter").active_model  # type: ignore[union-attr]
