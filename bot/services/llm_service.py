@@ -1,9 +1,11 @@
 # bot/services/llm_service.py
-import json
+from __future__ import annotations
 
-import httpx
+import logging
 
-from bot.config import OPENAI_API_KEY, OPENROUTER_API_KEY, USE_OPENROUTER
+from bot.services.llm_client import LLMConfigurationError, Message, llm_client
+
+logger = logging.getLogger(__name__)
 
 
 async def generate_reading(cards: str) -> str:
@@ -17,40 +19,14 @@ Cards:
 
 Explain past, present and future in 2-3 beautiful paragraphs.
 """
-
     try:
-        if USE_OPENROUTER:
-            if not OPENROUTER_API_KEY:
-                raise ValueError("OPENROUTER_API_KEY is missing in .env")
-
-            headers = {"Authorization": f"Bearer {OPENROUTER_API_KEY}"}
-            json_data = {
-                "model": "mistralai/mistral-7b-instruct:free",
-                "messages": [{"role": "user", "content": prompt}],
-            }
-            url = "https://openrouter.ai/api/v1/chat/completions"
-        else:
-            if not OPENAI_API_KEY:
-                raise ValueError("OPENAI_API_KEY is missing in .env")
-            headers = {"Authorization": f"Bearer {OPENAI_API_KEY}"}
-            json_data = {
-                "model": "gpt-4o-mini",
-                "messages": [{"role": "user", "content": prompt}],
-            }
-            url = "https://api.openai.com/v1/chat/completions"
-
-        async with httpx.AsyncClient(timeout=20.0) as client:
-            r = await client.post(url, headers=headers, json=json_data)
-            data = r.json()
-
-            if r.status_code != 200 or "choices" not in data:
-                error_msg = data.get("error", {}).get("message", str(data))
-                print(f"❌ LLM ERROR {r.status_code}: {error_msg}")
-                print(f"Full response: {json.dumps(data, ensure_ascii=False, indent=2)}")
-                return "🔮 Оракул сейчас в медитации... Попробуйте чуть позже или проверьте API-ключ в .env"
-
-            return str(data["choices"][0]["message"]["content"])
-
+        response = await llm_client.chat_with_fallback(
+            messages=[Message(role="user", content=prompt)]
+        )
+        return response.content
+    except LLMConfigurationError as e:
+        logger.error("LLM configuration error: %s", e)
+        return "🔮 Оракул сейчас в медитации... Попробуйте чуть позже или проверьте API-ключ."
     except Exception as e:
-        print(f"🚨 LLM Exception: {type(e).__name__}: {e}")
+        logger.error("LLM Exception (%s): %s", type(e).__name__, e)
         return "🔮 Судьба шепчет... (временная техническая пауза, попробуйте через минуту)"

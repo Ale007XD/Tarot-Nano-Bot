@@ -71,3 +71,162 @@ def share_kb(lang: str = "en") -> InlineKeyboardMarkup:
             ]
         ]
     )
+
+
+# ---------------------------------------------------------------------------
+# Admin Multi-Provider LLM Keyboards
+# ---------------------------------------------------------------------------
+
+
+def provider_status_icon(info: dict[str, object]) -> str:
+    if not info.get("enabled", True):
+        return "⏸"
+    if not info.get("has_key", False):
+        return "⚪️"
+    status = str(info.get("status", ""))
+    if status == "healthy":
+        return "🟢"
+    if status == "degraded":
+        return "🟡"
+    return "🔴"
+
+
+def admin_main_kb() -> InlineKeyboardMarkup:
+    return InlineKeyboardMarkup(
+        inline_keyboard=[
+            [
+                InlineKeyboardButton(
+                    text="🤖 Управление LLM и ключами",
+                    callback_data="adm_llm:home",
+                )
+            ]
+        ]
+    )
+
+
+def admin_llm_home_kb(providers_info: list[dict[str, object]]) -> InlineKeyboardMarkup:
+    rows: list[list[InlineKeyboardButton]] = []
+    for p in providers_info:
+        icon = provider_status_icon(p)
+        name = str(p["name"])
+        display = str(p.get("display_name", name))
+        prio = p.get("priority", 0)
+        active_model = str(p.get("active_model", ""))
+        short_model = active_model.split("/")[-1][:22]
+        rows.append(
+            [
+                InlineKeyboardButton(
+                    text=f"{icon} #{prio} {display} · {short_model}",
+                    callback_data=f"adm_llm:prov:{name}",
+                )
+            ]
+        )
+    rows.append(
+        [
+            InlineKeyboardButton(
+                text="🔄 Проверить здоровье всех провайдеров",
+                callback_data="adm_llm:health",
+            )
+        ]
+    )
+    return InlineKeyboardMarkup(inline_keyboard=rows)
+
+
+def admin_provider_detail_kb(provider_info: dict[str, object]) -> InlineKeyboardMarkup:
+    name = str(provider_info["name"])
+    enabled = bool(provider_info.get("enabled", True))
+    toggle_label = "⏸ Выключить провайдер" if enabled else "▶️ Включить провайдер"
+    return InlineKeyboardMarkup(
+        inline_keyboard=[
+            [
+                InlineKeyboardButton(
+                    text="🔑 Загрузить / сменить API-ключ",
+                    callback_data=f"adm_llm:key:{name}",
+                )
+            ],
+            [
+                InlineKeyboardButton(
+                    text="🧠 Выбрать модель",
+                    callback_data=f"adm_llm:models:{name}",
+                )
+            ],
+            [
+                InlineKeyboardButton(
+                    text="⬆️ Приоритет выше",
+                    callback_data=f"adm_llm:prio:{name}:up",
+                ),
+                InlineKeyboardButton(
+                    text="⬇️ Приоритет ниже",
+                    callback_data=f"adm_llm:prio:{name}:down",
+                ),
+            ],
+            [
+                InlineKeyboardButton(
+                    text=toggle_label,
+                    callback_data=f"adm_llm:toggle:{name}",
+                ),
+                InlineKeyboardButton(
+                    text="🩺 Проверить",
+                    callback_data=f"adm_llm:check:{name}",
+                ),
+            ],
+            [
+                InlineKeyboardButton(
+                    text="⬅️ К списку провайдеров",
+                    callback_data="adm_llm:home",
+                )
+            ],
+        ]
+    )
+
+
+def admin_provider_models_kb(provider_info: dict[str, object]) -> InlineKeyboardMarkup:
+    name = str(provider_info["name"])
+    active_model = str(provider_info.get("active_model", ""))
+    models = provider_info.get("models", [])
+    rows: list[list[InlineKeyboardButton]] = []
+    if isinstance(models, list):
+        for idx, m in enumerate(models):
+            model_str = str(m)
+            marker = "✅ " if model_str == active_model else "▫️ "
+            label = f"{marker}{model_str}"
+            if len(label) > 60:
+                label = label[:57] + "..."
+            rows.append(
+                [
+                    InlineKeyboardButton(
+                        text=label,
+                        callback_data=f"adm_llm:pick:{name}:{idx}",
+                    )
+                ]
+            )
+    rows.append(
+        [
+            InlineKeyboardButton(
+                text="✏️ Ввести свою модель вручную",
+                callback_data=f"adm_llm:custom:{name}",
+            )
+        ]
+    )
+    rows.append(
+        [
+            InlineKeyboardButton(
+                text="⬅️ Назад к провайдеру",
+                callback_data=f"adm_llm:prov:{name}",
+            )
+        ]
+    )
+    return InlineKeyboardMarkup(inline_keyboard=rows)
+
+
+def admin_cancel_input_kb(provider_name: str) -> InlineKeyboardMarkup:
+    return InlineKeyboardMarkup(
+        inline_keyboard=[
+            [
+                InlineKeyboardButton(
+                    text="❌ Отмена",
+                    callback_data=f"adm_llm:cancel:{provider_name}",
+                )
+            ]
+        ]
+    )

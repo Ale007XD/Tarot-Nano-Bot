@@ -1,6 +1,8 @@
 # bot/database.py
 from __future__ import annotations
 
+import json
+
 import aiosqlite
 
 __all__ = [
@@ -19,6 +21,9 @@ __all__ = [
     "save_pending_execution",
     "get_pending_execution",
     "delete_pending_execution",
+    "upsert_llm_provider",
+    "get_llm_providers",
+    "get_llm_provider",
 ]
 
 from bot.config import DB_PATH
@@ -71,6 +76,19 @@ async def init_db() -> None:
                 execution_id TEXT NOT NULL,
                 trace_json  TEXT NOT NULL,
                 created_at  INTEGER NOT NULL DEFAULT (unixepoch())
+            )
+        """)
+
+        # Persisted runtime configuration for multi-provider LLM client
+        await db.execute("""
+            CREATE TABLE IF NOT EXISTS llm_providers(
+                name          TEXT PRIMARY KEY,
+                api_key       TEXT NOT NULL DEFAULT '',
+                active_model  TEXT NOT NULL DEFAULT '',
+                priority      INTEGER NOT NULL DEFAULT 0,
+                enabled       INTEGER NOT NULL DEFAULT 1,
+                custom_models TEXT NOT NULL DEFAULT '[]',
+                updated_at    INTEGER NOT NULL DEFAULT (unixepoch())
             )
         """)
 
@@ -300,3 +318,103 @@ async def get_reading_by_trace_hash(trace_hash: str) -> tuple[int, str, str, str
         if row is None:
             return None
         return (int(row[0]), str(row[1]), str(row[2]), str(row[3]))
+
+
+# ---------------------------------------------------------------------------
+# LLM Providers (persisted keys, models, priorities, enabled flags)
+# ---------------------------------------------------------------------------
+
+
+def _row_to_provider_dict(row: aiosqlite.Row | tuple[object, ...]) -> dict[str, object]:
+    raw_custom = str(row[5]) if row[5] else "[]"
+    try:
+        parsed_custom = json.loads(raw_custom)
+        custom_list = [str(m) for m in parsed_custom] if isinstance(parsed_custom, list) else []
+    except Exception:
+        custom_list = []
+    return {
+        "name": str(row[0]),
+        "api_key": str(row[1] or ""),
+        "active_model": str(row[2] or ""),
+        "priority": int(row[3]) if row[3] is not None else 0,
+        "enabled": bool(int(row[4])) if row[4] is not None else True,
+        "custom_models": custom_list,
+        "updated_at": int(row[6]) if len(row) > 6 and row[6] is not None else 0,
+    }
+
+
+async def get_llm_providers() -> list[dict[str, object]]:
+    """Return all persisted LLM provider configurations ordered by priority."""
+    async with aiosqlite.connect(DB_PATH) as db:
+        cursor = await db.execute(
+            "SELECT name, api_key, active_model, priority, enabled, custom_models, updated_at"
+            " FROM llm_providers ORDER BY priority ASC, name ASC"
+        )
+        rows = await cursor.fetchall()
+        return [_row_to_provider_dict(row) for row in rows]
+
+
+async def get_llm_provider(name: str) -> dict[str, object] | None:
+    """Return persisted configuration for a single provider, or None."""
+    async with aiosqlite.connect(DB_PATH) as db:
+        cursor = await db.execute(
+            "SELECT name, api_key, active_model, priority, enabled, custom_models, updated_at"
+            " FROM llm_providers WHERE name = ?",
+            (name,),
+        )
+        row = await cursor.fetchone()
+        if row is None:
+            return None
+        return _row_to_provider_dict(row)
+
+
+async def upsert_llm_provider(
+    name: str,
+    *,
+    api_key: str | None = None,
+    active_model: str | None = None,
+    priority: int | None = None,
+    enabled: bool | None = None,
+    custom_models: list[str] | None = None,
+) -> None:
+    """Insert or update persisted LLM provider settings (partial updates supported)."""
+    existing = await get_llm_provider(name)
+    final_key = api_key if api_key is not None else str(existing["api_key"] if existing else "")
+    final_model = (
+        active_model
+        if active_model is not None
+        else str(existing["active_model"] if existing else "")
+    )
+    final_priority = (
+        priority
+        if priority is not None
+        else int(existing["priority"] if existing else 0)  # type: ignore[arg-type]
+    )
+    final_enabled = (
+        int(enabled)
+        if enabled is not None
+        else int(bool(existing["enabled"]) if existing else True)
+    )
+    if custom_models is not None:
+        final_custom = json.dumps(custom_models)
+    elif existing is not None:
+        final_custom = json.dumps(existing["custom_models"])
+    else:
+        final_custom = "[]"
+
+    async with aiosqlite.connect(DB_PATH) as db:
+        await db.execute(
+            """
+            INSERT INTO llm_providers(name, api_key, active_model, priority, enabled, custom_models, updated_at)
+            VALUES(?, ?, ?, ?, ?, ?, unixepoch())
+            ON CONFLICT(name) DO UPDATE SET
+                api_key = excluded.api_key,
+                active_model = excluded.active_model,
+                priority = excluded.priority,
+                enabled = excluded.enabled,
+                custom_models = excluded.custom_models,
+                updated_at = unixepoch()
+            """,
+            (name, final_key, final_model, final_priority, final_enabled, final_custom),
+        )
+        await db.commit()

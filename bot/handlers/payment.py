@@ -8,7 +8,6 @@ from aiogram import F, Router
 from aiogram.types import Message, PreCheckoutQuery
 from pydantic import BaseModel, Field
 
-from bot.config import LLM_MODEL
 from bot.database import delete_pending_execution, save_reading
 from bot.i18n import lang_from_user, t
 from bot.keyboards import share_after_payment_kb
@@ -58,7 +57,6 @@ async def process_successful_payment(message: Message) -> None:
         resumed = await run_full_reading(
             user_id=user_id,
             free_spreads=1,
-            model=LLM_MODEL,
             language=lang,
         )
     except Exception as e:

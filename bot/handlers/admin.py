@@ -4,24 +4,51 @@ from __future__ import annotations
 
 import asyncio
 from datetime import datetime, timedelta
+from typing import Any
 
 import aiosqlite
 from aiogram import F, Router
 from aiogram.filters import Command, CommandObject
-from aiogram.types import FSInputFile, Message
+from aiogram.fsm.context import FSMContext
+from aiogram.fsm.state import State, StatesGroup
+from aiogram.types import CallbackQuery, FSInputFile, InlineKeyboardMarkup, Message
 
 from bot.config import ADMIN_ID
 from bot.database import DB_PATH, get_recent_traces, get_top_users, increment_free_spreads
+from bot.keyboards import (
+    admin_cancel_input_kb,
+    admin_llm_home_kb,
+    admin_main_kb,
+    admin_provider_detail_kb,
+    admin_provider_models_kb,
+    provider_status_icon,
+)
 from bot.observatory.trace_analyzer import TraceAnalyzer
+from bot.services.llm_client import llm_client, mask_api_key, resolve_provider_name
+
+
+def _is_admin(event: Message | CallbackQuery) -> bool:
+    return bool(event.from_user and event.from_user.id == ADMIN_ID)
+
 
 router = Router()
-router.message.filter(F.from_user.id == ADMIN_ID)
+router.message.filter(_is_admin)
+router.callback_query.filter(_is_admin)
+
+
+class AdminLLMStates(StatesGroup):
+    waiting_for_api_key = State()
+    waiting_for_custom_model = State()
 
 
 @router.message(Command("admin"))
 async def admin_help(message: Message) -> None:
     help_text = (
         "⚡️ Панель управления\n\n"
+        "🤖 /llm (/providers) — Управление LLM, моделями и ключами\n"
+        "🔑 /setkey <provider> <key> — Загрузить API-ключ\n"
+        "🧠 /setmodel <provider> <model> — Установить модель\n"
+        "🔢 /setpriority <provider> <N> — Приоритет провайдера\n\n"
         "📈 /stats — Статистика рантайма\n"
         "👥 /users — Топ пользователей по раскладам\n"
         "🔗 /traces — Последние 20 трейсов с хэшами\n"
@@ -30,7 +57,7 @@ async def admin_help(message: Message) -> None:
         "📂 /getdb — Скачать базу данных\n"
         "📜 /getlogs — Скачать логи bot.log\n"
     )
-    await message.answer(help_text, parse_mode=None)
+    await message.answer(help_text, parse_mode=None, reply_markup=admin_main_kb())
 
 
 @router.message(Command("stats"))
@@ -207,3 +234,526 @@ async def admin_traces(message: Message) -> None:
 
 # Alias for backward compatibility with tests
 give_spreads = admin_give
+
+
+# ---------------------------------------------------------------------------
+# Multi-Provider LLM Management (OpenRouter, Groq, OpenAI, Google Gemini)
+# ---------------------------------------------------------------------------
+
+_PROVIDER_EXAMPLES: dict[str, str] = {
+    "openrouter": "mistralai/mistral-7b-instruct или google/gemini-2.0-flash-exp:free",
+    "groq": "openai/gpt-oss-20b или llama-3.3-70b-versatile",
+    "openai": "gpt-4o-mini или gpt-4o",
+    "gemini": "gemini-2.5-flash или gemini-2.5-pro",
+}
+
+
+async def _safe_delete_message(message: Message) -> None:
+    try:
+        await message.delete()
+    except Exception:
+        pass
+
+
+async def _safe_edit_text(
+    message: Message,
+    text: str,
+    reply_markup: InlineKeyboardMarkup | None = None,
+) -> None:
+    try:
+        await message.edit_text(text, parse_mode=None, reply_markup=reply_markup)
+    except Exception as e:
+        if "message is not modified" in str(e).lower():
+            return
+        await message.answer(text, parse_mode=None, reply_markup=reply_markup)
+
+
+def _get_provider_merged_info(name: str) -> dict[str, Any] | None:
+    canonical = resolve_provider_name(name) or name
+    models_map = {str(p["name"]): p for p in llm_client.get_models_info()}
+    stats_map = {str(p["name"]): p for p in llm_client.get_provider_stats()}
+    if canonical not in models_map:
+        return None
+    merged = dict(models_map[canonical])
+    if canonical in stats_map:
+        merged.update(stats_map[canonical])
+        # Restore list of model strings overwritten by integer count in stats
+        merged["models"] = models_map[canonical]["models"]
+    return merged
+
+
+def _render_llm_dashboard() -> tuple[str, InlineKeyboardMarkup]:
+    infos = llm_client.get_models_info()
+    stats_by_name = {str(s["name"]): s for s in llm_client.get_provider_stats()}
+
+    lines = [
+        "🤖 Мультипровайдерная архитектура LLM (LiteLLM)",
+        "Порядок фоллбэка сверху вниз по приоритету:\n",
+    ]
+    for info in infos:
+        name = str(info["name"])
+        st = stats_by_name.get(name, {})
+        icon = provider_status_icon(info)
+        prio = info["priority"]
+        display = info["display_name"]
+        model = info["active_model"]
+        masked = info["masked_key"]
+        rt = st.get("response_time_ms", 0.0)
+        errs = st.get("error_count", 0)
+        last_err = st.get("last_error")
+
+        state_note = ""
+        if not info["enabled"]:
+            state_note = " [ВЫКЛЮЧЕН]"
+        elif not info["has_key"]:
+            state_note = " [НЕТ КЛЮЧА]"
+
+        line = (
+            f"{icon} #{prio} {display}{state_note}\n"
+            f"   Модель: {model}\n"
+            f"   Ключ: {masked}"
+        )
+        if rt:
+            line += f" | {rt:.0f} ms"
+        if errs:
+            line += f" | Ошибок: {errs}"
+        if last_err and info["has_key"]:
+            line += f"\n   ⚠️ {str(last_err)[:80]}"
+        lines.append(line)
+
+    lines.append(
+        "\nВыберите провайдера ниже для смены модели, ключа или приоритета."
+    )
+    return "\n\n".join(lines), admin_llm_home_kb(infos)
+
+
+def _render_provider_detail(name: str) -> tuple[str, InlineKeyboardMarkup] | None:
+    info = _get_provider_merged_info(name)
+    if info is None:
+        return None
+
+    icon = provider_status_icon(info)
+    enabled_str = "Включен" if info["enabled"] else "Выключен"
+    status_str = str(info["status"]) if info["has_key"] else "ключ не задан"
+    rt = float(info.get("response_time_ms") or 0.0)
+    errs = int(info.get("error_count") or 0)
+    last_err = info.get("last_error")
+
+    lines = [
+        f"{icon} Провайдер: {info['display_name']} ({info['name']})",
+        f"🔢 Приоритет: #{info['priority']}",
+        f"⚙️ Активность: {enabled_str}",
+        f"🩺 Статус: {status_str}",
+        f"🔑 API-ключ: {info['masked_key']}",
+        f"🧠 Активная модель: {info['active_model']}",
+        f"🔗 LiteLLM ID: {info['litellm_model']}",
+    ]
+    if rt > 0:
+        lines.append(f"⏱ Отклик: {rt:.0f} ms")
+    if errs > 0:
+        lines.append(f"❗️ Счётчик ошибок: {errs}")
+    if last_err and info["has_key"]:
+        lines.append(f"⚠️ Последняя ошибка: {str(last_err)[:160]}")
+
+    return "\n".join(lines), admin_provider_detail_kb(info)
+
+
+def _render_provider_models(name: str) -> tuple[str, InlineKeyboardMarkup] | None:
+    info = _get_provider_merged_info(name)
+    if info is None:
+        return None
+    text = (
+        f"🧠 Выбор модели для {info['display_name']}\n\n"
+        f"Текущая модель: {info['active_model']}\n"
+        f"LiteLLM строка: {info['litellm_model']}\n\n"
+        "Выберите пресет из списка или нажмите «Ввести свою модель вручную»:"
+    )
+    return text, admin_provider_models_kb(info)
+
+
+@router.message(Command("llm", "providers"))
+async def cmd_llm(message: Message, state: FSMContext | None = None) -> None:
+    if state is not None:
+        await state.clear()
+    text, kb = _render_llm_dashboard()
+    await message.answer(text, parse_mode=None, reply_markup=kb)
+
+
+@router.message(Command("cancel"))
+async def cmd_cancel(message: Message, state: FSMContext | None = None) -> None:
+    if state is not None:
+        current = await state.get_state()
+        await state.clear()
+        if current:
+            text, kb = _render_llm_dashboard()
+            await message.answer("❌ Ввод отменён.\n\n" + text, parse_mode=None, reply_markup=kb)
+            return
+    await message.answer("Нет активного ввода.", parse_mode=None)
+
+
+@router.message(Command("setkey"))
+async def cmd_setkey(
+    message: Message,
+    command: CommandObject,
+    state: FSMContext | None = None,
+) -> None:
+    if state is not None:
+        await state.clear()
+
+    if not command.args:
+        await message.answer(
+            "❗ Формат: /setkey <openrouter|groq|openai|gemini> <API_KEY>\n"
+            "Сообщение с ключом будет автоматически удалено из чата.",
+            parse_mode=None,
+        )
+        return
+
+    parts = command.args.strip().split(maxsplit=1)
+    if len(parts) < 2 or not parts[1].strip():
+        await message.answer(
+            "❗ Формат: /setkey <openrouter|groq|openai|gemini> <API_KEY>",
+            parse_mode=None,
+        )
+        return
+
+    raw_provider, raw_key = parts[0], parts[1].strip()
+    # Delete message containing secret key immediately
+    await _safe_delete_message(message)
+
+    canonical = resolve_provider_name(raw_provider)
+    if canonical is None:
+        await message.answer(
+            f"❌ Неизвестный провайдер '{raw_provider}'. Доступны: openrouter, groq, openai, gemini.",
+            parse_mode=None,
+        )
+        return
+
+    await llm_client.reload_provider(canonical, raw_key)
+    rendered = _render_provider_detail(canonical)
+    if rendered is None:
+        return
+    detail_text, kb = rendered
+    await message.answer(
+        f"✅ Ключ для {canonical} сохранён ({mask_api_key(raw_key)}).\n\n{detail_text}",
+        parse_mode=None,
+        reply_markup=kb,
+    )
+
+
+@router.message(Command("setmodel"))
+async def cmd_setmodel(
+    message: Message,
+    command: CommandObject,
+    state: FSMContext | None = None,
+) -> None:
+    if state is not None:
+        await state.clear()
+
+    if not command.args:
+        await message.answer(
+            "❗ Формат: /setmodel <openrouter|groq|openai|gemini> <model_id>",
+            parse_mode=None,
+        )
+        return
+
+    parts = command.args.strip().split(maxsplit=1)
+    if len(parts) < 2 or not parts[1].strip():
+        await message.answer(
+            "❗ Формат: /setmodel <openrouter|groq|openai|gemini> <model_id>",
+            parse_mode=None,
+        )
+        return
+
+    raw_provider, model_id = parts[0], parts[1].strip()
+    canonical = resolve_provider_name(raw_provider)
+    if canonical is None:
+        await message.answer(
+            f"❌ Неизвестный провайдер '{raw_provider}'. Доступны: openrouter, groq, openai, gemini.",
+            parse_mode=None,
+        )
+        return
+
+    ok = await llm_client.set_custom_model(canonical, model_id)
+    if not ok:
+        await message.answer("❌ Не удалось установить модель.", parse_mode=None)
+        return
+
+    rendered = _render_provider_detail(canonical)
+    if rendered is None:
+        return
+    detail_text, kb = rendered
+    await message.answer(
+        f"✅ Модель для {canonical} обновлена.\n\n{detail_text}",
+        parse_mode=None,
+        reply_markup=kb,
+    )
+
+
+@router.message(Command("setpriority"))
+async def cmd_setpriority(message: Message, command: CommandObject) -> None:
+    if not command.args:
+        await message.answer(
+            "❗ Формат: /setpriority <openrouter|groq|openai|gemini> <число >= 1>",
+            parse_mode=None,
+        )
+        return
+
+    parts = command.args.strip().split()
+    if len(parts) != 2:
+        await message.answer(
+            "❗ Формат: /setpriority <openrouter|groq|openai|gemini> <число >= 1>",
+            parse_mode=None,
+        )
+        return
+
+    canonical = resolve_provider_name(parts[0])
+    if canonical is None:
+        await message.answer(
+            f"❌ Неизвестный провайдер '{parts[0]}'. Доступны: openrouter, groq, openai, gemini.",
+            parse_mode=None,
+        )
+        return
+
+    try:
+        prio = int(parts[1])
+        if prio < 1:
+            raise ValueError
+    except ValueError:
+        await message.answer("❗ Приоритет должен быть целым числом >= 1.", parse_mode=None)
+        return
+
+    await llm_client.set_provider_priority(canonical, prio)
+    text, kb = _render_llm_dashboard()
+    await message.answer(
+        f"✅ Приоритет {canonical} установлен на #{prio}.\n\n{text}",
+        parse_mode=None,
+        reply_markup=kb,
+    )
+
+
+@router.callback_query(F.data.startswith("adm_llm:"))
+async def handle_admin_llm_callback(
+    callback: CallbackQuery,
+    state: FSMContext | None = None,
+) -> None:
+    if not callback.data or not isinstance(callback.message, Message):
+        await callback.answer()
+        return
+
+    parts = callback.data.split(":")
+    action = parts[1] if len(parts) > 1 else "home"
+
+    if action == "home":
+        if state is not None:
+            await state.clear()
+        text, kb = _render_llm_dashboard()
+        await _safe_edit_text(callback.message, text, reply_markup=kb)
+        await callback.answer()
+        return
+
+    if action == "health":
+        await callback.answer("🩺 Проверяю провайдеры...")
+        await llm_client.check_health()
+        text, kb = _render_llm_dashboard()
+        await _safe_edit_text(callback.message, text, reply_markup=kb)
+        return
+
+    if action == "prov" and len(parts) >= 3:
+        if state is not None:
+            await state.clear()
+        name = parts[2]
+        rendered = _render_provider_detail(name)
+        if rendered is None:
+            await callback.answer("Провайдер не найден", show_alert=True)
+            return
+        text, kb = rendered
+        await _safe_edit_text(callback.message, text, reply_markup=kb)
+        await callback.answer()
+        return
+
+    if action == "models" and len(parts) >= 3:
+        if state is not None:
+            await state.clear()
+        name = parts[2]
+        rendered = _render_provider_models(name)
+        if rendered is None:
+            await callback.answer("Провайдер не найден", show_alert=True)
+            return
+        text, kb = rendered
+        await _safe_edit_text(callback.message, text, reply_markup=kb)
+        await callback.answer()
+        return
+
+    if action == "pick" and len(parts) >= 4:
+        name = parts[2]
+        try:
+            idx = int(parts[3])
+        except ValueError:
+            await callback.answer("Некорректный индекс модели", show_alert=True)
+            return
+        ok = await llm_client.set_model(name, idx)
+        if not ok:
+            await callback.answer("Не удалось выбрать модель", show_alert=True)
+            return
+        rendered = _render_provider_detail(name)
+        if rendered:
+            text, kb = rendered
+            await _safe_edit_text(callback.message, text, reply_markup=kb)
+        await callback.answer("✅ Модель сохранена")
+        return
+
+    if action == "prio" and len(parts) >= 4:
+        name, direction = parts[2], parts[3]
+        moved = await llm_client.move_provider_priority(name, direction)
+        rendered = _render_provider_detail(name)
+        if rendered:
+            text, kb = rendered
+            await _safe_edit_text(callback.message, text, reply_markup=kb)
+        await callback.answer(
+            "✅ Приоритет обновлён" if moved else "Крайняя позиция в списке"
+        )
+        return
+
+    if action == "toggle" and len(parts) >= 3:
+        name = parts[2]
+        prov = llm_client.get_provider(name)
+        if prov is None:
+            await callback.answer("Провайдер не найден", show_alert=True)
+            return
+        await llm_client.set_provider_enabled(name, not prov.enabled)
+        rendered = _render_provider_detail(name)
+        if rendered:
+            text, kb = rendered
+            await _safe_edit_text(callback.message, text, reply_markup=kb)
+        await callback.answer("▶️ Включен" if prov.enabled else "⏸ Выключен")
+        return
+
+    if action == "check" and len(parts) >= 3:
+        name = parts[2]
+        prov = llm_client.get_provider(name)
+        if prov is None:
+            await callback.answer("Провайдер не найден", show_alert=True)
+            return
+        if not prov.api_key:
+            await callback.answer("Сначала загрузите API-ключ", show_alert=True)
+            return
+        await llm_client._check_single_provider(prov)
+        rendered = _render_provider_detail(name)
+        if rendered:
+            text, kb = rendered
+            await _safe_edit_text(callback.message, text, reply_markup=kb)
+        await callback.answer(f"Статус: {prov.status.value}")
+        return
+
+    if action == "key" and len(parts) >= 3:
+        name = parts[2]
+        prov = llm_client.get_provider(name)
+        if prov is None:
+            await callback.answer("Провайдер не найден", show_alert=True)
+            return
+        if state is not None:
+            await state.set_state(AdminLLMStates.waiting_for_api_key)
+            await state.update_data(provider=prov.name)
+        prompt_text = (
+            f"🔑 Отправьте новый API-ключ для {prov.display_name} одним сообщением.\n\n"
+            "🔒 В целях безопасности сообщение с ключом будет автоматически удалено из чата."
+        )
+        await _safe_edit_text(
+            callback.message,
+            prompt_text,
+            reply_markup=admin_cancel_input_kb(prov.name),
+        )
+        await callback.answer()
+        return
+
+    if action == "custom" and len(parts) >= 3:
+        name = parts[2]
+        prov = llm_client.get_provider(name)
+        if prov is None:
+            await callback.answer("Провайдер не найден", show_alert=True)
+            return
+        if state is not None:
+            await state.set_state(AdminLLMStates.waiting_for_custom_model)
+            await state.update_data(provider=prov.name)
+        example = _PROVIDER_EXAMPLES.get(prov.name, prov.active_model)
+        prompt_text = (
+            f"✏️ Отправьте ID модели для {prov.display_name}.\n\n"
+            f"Пример: {example}"
+        )
+        await _safe_edit_text(
+            callback.message,
+            prompt_text,
+            reply_markup=admin_cancel_input_kb(prov.name),
+        )
+        await callback.answer()
+        return
+
+    if action == "cancel" and len(parts) >= 3:
+        name = parts[2]
+        if state is not None:
+            await state.clear()
+        rendered = _render_provider_detail(name)
+        if rendered:
+            text, kb = rendered
+            await _safe_edit_text(callback.message, text, reply_markup=kb)
+        await callback.answer("Отменено")
+        return
+
+    await callback.answer()
+
+
+@router.message(AdminLLMStates.waiting_for_api_key, F.text, ~F.text.startswith("/"))
+async def handle_api_key_input(message: Message, state: FSMContext) -> None:
+    raw_key = (message.text or "").strip()
+    data = await state.get_data()
+    provider_name = str(data.get("provider", ""))
+
+    await _safe_delete_message(message)
+    await state.clear()
+
+    if not raw_key or not provider_name:
+        await message.answer("❌ Пустой ключ или истекла сессия ввода.", parse_mode=None)
+        return
+
+    ok = await llm_client.reload_provider(provider_name, raw_key)
+    if not ok:
+        await message.answer("❌ Провайдер не найден.", parse_mode=None)
+        return
+
+    rendered = _render_provider_detail(provider_name)
+    if rendered is None:
+        return
+    detail_text, kb = rendered
+    await message.answer(
+        f"✅ API-ключ для {provider_name} обновлён ({mask_api_key(raw_key)}).\n\n{detail_text}",
+        parse_mode=None,
+        reply_markup=kb,
+    )
+
+
+@router.message(AdminLLMStates.waiting_for_custom_model, F.text, ~F.text.startswith("/"))
+async def handle_custom_model_input(message: Message, state: FSMContext) -> None:
+    raw_model = (message.text or "").strip()
+    data = await state.get_data()
+    provider_name = str(data.get("provider", ""))
+
+    await state.clear()
+
+    if not raw_model or not provider_name:
+        await message.answer("❌ Пустое имя модели.", parse_mode=None)
+        return
+
+    ok = await llm_client.set_custom_model(provider_name, raw_model)
+    if not ok:
+        await message.answer("❌ Не удалось установить модель.", parse_mode=None)
+        return
+
+    rendered = _render_provider_detail(provider_name)
+    if rendered is None:
+        return
+    detail_text, kb = rendered
+    await message.answer(
+        f"✅ Модель для {provider_name} установлена.\n\n{detail_text}",
+        parse_mode=None,
+        reply_markup=kb,
+    )

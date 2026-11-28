@@ -59,6 +59,9 @@ async def main() -> None:
     dp.include_router(referral.router)
 
     await init_db()
+    from bot.services.llm_client import llm_client
+
+    await llm_client.load_from_db()
 
     # Register slash commands in Telegram menu
     await bot.set_my_commands(

@@ -6,12 +6,12 @@ from collections.abc import Callable
 from typing import Any
 
 from nano_vm import ExecutionVM, WebhookEvent
-from nano_vm.adapters.litellm_adapter import LiteLLMAdapter
 from nano_vm.analyzer import TraceAnalyzer
 from nano_vm.models import Trace
 
 from bot.programs.card_of_the_day import CARD_OF_THE_DAY
 from bot.programs.full_reading import FULL_READING
+from bot.services.llm_client import MultiProviderLLMAdapter
 from bot.tools.balance_tools import charge_free_spread, check_balance
 from bot.tools.storage_tools import (
     build_card_of_day_save_params,
@@ -21,8 +21,8 @@ from bot.tools.storage_tools import (
 from bot.tools.tarot_tools import draw_deterministic_card, draw_three_card_spread
 
 
-def _build_vm(model: str) -> ExecutionVM:
-    llm = LiteLLMAdapter(model)
+def _build_vm(model: str | None = None) -> ExecutionVM:
+    llm = MultiProviderLLMAdapter(model=model)
     tools: dict[str, Callable[..., Any]] = {
         "draw_deterministic_card": draw_deterministic_card,
         "draw_three_card_spread": draw_three_card_spread,
@@ -47,7 +47,7 @@ async def run_card_of_day(
     user_id: int,
     execution_date: str,
     salt: str,
-    model: str,
+    model: str | None = None,
     language: str = "en",
 ) -> Trace:
     vm = _build_vm(model)
@@ -63,7 +63,7 @@ async def run_card_of_day(
 async def run_full_reading(
     user_id: int,
     free_spreads: int,
-    model: str,
+    model: str | None = None,
     language: str = "en",
 ) -> Trace:
     vm = _build_vm(model)
@@ -79,7 +79,7 @@ async def run_full_reading(
 async def resume_full_reading(
     trace: Trace,
     charge_id: str,
-    model: str,
+    model: str | None = None,
 ) -> Trace:
     vm = _build_vm(model)
     event = WebhookEvent(

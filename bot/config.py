@@ -26,7 +26,15 @@ DB_PATH: str = os.getenv("DB_PATH", "tarot.db")
 if not TELEGRAM_TOKEN and "pytest" not in sys.modules:
     raise ValueError("TELEGRAM_TOKEN not found in .env")
 
-# Legacy LLM config (used by bot/services/llm_service.py)
-OPENAI_API_KEY: str = os.getenv("OPENAI_API_KEY", "")
+# Multi-provider LLM configuration (initial .env seed; runtime overrides stored in SQLite)
 OPENROUTER_API_KEY: str = os.getenv("OPENROUTER_API_KEY", "")
+GROQ_API_KEY: str = os.getenv("GROQ_API_KEY", "")
+OPENAI_API_KEY: str = os.getenv("OPENAI_API_KEY", "")
+GEMINI_API_KEY: str = os.getenv("GEMINI_API_KEY", "") or os.getenv("GOOGLE_API_KEY", "")
+
+LLM_TEMPERATURE: float = float(os.getenv("LLM_TEMPERATURE", "0.7"))
+LLM_MAX_TOKENS: int = int(os.getenv("LLM_MAX_TOKENS", "1024"))
+LLM_TIMEOUT: float = float(os.getenv("LLM_TIMEOUT", "45.0"))
+
+# Legacy compatibility flag
 USE_OPENROUTER: bool = os.getenv("USE_OPENROUTER", "true").lower() == "true"
