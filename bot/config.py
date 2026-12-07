@@ -20,7 +20,8 @@ LLM_MODEL: str = os.getenv("LLM_MODEL", "openrouter/mistralai/mistral-7b-instruc
 TAROT_SALT: str = os.getenv("TAROT_SALT", "TAROT_GOVERNANCE_SALT_2026")
 
 # DB
-DB_PATH: str = os.getenv("DB_PATH", "tarot.db")
+default_db = "/app/data/tarot.db" if os.path.isdir("/app/data") else "data/tarot.db"
+DB_PATH: str = os.getenv("DB_PATH", default_db)
 
 # Validation — skip when running under pytest
 if not TELEGRAM_TOKEN and "pytest" not in sys.modules:

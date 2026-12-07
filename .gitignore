@@ -32,3 +32,8 @@ temp/
 
 # Патчи
 patches/
+# Database & runtime data
+tarot.db
+*.db-wal
+*.db-shm
+data/

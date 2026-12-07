@@ -6,7 +6,7 @@ services:
     env_file:
       - .env
     volumes:
-      - ./tarot.db:/app/tarot.db
+      - ./data:/app/data
     healthcheck:
       test: ["CMD", "python", "healthcheck.py"]
       interval: 30s
