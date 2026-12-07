@@ -174,6 +174,7 @@ async def test_tarot_and_payment_handlers_end_to_end(
         invoice_payload=json.dumps({"user_id": 555, "execution_id": "exec-1", "amount": 69})
     )
     pay_msg.answer = AsyncMock()
+    pay_msg.answer_media_group = AsyncMock()
 
     await process_successful_payment(pay_msg)
     pay_msg.answer.assert_awaited_once()

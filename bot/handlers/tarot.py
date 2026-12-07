@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import datetime
+import inspect
 import logging
 from pathlib import Path
 from typing import Any, cast
@@ -33,6 +34,12 @@ _SUSPENDED = "SUSPENDED"
 _SUCCESS = "SUCCESS"
 
 
+async def _maybe_await(value: Any) -> Any:
+    if inspect.isawaitable(value):
+        return await value
+    return value
+
+
 async def _safe_answer(message: Message, text: str, **kwargs: Any) -> Any:
     try:
         return await message.answer(text, **kwargs)
@@ -44,10 +51,10 @@ async def _safe_answer(message: Message, text: str, **kwargs: Any) -> Any:
 
 async def _safe_answer_photo(message: Message, photo: FSInputFile, **kwargs: Any) -> Any:
     try:
-        return await message.answer_photo(photo=photo, **kwargs)
+        return await _maybe_await(message.answer_photo(photo=photo, **kwargs))
     except TelegramBadRequest as e:
         if "can't parse entities" in str(e).lower():
-            return await message.answer_photo(photo=photo, parse_mode=None, **kwargs)
+            return await _maybe_await(message.answer_photo(photo=photo, parse_mode=None, **kwargs))
         raise
 
 
@@ -61,7 +68,7 @@ async def _safe_answer_media_group(
         builder.add_photo(media=FSInputFile(p))
     media = cast("list[MediaUnion]", builder.build())
     try:
-        await message.answer_media_group(media=media)
+        await _maybe_await(message.answer_media_group(media=media))
     except TelegramBadRequest as e:
         if "can't parse entities" in str(e).lower():
             plain_builder = MediaGroupBuilder()
@@ -71,7 +78,7 @@ async def _safe_answer_media_group(
                 else:
                     plain_builder.add_photo(media=FSInputFile(p))
             plain_media = cast("list[MediaUnion]", plain_builder.build())
-            await message.answer_media_group(media=plain_media)
+            await _maybe_await(message.answer_media_group(media=plain_media))
         else:
             raise
 
