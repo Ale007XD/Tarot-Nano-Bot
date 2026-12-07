@@ -18,6 +18,8 @@ __all__ = [
     "activate_referral",
     "save_reading",
     "get_user_readings",
+    "get_cached_card_of_day",
+    "save_card_of_day_cache",
     "get_top_users",
     "get_recent_traces",
     "get_reading_by_trace_hash",
@@ -86,6 +88,22 @@ async def init_db() -> None:
                 execution_id TEXT NOT NULL,
                 trace_json  TEXT NOT NULL,
                 created_at  INTEGER NOT NULL DEFAULT (unixepoch())
+            )
+        """)
+
+        # Cache for deterministic Card of the Day (1 LLM call per user/date/language)
+        await db.execute("""
+            CREATE TABLE IF NOT EXISTS card_of_day_cache(
+                user_id        INTEGER NOT NULL,
+                execution_date TEXT NOT NULL,
+                language       TEXT NOT NULL DEFAULT 'en',
+                card_name      TEXT NOT NULL,
+                card_file      TEXT,
+                interpretation TEXT NOT NULL,
+                execution_id   TEXT,
+                trace_hash     TEXT,
+                created_at     INTEGER NOT NULL DEFAULT (unixepoch()),
+                PRIMARY KEY (user_id, execution_date, language)
             )
         """)
 
@@ -299,6 +317,69 @@ async def get_user_readings(user_id: int, limit: int = 10) -> list[tuple[object,
         )
         rows = await cursor.fetchall()
         return [tuple(row) for row in rows]
+
+
+async def get_cached_card_of_day(
+    user_id: int,
+    execution_date: str,
+    language: str = "en",
+) -> tuple[str, str, str | None, str | None] | None:
+    """Return cached (card_name, interpretation, card_file, trace_hash) or None."""
+    async with aiosqlite.connect(DB_PATH) as db:
+        cursor = await db.execute(
+            "SELECT card_name, interpretation, card_file, trace_hash"
+            " FROM card_of_day_cache"
+            " WHERE user_id = ? AND execution_date = ? AND language = ?"
+            " LIMIT 1",
+            (user_id, execution_date, language),
+        )
+        row = await cursor.fetchone()
+        if row is None:
+            return None
+        card_file = str(row[2]) if row[2] else None
+        trace_hash = str(row[3]) if row[3] else None
+        return (str(row[0]), str(row[1]), card_file, trace_hash)
+
+
+async def save_card_of_day_cache(
+    user_id: int,
+    execution_date: str,
+    language: str,
+    card_name: str,
+    interpretation: str,
+    card_file: str | None = None,
+    execution_id: str | None = None,
+    trace_hash: str | None = None,
+) -> None:
+    """Persist Card of the Day result so repeated draws on the same day reuse LLM output."""
+    async with aiosqlite.connect(DB_PATH) as db:
+        await db.execute(
+            """
+            INSERT INTO card_of_day_cache(
+                user_id, execution_date, language, card_name, card_file,
+                interpretation, execution_id, trace_hash
+            )
+            VALUES(?, ?, ?, ?, ?, ?, ?, ?)
+            ON CONFLICT(user_id, execution_date, language) DO UPDATE SET
+                card_name = excluded.card_name,
+                card_file = excluded.card_file,
+                interpretation = excluded.interpretation,
+                execution_id = excluded.execution_id,
+                trace_hash = excluded.trace_hash,
+                created_at = unixepoch()
+            """,
+            (
+                user_id,
+                execution_date,
+                language,
+                card_name,
+                card_file,
+                interpretation,
+                execution_id,
+                trace_hash,
+            ),
+        )
+        await db.commit()
 
 
 # ---------------------------------------------------------------------------

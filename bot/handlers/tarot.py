@@ -20,7 +20,9 @@ from bot.database import (
     activate_referral,
     add_user,
     decrement_free_spreads,
+    get_cached_card_of_day,
     get_user,
+    save_card_of_day_cache,
     save_pending_execution,
     save_reading,
 )
@@ -166,12 +168,60 @@ async def _maybe_activate_referral(
         logging.debug(f"[tarot] could not notify referrer {referrer_id}: {e}")
 
 
+async def _send_card_of_day_response(
+    target_message: Message,
+    lang: str,
+    card_name: str,
+    interpretation: str,
+    card_file: str | None,
+) -> None:
+    caption = (
+        f"{t('card_of_day_title', lang)}\n\n"
+        f"**{card_name}**\n\n"
+        f"{interpretation}\n\n"
+        f"{t('card_of_day_upsell', lang)}"
+    )
+
+    image_path = CARDS_DIR / card_file if card_file else None
+    if image_path and image_path.exists() and len(caption) <= 1024:
+        await _safe_answer_photo(
+            target_message,
+            photo=FSInputFile(image_path),
+            caption=caption,
+            reply_markup=paywall_kb(lang),
+        )
+    elif image_path and image_path.exists():
+        # caption too long for a photo (1024 char limit) — send photo then text
+        await _safe_answer_photo(target_message, photo=FSInputFile(image_path))
+        await _safe_answer(target_message, caption, reply_markup=paywall_kb(lang))
+    else:
+        logging.warning(f"[tarot] card image missing: {image_path}")
+        await _safe_answer(target_message, caption, reply_markup=paywall_kb(lang))
+
+
 async def _execute_card_of_day(
     target_message: Message,
     user_id: int,
     lang: str,
 ) -> None:
     execution_date = datetime.date.today().isoformat()
+
+    try:
+        cached = await get_cached_card_of_day(user_id, execution_date, lang)
+    except Exception as e:
+        logging.debug(f"[tarot] card_of_day cache lookup skipped: {e}")
+        cached = None
+
+    if cached is not None:
+        card_name, interpretation, card_file, _ = cached
+        await _send_card_of_day_response(
+            target_message,
+            lang=lang,
+            card_name=card_name,
+            interpretation=interpretation,
+            card_file=card_file,
+        )
+        return
 
     try:
         trace = await run_card_of_day(
@@ -209,30 +259,28 @@ async def _execute_card_of_day(
         execution_id=execution_id or None,
         trace_hash=trace_hash,
     )
-    await _maybe_activate_referral(target_message, user_id=user_id, lang=lang)
-
-    caption = (
-        f"{t('card_of_day_title', lang)}\n\n"
-        f"**{card_name}**\n\n"
-        f"{interpretation}\n\n"
-        f"{t('card_of_day_upsell', lang)}"
-    )
-
-    image_path = CARDS_DIR / card_file if card_file else None
-    if image_path and image_path.exists() and len(caption) <= 1024:
-        await _safe_answer_photo(
-            target_message,
-            photo=FSInputFile(image_path),
-            caption=caption,
-            reply_markup=paywall_kb(lang),
+    try:
+        await save_card_of_day_cache(
+            user_id=user_id,
+            execution_date=execution_date,
+            language=lang,
+            card_name=card_name,
+            interpretation=interpretation,
+            card_file=card_file,
+            execution_id=execution_id or None,
+            trace_hash=trace_hash,
         )
-    elif image_path and image_path.exists():
-        # caption too long for a photo (1024 char limit) — send photo then text
-        await _safe_answer_photo(target_message, photo=FSInputFile(image_path))
-        await _safe_answer(target_message, caption, reply_markup=paywall_kb(lang))
-    else:
-        logging.warning(f"[tarot] card image missing: {image_path}")
-        await _safe_answer(target_message, caption, reply_markup=paywall_kb(lang))
+    except Exception as e:
+        logging.debug(f"[tarot] card_of_day cache save skipped: {e}")
+
+    await _maybe_activate_referral(target_message, user_id=user_id, lang=lang)
+    await _send_card_of_day_response(
+        target_message,
+        lang=lang,
+        card_name=card_name,
+        interpretation=interpretation,
+        card_file=card_file,
+    )
 
 
 async def _execute_full_reading(
