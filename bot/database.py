@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import json
+import os
 from typing import Any
 
 import aiosqlite
@@ -13,6 +14,8 @@ __all__ = [
     "get_user",
     "decrement_free_spreads",
     "add_referral",
+    "register_referral",
+    "activate_referral",
     "save_reading",
     "get_user_readings",
     "get_top_users",
@@ -35,6 +38,11 @@ from bot.config import DB_PATH
 
 
 async def init_db() -> None:
+    if DB_PATH != ":memory:":
+        parent_dir = os.path.dirname(DB_PATH)
+        if parent_dir:
+            os.makedirs(parent_dir, exist_ok=True)
+
     async with aiosqlite.connect(DB_PATH) as db:
         await db.execute("PRAGMA journal_mode=WAL")
 
@@ -65,7 +73,8 @@ async def init_db() -> None:
             CREATE TABLE IF NOT EXISTS referrals(
                 id          INTEGER PRIMARY KEY AUTOINCREMENT,
                 referrer_id INTEGER NOT NULL,
-                invited_id  INTEGER NOT NULL
+                invited_id  INTEGER NOT NULL,
+                activated   INTEGER NOT NULL DEFAULT 0
             )
         """)
 
@@ -107,6 +116,21 @@ async def init_db() -> None:
             # Backfill with rowid as approximate ordering proxy
             await db.execute("UPDATE readings SET created_at = rowid WHERE created_at = 0")
 
+        # Migration: harden referrals (activated flag + unique invited_id)
+        ref_cursor = await db.execute("PRAGMA table_info(referrals)")
+        ref_cols = {row[1] for row in await ref_cursor.fetchall()}
+        if "activated" not in ref_cols:
+            await db.execute(
+                "ALTER TABLE referrals ADD COLUMN activated INTEGER NOT NULL DEFAULT 1"
+            )
+        await db.execute(
+            "DELETE FROM referrals WHERE id NOT IN ("
+            "SELECT MIN(id) FROM referrals GROUP BY invited_id)"
+        )
+        await db.execute(
+            "CREATE UNIQUE INDEX IF NOT EXISTS idx_referrals_invited ON referrals(invited_id)"
+        )
+
         await db.commit()
 
 
@@ -119,13 +143,17 @@ async def add_user(
     user_id: int,
     username: str | None,
     referrer_id: int | None = None,
-) -> None:
+) -> bool:
+    """Insert user if not exists. Returns True only if a new user was created."""
+    safe_referrer = referrer_id if referrer_id and referrer_id != user_id else None
     async with aiosqlite.connect(DB_PATH) as db:
-        await db.execute(
+        cursor = await db.execute(
             "INSERT OR IGNORE INTO users(user_id, username, referrer_id) VALUES(?,?,?)",
-            (user_id, username, referrer_id),
+            (user_id, username, safe_referrer),
         )
+        created = (cursor.rowcount or 0) > 0
         await db.commit()
+        return created
 
 
 async def get_user(user_id: int) -> tuple[int, str | None, int | None, int] | None:
@@ -151,17 +179,90 @@ async def decrement_free_spreads(user_id: int) -> None:
 # ---------------------------------------------------------------------------
 
 
-async def add_referral(referrer_id: int, invited_id: int) -> None:
+async def register_referral(referrer_id: int, invited_id: int) -> bool:
+    """Record a pending referral (activated=0). Reward is granted on first card draw."""
+    if referrer_id <= 0 or invited_id <= 0 or referrer_id == invited_id:
+        return False
+
     async with aiosqlite.connect(DB_PATH) as db:
-        await db.execute(
-            "INSERT INTO referrals(referrer_id, invited_id) VALUES(?,?)",
+        exists_cur = await db.execute(
+            "SELECT 1 FROM users WHERE user_id = ?",
+            (referrer_id,),
+        )
+        if await exists_cur.fetchone() is None:
+            return False
+
+        cursor = await db.execute(
+            "INSERT OR IGNORE INTO referrals(referrer_id, invited_id, activated) VALUES(?,?,0)",
             (referrer_id, invited_id),
         )
+        inserted = (cursor.rowcount or 0) > 0
+        await db.commit()
+        return inserted
+
+
+async def activate_referral(invited_id: int) -> int | None:
+    """Activate a pending referral once the invited user draws their first card.
+
+    Grants +1 free spread to referrer exactly once and returns referrer_id, or None.
+    """
+    async with aiosqlite.connect(DB_PATH) as db:
+        cursor = await db.execute(
+            "SELECT id, referrer_id FROM referrals WHERE invited_id = ? AND activated = 0 LIMIT 1",
+            (invited_id,),
+        )
+        row = await cursor.fetchone()
+        if row is None:
+            return None
+
+        ref_row_id = int(row[0])
+        referrer_id = int(row[1])
+        if referrer_id == invited_id:
+            return None
+
+        upd = await db.execute(
+            "UPDATE referrals SET activated = 1 WHERE id = ? AND activated = 0",
+            (ref_row_id,),
+        )
+        if (upd.rowcount or 0) <= 0:
+            await db.commit()
+            return None
+
         await db.execute(
-            "UPDATE users SET free_spreads = free_spreads + 1 WHERE user_id=?",
+            "UPDATE users SET free_spreads = free_spreads + 1 WHERE user_id = ?",
             (referrer_id,),
         )
         await db.commit()
+        return referrer_id
+
+
+async def add_referral(referrer_id: int, invited_id: int) -> bool:
+    """Immediate referral insert + reward (legacy/direct API), hardened against abuse."""
+    if referrer_id <= 0 or invited_id <= 0 or referrer_id == invited_id:
+        return False
+
+    async with aiosqlite.connect(DB_PATH) as db:
+        exists_cur = await db.execute(
+            "SELECT 1 FROM users WHERE user_id = ?",
+            (referrer_id,),
+        )
+        if await exists_cur.fetchone() is None:
+            return False
+
+        cursor = await db.execute(
+            "INSERT OR IGNORE INTO referrals(referrer_id, invited_id, activated) VALUES(?,?,1)",
+            (referrer_id, invited_id),
+        )
+        if (cursor.rowcount or 0) <= 0:
+            await db.commit()
+            return False
+
+        await db.execute(
+            "UPDATE users SET free_spreads = free_spreads + 1 WHERE user_id = ?",
+            (referrer_id,),
+        )
+        await db.commit()
+        return True
 
 
 # ---------------------------------------------------------------------------

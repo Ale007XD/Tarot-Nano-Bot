@@ -51,7 +51,12 @@ _TEXTS: dict[str, dict[str, str]] = {
         "history_free_marker": "🆓 [Free]",
         # referral
         "invite_text": (
-            "🔮 Invite friends and get a free reading for each one!\n\nYour invite link:\n{link}"
+            "🔮 Invite friends and get +1 free full reading once each friend draws their first card!\n\n"
+            "Your invite link:\n{link}"
+        ),
+        "referral_reward_notify": (
+            "🎁 Your invited friend just drew their first card — "
+            "+1 free full reading has been added to your balance!"
         ),
         # showcase: /my_traces
         "traces_empty": (
@@ -122,8 +127,13 @@ _TEXTS: dict[str, dict[str, str]] = {
         "history_free_marker": "🆓 [Бесплатно]",
         # referral
         "invite_text": (
-            "🔮 Приглашайте друзей и получайте бесплатный расклад за каждого!\n\n"
+            "🔮 Приглашайте друзей и получайте +1 бесплатный полный расклад, "
+            "как только друг вытянет свою первую карту!\n\n"
             "Ваша реферальная ссылка:\n{link}"
+        ),
+        "referral_reward_notify": (
+            "🎁 Ваш приглашённый друг только что вытянул первую карту — "
+            "вам начислен +1 бесплатный полный расклад!"
         ),
         # showcase: /my_traces
         "traces_empty": (

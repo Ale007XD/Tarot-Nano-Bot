@@ -17,6 +17,7 @@ from aiogram.utils.media_group import MediaGroupBuilder
 
 from bot.config import LLM_MODEL, TAROT_SALT
 from bot.database import (
+    activate_referral,
     add_user,
     decrement_free_spreads,
     get_user,
@@ -139,6 +140,32 @@ def _extract_full_reading(trace: object) -> tuple[str, str, list[str]] | None:
         return None
 
 
+async def _maybe_activate_referral(
+    target_message: Message,
+    user_id: int,
+    lang: str,
+) -> None:
+    """Credit referrer once the invited friend draws their first Card of the Day."""
+    try:
+        referrer_id = await activate_referral(user_id)
+    except Exception as e:
+        logging.debug(f"[tarot] referral activation skipped: {e}")
+        return
+
+    if referrer_id is None:
+        return
+
+    bot_obj = getattr(target_message, "bot", None)
+    send_fn = getattr(bot_obj, "send_message", None)
+    if bot_obj is None or not callable(send_fn):
+        return
+
+    try:
+        await _maybe_await(send_fn(referrer_id, t("referral_reward_notify", lang), parse_mode=None))
+    except Exception as e:
+        logging.debug(f"[tarot] could not notify referrer {referrer_id}: {e}")
+
+
 async def _execute_card_of_day(
     target_message: Message,
     user_id: int,
@@ -182,6 +209,7 @@ async def _execute_card_of_day(
         execution_id=execution_id or None,
         trace_hash=trace_hash,
     )
+    await _maybe_activate_referral(target_message, user_id=user_id, lang=lang)
 
     caption = (
         f"{t('card_of_day_title', lang)}\n\n"
