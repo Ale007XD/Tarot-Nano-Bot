@@ -8,6 +8,7 @@ from typing import Any
 
 import aiosqlite
 from aiogram import F, Router
+from aiogram.exceptions import TelegramBadRequest
 from aiogram.filters import Command, CommandObject
 from aiogram.fsm.context import FSMContext
 from aiogram.fsm.state import State, StatesGroup
@@ -115,10 +116,19 @@ async def admin_stats(message: Message) -> None:
         await message.answer(stats_text, parse_mode=None)
 
 
+async def _safe_admin_answer(message: Message, text: str, **kwargs: Any) -> Any:
+    try:
+        return await message.answer(text, **kwargs)
+    except TelegramBadRequest as e:
+        if "can't parse entities" in str(e).lower():
+            return await message.answer(text, parse_mode=None, **kwargs)
+        raise
+
+
 @router.message(Command("broadcast"))
 async def admin_broadcast(message: Message, command: CommandObject) -> None:
     if not command.args:
-        await message.answer("❗ Укажите текст: /broadcast <текст>")
+        await _safe_admin_answer(message, "❗ Укажите текст: /broadcast <текст>")
         return
 
     text = command.args
@@ -132,32 +142,40 @@ async def admin_broadcast(message: Message, command: CommandObject) -> None:
     rows_list = list(rows)
     sent = 0
     for row in rows_list:
+        uid = int(row[0])
         try:
-            await message.bot.send_message(int(row[0]), text)
+            await message.bot.send_message(uid, text)
             sent += 1
             await asyncio.sleep(0.05)
+        except TelegramBadRequest as e:
+            if "can't parse entities" in str(e).lower():
+                try:
+                    await message.bot.send_message(uid, text, parse_mode=None)
+                    sent += 1
+                except Exception:
+                    pass
         except Exception:
             pass
 
-    await message.answer(f"✅ Отправлено {sent} / {len(rows_list)} пользователям.")
+    await _safe_admin_answer(message, f"✅ Отправлено {sent} / {len(rows_list)} пользователям.")
 
 
 @router.message(Command("give"))
 async def admin_give(message: Message, command: CommandObject) -> None:
     if not command.args:
-        await message.answer("❗ Укажите: /give <user_id> <кол-во>")
+        await _safe_admin_answer(message, "❗ Укажите: /give <user_id> <кол-во>")
         return
 
     parts = command.args.split()
     if len(parts) != 2:
-        await message.answer("❗ Формат: /give <user_id> <кол-во>")
+        await _safe_admin_answer(message, "❗ Формат: /give <user_id> <кол-во>")
         return
 
     try:
         target_id = int(parts[0])
         amount = int(parts[1])
     except ValueError:
-        await message.answer("❗ user_id и кол-во должны быть числами.")
+        await _safe_admin_answer(message, "❗ user_id и кол-во должны быть числами.")
         return
 
     await increment_free_spreads(target_id, amount=amount)
@@ -171,7 +189,7 @@ async def admin_getdb(message: Message) -> None:
     try:
         await message.answer_document(FSInputFile(DB_PATH), caption="📂 База данных")
     except Exception as e:
-        await message.answer(f"❌ Ошибка: {e}")
+        await _safe_admin_answer(message, f"❌ Ошибка: {e}")
 
 
 @router.message(Command("getlogs"))

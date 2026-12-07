@@ -22,7 +22,7 @@ CARD_OF_THE_DAY: Program = Program(
             type=StepType.LLM,
             prompt=(
                 "You are a mystical tarot reader. "
-                "The user has drawn their Card of the Day. "
+                "The user has drawn their Card of the Day: $draw_card.output.card_name. "
                 "Write a personal, warm, mysterious interpretation in 2-3 paragraphs. "
                 "Speak directly to the person. "
                 "Respond in $language."

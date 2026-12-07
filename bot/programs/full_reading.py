@@ -42,7 +42,8 @@ FULL_READING: Program = Program(
             type=StepType.LLM,
             prompt=(
                 "You are a mystical tarot reader. "
-                "Interpret this Past/Present/Future spread. "
+                "Interpret this Past/Present/Future spread:\n"
+                "$draw_spread.output.cards_text\n\n"
                 "Write a personal, warm, mysterious interpretation. "
                 "Speak directly to the person. "
                 "Cover each card position meaningfully. "

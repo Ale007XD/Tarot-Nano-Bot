@@ -4,15 +4,20 @@ from __future__ import annotations
 
 import datetime
 import logging
-from typing import cast
+from pathlib import Path
+from typing import Any, cast
 
-from aiogram import Router
-from aiogram.types import CallbackQuery, FSInputFile
+from aiogram import Bot, Router
+from aiogram.exceptions import TelegramBadRequest
+from aiogram.filters import Command
+from aiogram.types import CallbackQuery, FSInputFile, Message
 from aiogram.types.media_union import MediaUnion
 from aiogram.utils.media_group import MediaGroupBuilder
 
 from bot.config import LLM_MODEL, TAROT_SALT
 from bot.database import (
+    add_user,
+    decrement_free_spreads,
     get_user,
     save_pending_execution,
     save_reading,
@@ -26,6 +31,56 @@ router = Router()
 
 _SUSPENDED = "SUSPENDED"
 _SUCCESS = "SUCCESS"
+
+
+async def _safe_answer(message: Message, text: str, **kwargs: Any) -> Any:
+    try:
+        return await message.answer(text, **kwargs)
+    except TelegramBadRequest as e:
+        if "can't parse entities" in str(e).lower():
+            return await message.answer(text, parse_mode=None, **kwargs)
+        raise
+
+
+async def _safe_answer_photo(message: Message, photo: FSInputFile, **kwargs: Any) -> Any:
+    try:
+        return await message.answer_photo(photo=photo, **kwargs)
+    except TelegramBadRequest as e:
+        if "can't parse entities" in str(e).lower():
+            return await message.answer_photo(photo=photo, parse_mode=None, **kwargs)
+        raise
+
+
+async def _safe_answer_media_group(
+    message: Message,
+    image_paths: list[Path],
+    caption: str,
+) -> None:
+    builder = MediaGroupBuilder(caption=caption)
+    for p in image_paths:
+        builder.add_photo(media=FSInputFile(p))
+    media = cast("list[MediaUnion]", builder.build())
+    try:
+        await message.answer_media_group(media=media)
+    except TelegramBadRequest as e:
+        if "can't parse entities" in str(e).lower():
+            plain_builder = MediaGroupBuilder()
+            for idx, p in enumerate(image_paths):
+                if idx == 0:
+                    plain_builder.add_photo(media=FSInputFile(p), caption=caption, parse_mode=None)
+                else:
+                    plain_builder.add_photo(media=FSInputFile(p))
+            plain_media = cast("list[MediaUnion]", plain_builder.build())
+            await message.answer_media_group(media=plain_media)
+        else:
+            raise
+
+
+async def _safe_callback_answer(callback: CallbackQuery) -> None:
+    try:
+        await callback.answer()
+    except TelegramBadRequest as e:
+        logging.debug(f"[tarot] callback.answer ignored: {e}")
 
 
 def _extract_card_of_day(trace: object) -> tuple[str, str, str | None] | None:
@@ -77,13 +132,11 @@ def _extract_full_reading(trace: object) -> tuple[str, str, list[str]] | None:
         return None
 
 
-@router.callback_query(lambda c: c.data == "draw")
-async def draw(callback: CallbackQuery) -> None:
-    if not callback.from_user or not callback.message:
-        return
-
-    lang = lang_from_user(callback.from_user)
-    user_id = callback.from_user.id
+async def _execute_card_of_day(
+    target_message: Message,
+    user_id: int,
+    lang: str,
+) -> None:
     execution_date = datetime.date.today().isoformat()
 
     try:
@@ -96,20 +149,17 @@ async def draw(callback: CallbackQuery) -> None:
         )
     except Exception as e:
         logging.error(f"[tarot] run_card_of_day failed: {e}")
-        await callback.message.answer(t("err_card_failed", lang))
-        await callback.answer()
+        await _safe_answer(target_message, t("err_card_failed", lang))
         return
 
     status = str(getattr(trace, "status", "")).upper()
     if not status.endswith(_SUCCESS):
-        await callback.message.answer(t("err_card_unavailable", lang))
-        await callback.answer()
+        await _safe_answer(target_message, t("err_card_unavailable", lang))
         return
 
     result = _extract_card_of_day(trace)
     if result is None:
-        await callback.message.answer(t("err_card_extract", lang))
-        await callback.answer()
+        await _safe_answer(target_message, t("err_card_extract", lang))
         return
 
     card_name, interpretation, card_file = result
@@ -135,30 +185,38 @@ async def draw(callback: CallbackQuery) -> None:
 
     image_path = CARDS_DIR / card_file if card_file else None
     if image_path and image_path.exists() and len(caption) <= 1024:
-        await callback.message.answer_photo(
+        await _safe_answer_photo(
+            target_message,
             photo=FSInputFile(image_path),
             caption=caption,
             reply_markup=paywall_kb(lang),
         )
     elif image_path and image_path.exists():
         # caption too long for a photo (1024 char limit) — send photo then text
-        await callback.message.answer_photo(photo=FSInputFile(image_path))
-        await callback.message.answer(caption, reply_markup=paywall_kb(lang))
+        await _safe_answer_photo(target_message, photo=FSInputFile(image_path))
+        await _safe_answer(target_message, caption, reply_markup=paywall_kb(lang))
     else:
         logging.warning(f"[tarot] card image missing: {image_path}")
-        await callback.message.answer(caption, reply_markup=paywall_kb(lang))
-
-    await callback.answer()
+        await _safe_answer(target_message, caption, reply_markup=paywall_kb(lang))
 
 
-@router.callback_query(lambda c: c.data == "buy")
-async def full_reading(callback: CallbackQuery) -> None:
-    if not callback.from_user or not callback.message or not callback.bot:
-        return
-
-    lang = lang_from_user(callback.from_user)
-    user_id = callback.from_user.id
+async def _execute_full_reading(
+    target_message: Message,
+    bot: Bot,
+    user_id: int,
+    lang: str,
+    *,
+    ensure_registered: bool = False,
+    username: str | None = None,
+) -> None:
     user = await get_user(user_id)
+    if user is None and ensure_registered:
+        try:
+            await add_user(user_id, username)
+            user = await get_user(user_id)
+        except Exception as e:
+            logging.warning(f"[tarot] auto add_user skipped/failed: {e}")
+
     free_spreads = int(user[3]) if user else 0
 
     try:
@@ -170,8 +228,7 @@ async def full_reading(callback: CallbackQuery) -> None:
         )
     except Exception as e:
         logging.error(f"[tarot] run_full_reading failed: {e}")
-        await callback.message.answer(t("err_reading_failed", lang))
-        await callback.answer()
+        await _safe_answer(target_message, t("err_reading_failed", lang))
         return
 
     status = str(getattr(trace, "status", "")).upper()
@@ -188,13 +245,12 @@ async def full_reading(callback: CallbackQuery) -> None:
         await save_pending_execution(user_id, execution_id, trace.model_dump_json())
         from bot.services.payment_service import create_reading_invoice
 
-        await create_reading_invoice(callback.bot, user_id, execution_id=execution_id, lang=lang)
+        await create_reading_invoice(bot, user_id, execution_id=execution_id, lang=lang)
 
     elif status.endswith(_SUCCESS):
         result = _extract_full_reading(trace)
         if result is None:
-            await callback.message.answer(t("err_reading_extract", lang))
-            await callback.answer()
+            await _safe_answer(target_message, t("err_reading_extract", lang))
             return
 
         cards_text, interpretation, card_files = result
@@ -211,24 +267,95 @@ async def full_reading(callback: CallbackQuery) -> None:
             trace_hash=trace_hash,
         )
 
+        if free_spreads > 0:
+            try:
+                await decrement_free_spreads(user_id)
+            except Exception as e:
+                logging.warning(f"[tarot] decrement_free_spreads skipped/failed: {e}")
+
         image_paths = [CARDS_DIR / f for f in card_files]
         if len(image_paths) == 3 and all(p.exists() for p in image_paths):
-            builder = MediaGroupBuilder(caption=t("full_reading_title", lang))
-            for p in image_paths:
-                builder.add_photo(media=FSInputFile(p))
-            media = cast("list[MediaUnion]", builder.build())
-            await callback.message.answer_media_group(media=media)
+            await _safe_answer_media_group(
+                target_message,
+                image_paths=image_paths,
+                caption=t("full_reading_title", lang),
+            )
         else:
             logging.warning(f"[tarot] spread images missing: {image_paths}")
 
         msg = f"{t('full_reading_title', lang)}\n\n{cards_text}\n\n{interpretation}"
         if len(msg) > 4000:
-            await callback.message.answer(msg[:4000])
-            await callback.message.answer(msg[4000:], reply_markup=share_kb(lang))
+            await _safe_answer(target_message, msg[:4000])
+            await _safe_answer(target_message, msg[4000:], reply_markup=share_kb(lang))
         else:
-            await callback.message.answer(msg, reply_markup=share_kb(lang))
+            await _safe_answer(target_message, msg, reply_markup=share_kb(lang))
     else:
         logging.error(f"[tarot] full_reading unexpected status={status}")
-        await callback.message.answer(t("err_reading_unavailable", lang))
+        await _safe_answer(target_message, t("err_reading_unavailable", lang))
 
-    await callback.answer()
+
+@router.message(Command("draw"))
+async def cmd_draw(message: Message) -> None:
+    if not message.from_user:
+        return
+
+    user_id = message.from_user.id
+    lang = lang_from_user(message.from_user)
+    if await get_user(user_id) is None:
+        try:
+            await add_user(user_id, message.from_user.username)
+        except Exception as e:
+            logging.debug(f"[tarot] cmd_draw add_user skipped: {e}")
+
+    await _execute_card_of_day(message, user_id=user_id, lang=lang)
+
+
+@router.message(Command("full_reading"))
+async def cmd_full_reading(message: Message) -> None:
+    if not message.from_user or not message.bot:
+        return
+
+    await _execute_full_reading(
+        message,
+        bot=message.bot,
+        user_id=message.from_user.id,
+        lang=lang_from_user(message.from_user),
+        ensure_registered=True,
+        username=message.from_user.username,
+    )
+
+
+@router.callback_query(lambda c: c.data == "draw")
+async def draw(callback: CallbackQuery) -> None:
+    if not callback.from_user or not callback.message:
+        return
+    if not isinstance(callback.message, Message):
+        # Allow MagicMock messages in unit tests as well as real aiogram Message instances
+        target_msg = cast("Message", callback.message)
+    else:
+        target_msg = callback.message
+
+    await _execute_card_of_day(
+        target_msg,
+        user_id=callback.from_user.id,
+        lang=lang_from_user(callback.from_user),
+    )
+    await _safe_callback_answer(callback)
+
+
+@router.callback_query(lambda c: c.data == "buy")
+async def full_reading(callback: CallbackQuery) -> None:
+    if not callback.from_user or not callback.message or not callback.bot:
+        return
+    if not isinstance(callback.message, Message):
+        target_msg = cast("Message", callback.message)
+    else:
+        target_msg = callback.message
+
+    await _execute_full_reading(
+        target_msg,
+        bot=callback.bot,
+        user_id=callback.from_user.id,
+        lang=lang_from_user(callback.from_user),
+    )
+    await _safe_callback_answer(callback)

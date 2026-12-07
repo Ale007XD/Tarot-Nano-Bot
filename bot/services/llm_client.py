@@ -18,10 +18,13 @@ from enum import Enum
 from typing import Any
 
 import httpx
+import litellm
 from litellm import acompletion
 
 from bot import config as bot_config
 from bot.database import get_llm_providers, upsert_llm_provider
+
+litellm.suppress_debug_info = True
 
 logger = logging.getLogger(__name__)
 
@@ -42,11 +45,12 @@ PROVIDER_TEMPLATES: dict[str, dict[str, Any]] = {
         "priority": 1,
         "default_model": "mistralai/mistral-7b-instruct",
         "models": [
-            "mistralai/mistral-7b-instruct",
-            "google/gemini-2.0-flash-exp:free",
-            "meta-llama/llama-3.3-70b-instruct:free",
+            "google/gemini-2.0-flash-001",
+            "qwen/qwen-2.5-72b-instruct",
             "deepseek/deepseek-chat-v3-0324:free",
+            "meta-llama/llama-3.3-70b-instruct:free",
             "openai/gpt-4o-mini",
+            "mistralai/mistral-7b-instruct",
         ],
     },
     "groq": {
@@ -136,6 +140,7 @@ class Provider:
     enabled: bool = True
     custom_models: list[str] = field(default_factory=list)
     status: ProviderStatus = ProviderStatus.HEALTHY
+    model_invalid: bool = False
     last_error: str | None = None
     error_count: int = 0
     last_used: datetime | None = None
@@ -168,6 +173,18 @@ MAX_RATE_LIMIT_WAIT = 15.0
 _HINT_RE = re.compile(r"try again in\s+([0-9hms.]+)", re.IGNORECASE)
 _UNIT_RE = re.compile(r"(\d+(?:\.\d+)?)(ms|h|m|s)", re.IGNORECASE)
 _UNIT_SECONDS = {"ms": 0.001, "s": 1.0, "m": 60.0, "h": 3600.0}
+_THINK_RE = re.compile(r"<think>.*?</think>\s*", re.DOTALL | re.IGNORECASE)
+
+
+def _clean_llm_content(text: str) -> str:
+    """Strip internal `<think>...</think>` reasoning blocks emitted by reasoning models."""
+    lower = text.lower()
+    if "<think>" in lower and "</think>" in lower:
+        cleaned = _THINK_RE.sub("", text).strip()
+        return cleaned if cleaned else text.strip()
+    if lower.lstrip().startswith("<think>"):
+        return re.sub(r"^\s*<think>\s*", "", text, flags=re.IGNORECASE).strip()
+    return text
 
 
 def _rate_limit_wait(exc: Exception) -> float | None:
@@ -203,6 +220,28 @@ def _is_auth_error(exc: Exception) -> bool:
         or "invalid api key" in text
         or "api_key_invalid" in text
         or "incorrect api key" in text
+    )
+
+
+def _is_model_error(exc: Exception) -> bool:
+    """Return True if the model does not exist or is retired (404 / model_not_found)."""
+    status_code = getattr(exc, "status_code", None)
+    if status_code == 404:
+        return True
+    resp = getattr(exc, "response", None)
+    if resp is not None and getattr(resp, "status_code", None) == 404:
+        return True
+    cls_name = type(exc).__name__.lower()
+    if "notfounderror" in cls_name:
+        return True
+    text = str(exc).lower()
+    return (
+        "no longer available" in text
+        or "no provider serves this model" in text
+        or "model_not_found" in text
+        or "model not found" in text
+        or "does not exist" in text
+        or "not a valid model" in text
     )
 
 
@@ -521,6 +560,10 @@ class MultiProviderLLMClient:
             return False
 
         provider.active_model = provider.models[model_idx]
+        provider.model_invalid = False
+        provider.status = ProviderStatus.HEALTHY
+        provider.error_count = 0
+        provider.last_error = None
         logger.info("set_model: %s -> %s", provider.name, provider.active_model)
         if persist:
             await self._persist_provider(provider)
@@ -551,6 +594,10 @@ class MultiProviderLLMClient:
             provider.custom_models.append(norm)
 
         provider.active_model = norm
+        provider.model_invalid = False
+        provider.status = ProviderStatus.HEALTHY
+        provider.error_count = 0
+        provider.last_error = None
         logger.info("set_custom_model: %s -> %s", provider.name, provider.active_model)
         if persist:
             await self._persist_provider(provider)
@@ -652,9 +699,12 @@ class MultiProviderLLMClient:
             provider.response_time_ms = (time.monotonic() - start_time) * 1000.0
 
             if response.status_code == 200:
-                provider.status = ProviderStatus.HEALTHY
-                provider.error_count = 0
-                provider.last_error = None
+                if provider.model_invalid:
+                    provider.status = ProviderStatus.DEGRADED
+                else:
+                    provider.status = ProviderStatus.HEALTHY
+                    provider.error_count = 0
+                    provider.last_error = None
             elif response.status_code in (401, 403):
                 provider.status = ProviderStatus.DOWN
                 provider.last_error = f"Auth failed (HTTP {response.status_code})"
@@ -757,7 +807,7 @@ class MultiProviderLLMClient:
         resolved_max_tokens = (
             max_tokens
             if max_tokens is not None
-            else int(getattr(bot_config, "LLM_MAX_TOKENS", 1024))
+            else int(getattr(bot_config, "LLM_MAX_TOKENS", 2048))
         )
 
         configured_providers = [p for p in self.providers if p.enabled and bool(p.api_key)]
@@ -810,12 +860,13 @@ class MultiProviderLLMClient:
                     provider.last_used = datetime.now()
                     provider.response_time_ms = response_time
                     provider.status = ProviderStatus.HEALTHY
+                    provider.model_invalid = False
                     provider.error_count = 0
                     provider.last_error = None
 
                     logger.info("Success with %s in %.0fms", provider.name, response_time)
 
-                    content = response.get("content") or ""
+                    content = _clean_llm_content(str(response.get("content") or ""))
                     tool_calls = response.get("tool_calls")
 
                     if tools:
@@ -847,6 +898,20 @@ class MultiProviderLLMClient:
                         provider.status = ProviderStatus.DOWN
                         logger.error(
                             "Provider %s authentication failed — switching to next provider",
+                            provider.name,
+                        )
+                        break
+
+                    if _is_model_error(e):
+                        provider.error_count += 1
+                        provider.status = ProviderStatus.DEGRADED
+                        provider.model_invalid = True
+                        logger.error(
+                            "Provider %s model '%s' not found/unavailable — "
+                            "switching provider immediately "
+                            "(change model via /llm or /setmodel %s <model>)",
+                            provider.name,
+                            provider_model,
                             provider.name,
                         )
                         break

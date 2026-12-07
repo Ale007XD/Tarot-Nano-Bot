@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from aiogram import Router
+from aiogram.exceptions import TelegramBadRequest
 from aiogram.filters import Command
 from aiogram.types import Message
 
@@ -18,4 +19,11 @@ async def invite(message: Message) -> None:
     user_id = message.from_user.id
     bot_info = await message.bot.get_me()
     link = f"https://t.me/{bot_info.username}?start=ref_{user_id}"
-    await message.answer(t("invite_text", lang, link=link))
+    text = t("invite_text", lang, link=link)
+    try:
+        await message.answer(text)
+    except TelegramBadRequest as e:
+        if "can't parse entities" in str(e).lower():
+            await message.answer(text, parse_mode=None)
+        else:
+            raise

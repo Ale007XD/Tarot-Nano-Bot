@@ -9,6 +9,7 @@ from aiogram.client.default import DefaultBotProperties
 from aiogram.client.session.aiohttp import AiohttpSession
 from aiogram.enums import ParseMode
 from aiogram.types import BotCommand, BotCommandScopeAllPrivateChats
+from aiogram.utils.backoff import BackoffConfig
 
 from bot.config import TELEGRAM_TOKEN
 from bot.database import init_db
@@ -35,6 +36,8 @@ _USER_COMMANDS_EN = [
     BotCommand(command="trace", description="🔬 View FSM trace for a reading"),
     BotCommand(command="invite", description="🎁 Invite a friend"),
 ]
+
+_POLLING_BACKOFF = BackoffConfig(min_delay=5.5, max_delay=30.0, factor=1.5, jitter=0.2)
 
 
 async def main() -> None:
@@ -70,7 +73,12 @@ async def main() -> None:
     await bot.set_my_commands(_USER_COMMANDS_EN, scope=BotCommandScopeAllPrivateChats())
 
     print("Bot started")
-    await dp.start_polling(bot, drop_pending_updates=True)
+    await dp.start_polling(
+        bot,
+        drop_pending_updates=True,
+        polling_timeout=25,
+        backoff_config=_POLLING_BACKOFF,
+    )
 
 
 if __name__ == "__main__":

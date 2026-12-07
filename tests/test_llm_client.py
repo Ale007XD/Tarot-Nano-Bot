@@ -381,3 +381,59 @@ async def test_json_validate_failed_does_not_degrade_provider(
     # Should break immediately after attempt 1 without incrementing error_count
     assert attempts == 1
     assert client.get_provider("groq").error_count == 0  # type: ignore[union-attr]
+
+
+@pytest.mark.asyncio
+async def test_model_not_found_fast_fail_and_think_stripping(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    client = MultiProviderLLMClient(
+        env_keys={
+            "openrouter": "or-key-1234",
+            "groq": "gsk-key-5678",
+            "openai": "",
+            "gemini": "",
+        }
+    )
+    client.retry_delay = 5.0  # would stall if 404 retried
+
+    calls: list[str] = []
+
+    async def fake_acompletion(**kwargs: Any) -> Any:
+        calls.append(kwargs["model"])
+        if kwargs["model"].startswith("openrouter/"):
+            raise RuntimeError(
+                'litellm.NotFoundError: {"error":{"message":"mistralai/mistral-7b-instruct '
+                'is no longer available on OpenRouter","code":404}}'
+            )
+        return make_litellm_response(
+            content="<think>\nInternal chain of thought...\n</think>\nClean tarot answer.",
+            model=kwargs["model"],
+        )
+
+    monkeypatch.setattr(llm_module, "acompletion", fake_acompletion)
+
+    resp = await client.chat(messages=[Message(role="user", content="Read")], max_attempts=3)
+    assert isinstance(resp, LLMResponse)
+    assert resp.provider == "groq"
+    assert resp.content == "Clean tarot answer."
+    # OpenRouter tried ONLY ONCE (fast-fail on 404), then immediately Groq!
+    assert calls == [
+        "openrouter/mistralai/mistral-7b-instruct",
+        "groq/openai/gpt-oss-20b",
+    ]
+
+    or_prov = client.get_provider("openrouter")
+    assert or_prov is not None
+    assert or_prov.status == ProviderStatus.DEGRADED
+    assert or_prov.model_invalid is True
+
+    # Next call skips DEGRADED OpenRouter and goes straight to HEALTHY Groq
+    calls.clear()
+    await client.chat(messages=[Message(role="user", content="Read again")])
+    assert calls == ["groq/openai/gpt-oss-20b"]
+
+    # Changing OpenRouter model resets model_invalid and restores HEALTHY status
+    await client.set_custom_model("openrouter", "google/gemini-2.0-flash-001", persist=False)
+    assert or_prov.model_invalid is False
+    assert or_prov.status == ProviderStatus.HEALTHY
