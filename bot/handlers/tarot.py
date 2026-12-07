@@ -321,9 +321,13 @@ async def _execute_full_reading(
         msg = f"{t('full_reading_title', lang)}\n\n{cards_text}\n\n{interpretation}"
         if len(msg) > 4000:
             await _safe_answer(target_message, msg[:4000])
-            await _safe_answer(target_message, msg[4000:], reply_markup=share_kb(lang))
+            await _safe_answer(
+                target_message, msg[4000:], reply_markup=share_kb(lang, ref_user_id=user_id)
+            )
         else:
-            await _safe_answer(target_message, msg, reply_markup=share_kb(lang))
+            await _safe_answer(
+                target_message, msg, reply_markup=share_kb(lang, ref_user_id=user_id)
+            )
     else:
         logging.error(f"[tarot] full_reading unexpected status={status}")
         await _safe_answer(target_message, t("err_reading_unavailable", lang))

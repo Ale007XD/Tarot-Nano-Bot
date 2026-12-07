@@ -4,15 +4,37 @@ from aiogram.types import InlineKeyboardButton, InlineKeyboardMarkup
 
 from bot.i18n import t
 
-_BOT_USERNAME = "tarotnanovmbot"
+_BOT_USERNAME: str = "tarotnanovmbot"
 
 
-def _share_url(text: str, bot_username: str = _BOT_USERNAME) -> str:
-    """Telegram share URL — works without inline mode enabled."""
+def set_bot_username(username: str) -> None:
+    """Cache the live bot username discovered on startup."""
+    global _BOT_USERNAME
+    cleaned = username.strip().lstrip("@")
+    if cleaned:
+        _BOT_USERNAME = cleaned
+
+
+def get_bot_username() -> str:
+    return _BOT_USERNAME
+
+
+def _share_url(
+    text: str,
+    bot_username: str | None = None,
+    ref_user_id: int | None = None,
+) -> str:
+    """Telegram share URL with optional referral attribution — works without inline mode."""
     import urllib.parse
 
-    msg = f"{text}\n\nhttps://t.me/{bot_username}"
-    return f"https://t.me/share/url?url=https://t.me/{bot_username}&text={urllib.parse.quote(msg)}"
+    uname = bot_username or _BOT_USERNAME
+    link = (
+        f"https://t.me/{uname}?start=ref_{ref_user_id}" if ref_user_id else f"https://t.me/{uname}"
+    )
+    return (
+        f"https://t.me/share/url?url={urllib.parse.quote(link, safe='')}"
+        f"&text={urllib.parse.quote(text)}"
+    )
 
 
 def start_kb(lang: str = "en") -> InlineKeyboardMarkup:
@@ -27,46 +49,51 @@ def paywall_kb(lang: str = "en") -> InlineKeyboardMarkup:
     )
 
 
-def share_after_payment_kb(lang: str = "en", trace_hash: str = "") -> InlineKeyboardMarkup:
-    """Share button after paid reading — rewards user with +1 free spread."""
+def share_after_payment_kb(
+    lang: str = "en",
+    trace_hash: str = "",
+    ref_user_id: int | None = None,
+) -> InlineKeyboardMarkup:
+    """Share button after paid reading — embeds personal referral link (+1 on friend activation)."""
+    del trace_hash  # kept for backward compatibility
     share_text = (
-        "Я только что получил таро-расклад от TarotNanoVMBot! 🔮 Попробуй:"
+        "Я только что получил таро-расклад в Destiny Oracle 🔮 Попробуй свою карту дня:"
         if lang == "ru"
-        else "I just got my tarot reading from TarotNanoVMBot! 🔮 Try it:"
+        else "I just got my tarot reading in Destiny Oracle 🔮 Draw your card of the day:"
+    )
+    btn_label = (
+        "🎁 Поделиться (+1 расклад за друга)"
+        if lang == "ru"
+        else "🎁 Share (+1 reading when friend draws)"
     )
     return InlineKeyboardMarkup(
         inline_keyboard=[
             [
                 InlineKeyboardButton(
-                    text=t("btn_share", lang),
-                    url=_share_url(share_text),
+                    text=btn_label,
+                    url=_share_url(share_text, ref_user_id=ref_user_id),
                 )
-            ],
-            [
-                InlineKeyboardButton(
-                    text="🎁 Поделился → +1 попытка"
-                    if lang == "ru"
-                    else "🎁 Shared → +1 free reading",
-                    callback_data=f"share_done:{trace_hash[:16]}",
-                )
-            ],
+            ]
         ]
     )
 
 
-def share_kb(lang: str = "en") -> InlineKeyboardMarkup:
-    """Legacy share keyboard (card_of_the_day flow)."""
+def share_kb(
+    lang: str = "en",
+    ref_user_id: int | None = None,
+) -> InlineKeyboardMarkup:
+    """Share keyboard with personal referral attribution."""
     share_text = (
-        "Я только что получил таро-расклад от TarotNanoVMBot! 🔮 Попробуй:"
+        "Я только что получил таро-расклад в Destiny Oracle 🔮 Попробуй свою карту дня:"
         if lang == "ru"
-        else "I just got my tarot reading from TarotNanoVMBot! 🔮 Try it:"
+        else "I just got my tarot reading in Destiny Oracle 🔮 Draw your card of the day:"
     )
     return InlineKeyboardMarkup(
         inline_keyboard=[
             [
                 InlineKeyboardButton(
                     text=t("btn_share", lang),
-                    url=_share_url(share_text),
+                    url=_share_url(share_text, ref_user_id=ref_user_id),
                 )
             ]
         ]

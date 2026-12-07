@@ -127,7 +127,7 @@ async def process_successful_payment(message: Message) -> None:
         )
 
     msg = f"{t('full_reading_paid_title', lang)}\n\n{cards_text}\n\n{interpretation}"
-    kb = share_after_payment_kb(lang, trace_hash=trace_hash or "")
+    kb = share_after_payment_kb(lang, trace_hash=trace_hash or "", ref_user_id=user_id)
     if len(msg) > 4000:
         await _safe_answer(message, msg[:4000])
         await _safe_answer(message, msg[4000:], reply_markup=kb)

@@ -14,6 +14,7 @@ from aiogram.utils.backoff import BackoffConfig
 from bot.config import TELEGRAM_TOKEN
 from bot.database import init_db
 from bot.handlers import admin, history, payment, referral, share, showcase, start, tarot
+from bot.keyboards import set_bot_username
 
 _USER_COMMANDS_RU = [
     BotCommand(command="start", description="Главное меню"),
@@ -65,6 +66,10 @@ async def main() -> None:
     from bot.services.llm_client import llm_client
 
     await llm_client.load_from_db()
+
+    me = await bot.get_me()
+    if me.username:
+        set_bot_username(me.username)
 
     # Register slash commands in Telegram menu
     await bot.set_my_commands(

@@ -1,54 +1,38 @@
-"""Share reward handler.
+"""Legacy share_done callback handler.
 
-When user taps "Shared → +1 free reading" after a paid reading,
-we grant one free spread. One reward per trace_hash (dedup via DB).
+Direct self-claim share rewards have been removed to prevent abuse.
+Bonus spreads (+1) are now granted automatically via the referral program
+once an invited friend draws their first Card of the Day.
 """
 
 from __future__ import annotations
 
-import logging
-
 from aiogram import Router
-from aiogram.types import CallbackQuery
+from aiogram.types import CallbackQuery, Message
 
-from bot.database import increment_free_spreads
 from bot.i18n import lang_from_user
 
 router = Router()
 
-# In-memory dedup for share rewards within a session.
-# Persisted dedup would require a share_rewards table — backlog.
-_rewarded: set[str] = set()
-
 
 @router.callback_query(lambda c: c.data and c.data.startswith("share_done:"))
 async def share_done(callback: CallbackQuery) -> None:
-    if not callback.from_user or not callback.message:
+    if not callback.from_user:
         return
 
     lang = lang_from_user(callback.from_user)
-    user_id = callback.from_user.id
-    key = f"{user_id}:{callback.data}"
+    text = (
+        "🎁 Бонус +1 расклад теперь начисляется автоматически, "
+        "когда друг перейдёт по вашей ссылке и вытянет первую карту. "
+        "Ваша ссылка: /invite"
+        if lang == "ru"
+        else "🎁 The +1 free reading bonus is now granted automatically once "
+        "an invited friend draws their first card. Get your link via /invite"
+    )
+    await callback.answer(text, show_alert=True)
 
-    if key in _rewarded:
-        text = (
-            "Вы уже получили награду за этот расклад 🙏"
-            if lang == "ru"
-            else "You already claimed the reward for this reading 🙏"
-        )
-        await callback.answer(text, show_alert=True)
-        return
-
-    try:
-        await increment_free_spreads(user_id, amount=1)
-        _rewarded.add(key)
-        text = (
-            "🎁 +1 бесплатная попытка добавлена! Спасибо, что поделились 🔮"
-            if lang == "ru"
-            else "🎁 +1 free reading added! Thank you for sharing 🔮"
-        )
-        await callback.answer(text, show_alert=True)
-        logging.info(f"[Share] user {user_id} rewarded +1 free spread")
-    except Exception as e:
-        logging.error(f"[Share] reward failed for user {user_id}: {e}")
-        await callback.answer("❌ Ошибка. Попробуйте позже.", show_alert=True)
+    if isinstance(callback.message, Message):
+        try:
+            await callback.message.edit_reply_markup(reply_markup=None)
+        except Exception:
+            pass
