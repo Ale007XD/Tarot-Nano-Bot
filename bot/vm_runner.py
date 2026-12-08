@@ -12,6 +12,7 @@ from nano_vm.models import Trace
 from bot.programs.card_of_the_day import CARD_OF_THE_DAY
 from bot.programs.full_reading import FULL_READING
 from bot.services.llm_client import MultiProviderLLMAdapter
+from bot.services.tarot_prompts import language_instruction, resolve_topic_and_question
 from bot.tools.balance_tools import charge_free_spread, check_balance
 from bot.tools.storage_tools import (
     build_card_of_day_save_params,
@@ -55,7 +56,7 @@ async def run_card_of_day(
         "user_id": user_id,
         "execution_date": execution_date,
         "salt": salt,
-        "language": language,
+        "language": language_instruction(language),
     }
     return await vm.run(CARD_OF_THE_DAY, context=context)
 
@@ -65,13 +66,22 @@ async def run_full_reading(
     free_spreads: int,
     model: str | None = None,
     language: str = "en",
+    question: str | None = None,
+    topic: str | None = None,
 ) -> Trace:
     vm = _build_vm(model)
+    _, resolved_topic_label, resolved_question = resolve_topic_and_question(
+        topic=topic,
+        question=question,
+        language=language,
+    )
     context: dict[str, object] = {
         "user_id": user_id,
         "free_spreads": free_spreads,
         "paid": 0,
-        "language": language,
+        "language": language_instruction(language),
+        "topic_label": resolved_topic_label,
+        "question": resolved_question,
     }
     return await vm.run(FULL_READING, context=context)
 
