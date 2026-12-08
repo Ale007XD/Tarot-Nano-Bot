@@ -11,6 +11,7 @@ load_dotenv()
 # Telegram
 TELEGRAM_TOKEN: str = os.getenv("TELEGRAM_TOKEN", "")
 ADMIN_ID: int = int(os.getenv("ADMIN_ID", "0"))
+SUPPORT_CONTACT: str = os.getenv("SUPPORT_CONTACT", "").strip()
 
 # LLM — LiteLLM model string (OpenRouter or any LiteLLM-compatible provider)
 # Example: "openrouter/mistralai/mistral-7b-instruct"

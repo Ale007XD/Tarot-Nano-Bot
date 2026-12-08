@@ -30,6 +30,11 @@ __all__ = [
     "upsert_llm_provider",
     "get_llm_providers",
     "get_llm_provider",
+    "record_payment_if_new",
+    "update_payment_status",
+    "get_payment_by_charge_id",
+    "get_user_payments",
+    "get_recent_payments",
 ]
 
 from bot.config import DB_PATH
@@ -119,6 +124,25 @@ async def init_db() -> None:
                 updated_at    INTEGER NOT NULL DEFAULT (unixepoch())
             )
         """)
+
+        # Telegram Stars payment ledger (idempotency + support + refunds)
+        await db.execute("""
+            CREATE TABLE IF NOT EXISTS payments(
+                id                         INTEGER PRIMARY KEY AUTOINCREMENT,
+                telegram_payment_charge_id TEXT NOT NULL UNIQUE,
+                user_id                    INTEGER NOT NULL,
+                sku                        TEXT NOT NULL DEFAULT 'full_reading',
+                amount_stars               INTEGER NOT NULL,
+                currency                   TEXT NOT NULL DEFAULT 'XTR',
+                status                     TEXT NOT NULL DEFAULT 'pending',
+                execution_id               TEXT,
+                created_at                 INTEGER NOT NULL DEFAULT (unixepoch()),
+                updated_at                 INTEGER NOT NULL DEFAULT (unixepoch())
+            )
+        """)
+        await db.execute(
+            "CREATE INDEX IF NOT EXISTS idx_payments_user_id ON payments(user_id, created_at DESC)"
+        )
 
         # Migration: add columns introduced in sprint_tarot_1 to pre-existing DBs
         cursor = await db.execute("PRAGMA table_info(readings)")
@@ -599,3 +623,133 @@ async def upsert_llm_provider(
             (name, final_key, final_model, final_priority, final_enabled, final_custom),
         )
         await db.commit()
+
+
+# ---------------------------------------------------------------------------
+# Payments Ledger (Telegram Stars idempotency, support & refunds)
+# ---------------------------------------------------------------------------
+
+
+def _row_to_payment_dict(row: aiosqlite.Row | tuple[Any, ...]) -> dict[str, Any]:
+    return {
+        "id": int(row[0]),
+        "telegram_payment_charge_id": str(row[1]),
+        "user_id": int(row[2]),
+        "sku": str(row[3] or "full_reading"),
+        "amount_stars": int(row[4]),
+        "currency": str(row[5] or "XTR"),
+        "status": str(row[6] or "pending"),
+        "execution_id": str(row[7]) if row[7] else None,
+        "created_at": int(row[8]) if row[8] is not None else 0,
+        "updated_at": int(row[9]) if row[9] is not None else 0,
+    }
+
+
+async def record_payment_if_new(
+    telegram_payment_charge_id: str,
+    user_id: int,
+    amount_stars: int,
+    sku: str = "full_reading",
+    currency: str = "XTR",
+    execution_id: str | None = None,
+    status: str = "pending",
+) -> bool:
+    """Insert a Stars payment row once. Returns False if charge_id is empty or duplicate."""
+    charge_id = telegram_payment_charge_id.strip()
+    if not charge_id:
+        return False
+
+    async with aiosqlite.connect(DB_PATH) as db:
+        cursor = await db.execute(
+            """
+            INSERT OR IGNORE INTO payments(
+                telegram_payment_charge_id,
+                user_id,
+                sku,
+                amount_stars,
+                currency,
+                status,
+                execution_id
+            )
+            VALUES(?, ?, ?, ?, ?, ?, ?)
+            """,
+            (charge_id, user_id, sku, amount_stars, currency, status, execution_id),
+        )
+        inserted = (cursor.rowcount or 0) > 0
+        await db.commit()
+        return inserted
+
+
+async def update_payment_status(
+    telegram_payment_charge_id: str,
+    status: str,
+    execution_id: str | None = None,
+) -> bool:
+    """Update payment status (e.g. completed, compensated, failed, refunded)."""
+    charge_id = telegram_payment_charge_id.strip()
+    if not charge_id:
+        return False
+
+    async with aiosqlite.connect(DB_PATH) as db:
+        if execution_id is not None:
+            cursor = await db.execute(
+                "UPDATE payments"
+                " SET status = ?, execution_id = ?, updated_at = unixepoch()"
+                " WHERE telegram_payment_charge_id = ?",
+                (status, execution_id, charge_id),
+            )
+        else:
+            cursor = await db.execute(
+                "UPDATE payments"
+                " SET status = ?, updated_at = unixepoch()"
+                " WHERE telegram_payment_charge_id = ?",
+                (status, charge_id),
+            )
+        updated = (cursor.rowcount or 0) > 0
+        await db.commit()
+        return updated
+
+
+async def get_payment_by_charge_id(telegram_payment_charge_id: str) -> dict[str, Any] | None:
+    """Lookup a single payment record by Telegram payment charge ID."""
+    charge_id = telegram_payment_charge_id.strip()
+    if not charge_id:
+        return None
+
+    async with aiosqlite.connect(DB_PATH) as db:
+        cursor = await db.execute(
+            "SELECT id, telegram_payment_charge_id, user_id, sku, amount_stars,"
+            " currency, status, execution_id, created_at, updated_at"
+            " FROM payments WHERE telegram_payment_charge_id = ? LIMIT 1",
+            (charge_id,),
+        )
+        row = await cursor.fetchone()
+        if row is None:
+            return None
+        return _row_to_payment_dict(row)
+
+
+async def get_user_payments(user_id: int, limit: int = 5) -> list[dict[str, Any]]:
+    """Return recent Stars payments belonging to a user (newest first)."""
+    async with aiosqlite.connect(DB_PATH) as db:
+        cursor = await db.execute(
+            "SELECT id, telegram_payment_charge_id, user_id, sku, amount_stars,"
+            " currency, status, execution_id, created_at, updated_at"
+            " FROM payments WHERE user_id = ? ORDER BY id DESC LIMIT ?",
+            (user_id, limit),
+        )
+        rows = await cursor.fetchall()
+        return [_row_to_payment_dict(row) for row in rows]
+
+
+async def get_recent_payments(limit: int = 20) -> list[dict[str, Any]]:
+    """Return most recent Stars payments across all users (newest first)."""
+    async with aiosqlite.connect(DB_PATH) as db:
+        cursor = await db.execute(
+            "SELECT id, telegram_payment_charge_id, user_id, sku, amount_stars,"
+            " currency, status, execution_id, created_at, updated_at"
+            " FROM payments ORDER BY id DESC LIMIT ?",
+            (limit,),
+        )
+        rows = await cursor.fetchall()
+        return [_row_to_payment_dict(row) for row in rows]
