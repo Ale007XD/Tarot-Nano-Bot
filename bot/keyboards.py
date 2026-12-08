@@ -49,16 +49,75 @@ def paywall_kb(
     lang: str = "en",
     free_spreads: int = 0,
     price_stars: int | None = None,
+    *,
+    show_reminder_cta: bool = False,
 ) -> InlineKeyboardMarkup:
     if free_spreads > 0:
         label = t("btn_free_reading", lang, count=str(free_spreads))
     else:
         price = price_stars if (price_stars is not None and price_stars > 0) else get_price_stars()
         label = t("btn_buy_price", lang, price=str(price))
+    rows: list[list[InlineKeyboardButton]] = [
+        [InlineKeyboardButton(text=label, callback_data="buy")],
+        [InlineKeyboardButton(text=t("btn_all_spreads", lang), callback_data="spread:menu")],
+    ]
+    if show_reminder_cta:
+        rows.append(
+            [InlineKeyboardButton(text=t("btn_reminder_cta", lang), callback_data="rem:menu")]
+        )
+    return InlineKeyboardMarkup(inline_keyboard=rows)
+
+
+def reminder_settings_kb(
+    lang: str = "en",
+    *,
+    enabled: bool = False,
+    hour_local: int = 9,
+    minute_local: int = 0,
+    tz_offset_min: int = 0,
+) -> InlineKeyboardMarkup:
+    """Inline controls for daily Card of the Day reminder time, timezone, and opt-in toggle."""
+    is_ru = (lang or "").strip().lower().startswith("ru")
+    time_row = [
+        InlineKeyboardButton(
+            text=(
+                f"✓ {hour:02d}:00"
+                if (enabled and hour_local == hour and minute_local == 0)
+                else f"{hour:02d}:00"
+            ),
+            callback_data=f"rem:time:{hour}",
+        )
+        for hour in (8, 9, 12, 20)
+    ]
+
+    tz_presets = (
+        [("UTC", 0), ("МСК +3", 180), ("+5", 300), ("+7", 420)]
+        if is_ru
+        else [("UTC", 0), ("UTC+1", 60), ("UTC+3", 180), ("UTC-5", -300)]
+    )
+    tz_row = [
+        InlineKeyboardButton(
+            text=f"✓ {lbl}" if tz_offset_min == offset else lbl,
+            callback_data=f"rem:tz:{offset}",
+        )
+        for lbl, offset in tz_presets
+    ]
+
+    toggle_row = [
+        InlineKeyboardButton(
+            text=t("btn_reminder_disable" if enabled else "btn_reminder_enable", lang),
+            callback_data="rem:off" if enabled else "rem:on",
+        )
+    ]
+    return InlineKeyboardMarkup(inline_keyboard=[time_row, tz_row, toggle_row])
+
+
+def reminder_push_kb(lang: str = "en") -> InlineKeyboardMarkup:
+    """Inline action buttons attached to daily reminder push messages."""
     return InlineKeyboardMarkup(
         inline_keyboard=[
-            [InlineKeyboardButton(text=label, callback_data="buy")],
-            [InlineKeyboardButton(text=t("btn_all_spreads", lang), callback_data="spread:menu")],
+            [InlineKeyboardButton(text=t("btn_reminder_draw_now", lang), callback_data="draw")],
+            [InlineKeyboardButton(text=t("btn_reminder_settings", lang), callback_data="rem:menu")],
         ]
     )
 

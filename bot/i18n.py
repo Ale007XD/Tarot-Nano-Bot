@@ -154,6 +154,36 @@ _TEXTS: dict[str, dict[str, str]] = {
         "verify_ok": "\u2705 *Reading verified.*",
         "verify_yours": "\U0001f52e This reading belongs to you.",
         "verify_other": "\U0001f464 This reading belongs to another user.",
+        # retention: streaks & daily reminders
+        "streak_progress": "🔥 Streak: {streak}d in a row ({left}d until +1 free reading)",
+        "streak_reward_unlocked": "🎉 {streak}-day streak! +1 free reading added to your balance.",
+        "btn_reminder_cta": "🔔 Daily Card Reminder",
+        "btn_reminder_enable": "🔔 Enable daily reminder",
+        "btn_reminder_disable": "🔕 Turn off reminders",
+        "btn_reminder_draw_now": "🔮 Draw My Card of the Day",
+        "btn_reminder_settings": "⚙️ Change time / turn off",
+        "reminder_status_on": "ON ✅",
+        "reminder_status_off": "OFF (opt-in)",
+        "reminder_panel": (
+            "🔔 Daily Card of the Day Reminder\n\n"
+            "• Status: {status}\n"
+            "• Time: {time_str} ({tz_str})\n\n"
+            "🔥 Your Streak: {streak}d (best: {best}d)\n"
+            "🎁 Every {reward_days} days in a row -> +1 free full reading ({left}d left)\n\n"
+            "Pick a time and timezone below, or send /reminder HH:MM "
+            "(e.g. /reminder 09:00) or /reminder off."
+        ),
+        "reminder_invalid_time": (
+            "❗ Use /reminder HH:MM (e.g. /reminder 09:00), /reminder on, or /reminder off."
+        ),
+        "reminder_push_plain": (
+            "🌅 Your Card of the Day is ready! Tap below to reveal today's guidance."
+        ),
+        "reminder_push_streak": (
+            "🌅 Your Card of the Day is ready!\n\n"
+            "🔥 Active streak: {streak}d in a row ({left}d left until +1 free reading) "
+            "— keep it going today!"
+        ),
     },
     "ru": {
         # start
@@ -307,6 +337,38 @@ _TEXTS: dict[str, dict[str, str]] = {
         "verify_ok": "\u2705 *\u0420\u0430\u0441\u043a\u043b\u0430\u0434 \u043f\u043e\u0434\u0442\u0432\u0435\u0440\u0436\u0434\u0451\u043d.*",
         "verify_yours": "\U0001f52e \u042d\u0442\u043e \u0432\u0430\u0448 \u0440\u0430\u0441\u043a\u043b\u0430\u0434.",
         "verify_other": "\U0001f464 \u042d\u0442\u043e \u0440\u0430\u0441\u043a\u043b\u0430\u0434 \u0434\u0440\u0443\u0433\u043e\u0433\u043e \u043f\u043e\u043b\u044c\u0437\u043e\u0432\u0430\u0442\u0435\u043b\u044f.",
+        # retention: streaks & daily reminders
+        "streak_progress": "🔥 Серия: {streak} дн. подряд (до +1 бесплатного расклада: {left} дн.)",
+        "streak_reward_unlocked": "🎉 Серия {streak} дн.! Начислен +1 бесплатный расклад на ваш баланс.",
+        "btn_reminder_cta": "🔔 Ежедневное напоминание",
+        "btn_reminder_enable": "🔔 Включить напоминания",
+        "btn_reminder_disable": "🔕 Отключить напоминания",
+        "btn_reminder_draw_now": "🔮 Вытянуть карту дня",
+        "btn_reminder_settings": "⚙️ Настроить / отключить",
+        "reminder_status_on": "Включено ✅",
+        "reminder_status_off": "Выключено",
+        "reminder_panel": (
+            "🔔 Ежедневное напоминание «Карта дня»\n\n"
+            "• Статус: {status}\n"
+            "• Время: {time_str} ({tz_str})\n\n"
+            "🔥 Ваша серия: {streak} дн. (рекорд: {best} дн.)\n"
+            "🎁 Каждые {reward_days} дней подряд -> +1 бесплатный полный расклад "
+            "(осталось {left} дн.)\n\n"
+            "Выберите время и часовой пояс ниже, либо напишите /reminder ЧЧ:ММ "
+            "(например /reminder 09:00) или /reminder off."
+        ),
+        "reminder_invalid_time": (
+            "❗ Используйте /reminder ЧЧ:ММ (например /reminder 09:00), "
+            "/reminder on или /reminder off."
+        ),
+        "reminder_push_plain": (
+            "🌅 Ваша Карта дня уже готова! Нажмите кнопку ниже, чтобы узнать подсказку на сегодня."
+        ),
+        "reminder_push_streak": (
+            "🌅 Ваша Карта дня уже готова!\n\n"
+            "🔥 Ваша серия: {streak} дн. подряд (до +1 бесплатного расклада: {left} дн.) "
+            "— не прерывайте её сегодня!"
+        ),
     },
 }
 
