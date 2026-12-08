@@ -15,6 +15,7 @@ from aiogram.fsm.storage.memory import MemoryStorage
 from aiogram.types import InlineKeyboardMarkup
 
 import bot.config as bot_config
+import bot.handlers.admin as admin_mod
 from bot.database import (
     add_user,
     get_feedback_stats,
@@ -336,7 +337,10 @@ async def test_followup_fsm_and_payment_fulfillment(isolated_db: str) -> None:
 
 
 @pytest.mark.asyncio
-async def test_reading_feedback_lifecycle_inline_edit_and_admin_report(isolated_db: str) -> None:
+async def test_reading_feedback_lifecycle_inline_edit_and_admin_report(
+    isolated_db: str,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
     for lang_code in ("en", "ru"):
         for key, text in _TEXTS[lang_code].items():
             assert "**" not in text, f"Broken ** markdown in _TEXTS[{lang_code!r}][{key!r}]"
@@ -442,7 +446,12 @@ async def test_reading_feedback_lifecycle_inline_edit_and_admin_report(isolated_
     await admin_feedback(msg_fb_bad, CommandObject(prefix="/", command="feedback", args="abc"))
     assert "Формат:" in msg_fb_bad.answer.call_args.args[0]
 
+    monkeypatch.setattr(admin_mod, "DB_PATH", isolated_db)
     msg_stats = _make_user_msg(1, "/stats")
     await admin_stats(msg_stats)
-    caption = msg_stats.answer_photo.call_args.kwargs["caption"]
+    caption = (
+        msg_stats.answer_photo.call_args.kwargs["caption"]
+        if msg_stats.answer_photo.await_count
+        else msg_stats.answer.call_args.args[0]
+    )
     assert "👍 1 / 👎 1 (50%)" in caption
