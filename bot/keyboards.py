@@ -100,6 +100,47 @@ def share_kb(
     )
 
 
+def topic_picker_kb(lang: str = "en") -> InlineKeyboardMarkup:
+    """1-step topic or custom question selector before a full reading."""
+    return InlineKeyboardMarkup(
+        inline_keyboard=[
+            [
+                InlineKeyboardButton(text=t("btn_topic_love", lang), callback_data="topic:love"),
+                InlineKeyboardButton(
+                    text=t("btn_topic_career", lang), callback_data="topic:career"
+                ),
+            ],
+            [
+                InlineKeyboardButton(
+                    text=t("btn_topic_choice", lang), callback_data="topic:choice"
+                ),
+                InlineKeyboardButton(
+                    text=t("btn_topic_general", lang), callback_data="topic:general"
+                ),
+            ],
+            [
+                InlineKeyboardButton(
+                    text=t("btn_topic_custom", lang), callback_data="topic:custom"
+                ),
+            ],
+        ]
+    )
+
+
+def topic_custom_cancel_kb(lang: str = "en") -> InlineKeyboardMarkup:
+    """Prompt controls while waiting for custom question text."""
+    return InlineKeyboardMarkup(
+        inline_keyboard=[
+            [
+                InlineKeyboardButton(text=t("btn_topic_skip", lang), callback_data="topic:general"),
+                InlineKeyboardButton(
+                    text=t("btn_topic_cancel", lang), callback_data="topic:cancel"
+                ),
+            ]
+        ]
+    )
+
+
 # ---------------------------------------------------------------------------
 # Admin Multi-Provider LLM Keyboards
 # ---------------------------------------------------------------------------

@@ -15,7 +15,9 @@ from bot import config as bot_config
 from bot.config import LLM_MODEL
 from bot.database import (
     add_user,
+    clear_pending_question,
     delete_pending_execution,
+    get_pending_question,
     get_user_payments,
     increment_free_spreads,
     record_payment_if_new,
@@ -25,6 +27,7 @@ from bot.database import (
 from bot.handlers.tarot import _safe_answer_media_group
 from bot.i18n import lang_from_user, t
 from bot.keyboards import share_after_payment_kb
+from bot.services.tarot_prompts import topic_label
 from bot.tools.tarot_tools import CARDS_DIR
 from bot.vm_runner import get_trace_hash, run_full_reading
 
@@ -95,6 +98,21 @@ async def _safe_compensate_user(user_id: int, username: str | None) -> bool:
     except Exception as e:
         logging.error(f"[Payment] auto-compensation failed for user={user_id}: {e}")
         return False
+
+
+async def _safe_get_pending_question(user_id: int) -> tuple[str | None, str | None] | None:
+    try:
+        return await get_pending_question(user_id)
+    except Exception as e:
+        logging.debug(f"[Payment] get_pending_question skipped: {e}")
+        return None
+
+
+async def _safe_clear_pending_question(user_id: int) -> None:
+    try:
+        await clear_pending_question(user_id)
+    except Exception as e:
+        logging.debug(f"[Payment] clear_pending_question skipped: {e}")
 
 
 @router.message(Command("paysupport"))
@@ -229,14 +247,26 @@ async def process_successful_payment(message: Message) -> None:
             return
 
     await delete_pending_execution(user_id)
+    pending_q = await _safe_get_pending_question(user_id)
+    pending_topic, pending_question = pending_q if pending_q is not None else (None, None)
 
     try:
-        resumed = await run_full_reading(
-            user_id=user_id,
-            free_spreads=1,
-            model=LLM_MODEL,
-            language=lang,
-        )
+        if pending_topic is not None or pending_question is not None:
+            resumed = await run_full_reading(
+                user_id=user_id,
+                free_spreads=1,
+                model=LLM_MODEL,
+                language=lang,
+                question=pending_question,
+                topic=pending_topic,
+            )
+        else:
+            resumed = await run_full_reading(
+                user_id=user_id,
+                free_spreads=1,
+                model=LLM_MODEL,
+                language=lang,
+            )
     except Exception as e:
         logging.error(f"[Payment] run_full_reading after payment failed: {e}")
         compensated = await _safe_compensate_user(user_id, username)
@@ -291,6 +321,7 @@ async def process_successful_payment(message: Message) -> None:
         "completed",
         execution_id=resumed_id or payload.execution_id,
     )
+    await _safe_clear_pending_question(user_id)
 
     image_paths = [CARDS_DIR / f for f in card_files]
     if len(image_paths) == 3 and all(p.exists() for p in image_paths):
@@ -300,7 +331,14 @@ async def process_successful_payment(message: Message) -> None:
             caption=t("full_reading_paid_title", lang),
         )
 
-    msg = f"{t('full_reading_paid_title', lang)}\n\n{cards_text}\n\n{interpretation}"
+    msg_parts = [t("full_reading_paid_title", lang)]
+    if pending_question:
+        msg_parts.append(t("reading_question_header", lang, question=pending_question))
+    elif pending_topic and pending_topic != "general":
+        msg_parts.append(t("reading_topic_header", lang, topic=topic_label(pending_topic, lang)))
+    msg_parts.extend([cards_text, interpretation])
+    msg = "\n\n".join(msg_parts)
+
     kb = share_after_payment_kb(lang, trace_hash=trace_hash or "", ref_user_id=user_id)
     if len(msg) > 4000:
         await _safe_answer(message, msg[:4000])

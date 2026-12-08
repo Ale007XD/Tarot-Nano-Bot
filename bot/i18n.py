@@ -27,6 +27,25 @@ _TEXTS: dict[str, dict[str, str]] = {
         # full reading
         "full_reading_title": "🔮 **Full Reading**",
         "full_reading_paid_title": "🔮 **Payment confirmed! Full Reading**",
+        "btn_topic_love": "❤️ Love",
+        "btn_topic_career": "💼 Career",
+        "btn_topic_choice": "⚖️ Choice",
+        "btn_topic_general": "🔮 General",
+        "btn_topic_custom": "✍️ Ask My Question",
+        "btn_topic_skip": "⏭ General Outlook",
+        "btn_topic_cancel": "❌ Cancel",
+        "topic_picker_title": (
+            "🔮 What would you like to explore in your Full Reading?\n\n"
+            "Pick a topic in one tap or ask your own question:"
+        ),
+        "topic_custom_prompt": (
+            "✍️ Send your question in one message (up to 300 characters).\n\n"
+            'Example: "What should I focus on in my work this month?"'
+        ),
+        "topic_custom_empty": "❗ Please send your question as text (or tap General Outlook).",
+        "topic_cancelled": "Reading setup cancelled. Run /full_reading anytime.",
+        "reading_question_header": "❓ Question: {question}",
+        "reading_topic_header": "🎯 Topic: {topic}",
         # errors
         "err_card_unavailable": "⚠️ Card of the Day is unavailable. Please try again later.",
         "err_card_extract": "⚠️ Could not extract card from trace.",
@@ -128,6 +147,29 @@ _TEXTS: dict[str, dict[str, str]] = {
         # full reading
         "full_reading_title": "🔮 **Полный расклад**",
         "full_reading_paid_title": "🔮 **Оплата подтверждена! Полный расклад**",
+        "btn_topic_love": "❤️ Любовь",
+        "btn_topic_career": "💼 Карьера",
+        "btn_topic_choice": "⚖️ Выбор",
+        "btn_topic_general": "🔮 Общий",
+        "btn_topic_custom": "✍️ Задать свой вопрос",
+        "btn_topic_skip": "⏭ Общий прогноз",
+        "btn_topic_cancel": "❌ Отмена",
+        "topic_picker_title": (
+            "🔮 На что делаем полный расклад?\n\n"
+            "Выберите тему в одно нажатие или задайте свой вопрос:"
+        ),
+        "topic_custom_prompt": (
+            "✍️ Напишите ваш вопрос одним сообщением (до 300 символов).\n\n"
+            "Например: «На что обратить внимание в работе в этом месяце?»"
+        ),
+        "topic_custom_empty": (
+            "❗ Пожалуйста, напишите вопрос обычным текстом (или выберите общий прогноз)."
+        ),
+        "topic_cancelled": (
+            "Выбор отменён. Вернуться к раскладу можно в любой момент через /full_reading."
+        ),
+        "reading_question_header": "❓ Запрос: {question}",
+        "reading_topic_header": "🎯 Тема: {topic}",
         # errors
         "err_card_unavailable": "⚠️ Карта дня недоступна. Попробуйте позже.",
         "err_card_extract": "⚠️ Не удалось извлечь карту из трейса.",

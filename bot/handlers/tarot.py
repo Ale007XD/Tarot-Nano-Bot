@@ -8,9 +8,11 @@ import logging
 from pathlib import Path
 from typing import Any, cast
 
-from aiogram import Bot, Router
+from aiogram import Bot, F, Router
 from aiogram.exceptions import TelegramBadRequest
 from aiogram.filters import Command
+from aiogram.fsm.context import FSMContext
+from aiogram.fsm.state import State, StatesGroup
 from aiogram.types import CallbackQuery, FSInputFile, Message
 from aiogram.types.media_union import MediaUnion
 from aiogram.utils.media_group import MediaGroupBuilder
@@ -19,15 +21,18 @@ from bot.config import LLM_MODEL, TAROT_SALT
 from bot.database import (
     activate_referral,
     add_user,
+    clear_pending_question,
     decrement_free_spreads,
     get_cached_card_of_day,
     get_user,
     save_card_of_day_cache,
     save_pending_execution,
+    save_pending_question,
     save_reading,
 )
 from bot.i18n import lang_from_user, t
-from bot.keyboards import paywall_kb, share_kb
+from bot.keyboards import paywall_kb, share_kb, topic_custom_cancel_kb, topic_picker_kb
+from bot.services.tarot_prompts import extract_inline_question, sanitize_question, topic_label
 from bot.tools.tarot_tools import CARDS_DIR
 from bot.vm_runner import get_trace_hash, run_card_of_day, run_full_reading
 
@@ -35,6 +40,11 @@ router = Router()
 
 _SUSPENDED = "SUSPENDED"
 _SUCCESS = "SUCCESS"
+_INSTANT_TOPICS = {"love", "career", "choice", "general"}
+
+
+class TarotReadingStates(StatesGroup):
+    waiting_for_question = State()
 
 
 async def _maybe_await(value: Any) -> Any:
@@ -43,12 +53,44 @@ async def _maybe_await(value: Any) -> Any:
     return value
 
 
+async def _safe_save_pending_question(
+    user_id: int,
+    topic: str | None,
+    question: str | None,
+) -> None:
+    try:
+        await save_pending_question(user_id, topic, question)
+    except Exception as e:
+        logging.debug(f"[tarot] save_pending_question skipped: {e}")
+
+
+async def _safe_clear_pending_question(user_id: int) -> None:
+    try:
+        await clear_pending_question(user_id)
+    except Exception as e:
+        logging.debug(f"[tarot] clear_pending_question skipped: {e}")
+
+
+def _format_reading_context_line(
+    lang: str,
+    topic: str | None,
+    question: str | None,
+) -> str:
+    if question:
+        return t("reading_question_header", lang, question=question)
+    if topic and topic != "general":
+        return t("reading_topic_header", lang, topic=topic_label(topic, lang))
+    return ""
+
+
 async def _safe_answer(message: Message, text: str, **kwargs: Any) -> Any:
     try:
         return await message.answer(text, **kwargs)
     except TelegramBadRequest as e:
         if "can't parse entities" in str(e).lower():
-            return await message.answer(text, parse_mode=None, **kwargs)
+            fallback_kwargs = dict(kwargs)
+            fallback_kwargs["parse_mode"] = None
+            return await message.answer(text, **fallback_kwargs)
         raise
 
 
@@ -291,6 +333,8 @@ async def _execute_full_reading(
     *,
     ensure_registered: bool = False,
     username: str | None = None,
+    topic: str | None = None,
+    question: str | None = None,
 ) -> None:
     user = await get_user(user_id)
     if user is None and ensure_registered:
@@ -303,12 +347,22 @@ async def _execute_full_reading(
     free_spreads = int(user[3]) if user else 0
 
     try:
-        trace = await run_full_reading(
-            user_id=user_id,
-            free_spreads=free_spreads,
-            model=LLM_MODEL,
-            language=lang,
-        )
+        if topic is not None or question is not None:
+            trace = await run_full_reading(
+                user_id=user_id,
+                free_spreads=free_spreads,
+                model=LLM_MODEL,
+                language=lang,
+                question=question,
+                topic=topic,
+            )
+        else:
+            trace = await run_full_reading(
+                user_id=user_id,
+                free_spreads=free_spreads,
+                model=LLM_MODEL,
+                language=lang,
+            )
     except Exception as e:
         logging.error(f"[tarot] run_full_reading failed: {e}")
         await _safe_answer(target_message, t("err_reading_failed", lang))
@@ -326,6 +380,10 @@ async def _execute_full_reading(
     if _SUSPENDED in status or _payment_required:
         execution_id = str(getattr(trace, "trace_id", ""))
         await save_pending_execution(user_id, execution_id, trace.model_dump_json())
+        if topic is not None or question is not None:
+            await _safe_save_pending_question(user_id, topic, question)
+        else:
+            await _safe_clear_pending_question(user_id)
         from bot.services.payment_service import create_reading_invoice
 
         await create_reading_invoice(bot, user_id, execution_id=execution_id, lang=lang)
@@ -349,6 +407,7 @@ async def _execute_full_reading(
             execution_id=execution_id or None,
             trace_hash=trace_hash,
         )
+        await _safe_clear_pending_question(user_id)
 
         if free_spreads > 0:
             try:
@@ -366,7 +425,13 @@ async def _execute_full_reading(
         else:
             logging.warning(f"[tarot] spread images missing: {image_paths}")
 
-        msg = f"{t('full_reading_title', lang)}\n\n{cards_text}\n\n{interpretation}"
+        msg_parts = [t("full_reading_title", lang)]
+        context_line = _format_reading_context_line(lang, topic, question)
+        if context_line:
+            msg_parts.append(context_line)
+        msg_parts.extend([cards_text, interpretation])
+        msg = "\n\n".join(msg_parts)
+
         if len(msg) > 4000:
             await _safe_answer(target_message, msg[:4000])
             await _safe_answer(
@@ -382,15 +447,19 @@ async def _execute_full_reading(
 
 
 @router.message(Command("draw"))
-async def cmd_draw(message: Message) -> None:
+async def cmd_draw(message: Message, state: FSMContext | None = None) -> None:
     if not message.from_user:
         return
+    if state is not None:
+        await state.clear()
 
     user_id = message.from_user.id
     lang = lang_from_user(message.from_user)
+    raw_uname = getattr(message.from_user, "username", None)
+    username = raw_uname if isinstance(raw_uname, str) else None
     if await get_user(user_id) is None:
         try:
-            await add_user(user_id, message.from_user.username)
+            await add_user(user_id, username)
         except Exception as e:
             logging.debug(f"[tarot] cmd_draw add_user skipped: {e}")
 
@@ -398,24 +467,62 @@ async def cmd_draw(message: Message) -> None:
 
 
 @router.message(Command("full_reading"))
-async def cmd_full_reading(message: Message) -> None:
+async def cmd_full_reading(message: Message, state: FSMContext | None = None) -> None:
     if not message.from_user or not message.bot:
+        return
+
+    lang = lang_from_user(message.from_user)
+    raw_uname = getattr(message.from_user, "username", None)
+    username = raw_uname if isinstance(raw_uname, str) else None
+    raw_text = getattr(message, "text", None)
+    inline_q = extract_inline_question(raw_text if isinstance(raw_text, str) else None)
+
+    if inline_q:
+        if state is not None:
+            await state.clear()
+        await _execute_full_reading(
+            message,
+            bot=message.bot,
+            user_id=message.from_user.id,
+            lang=lang,
+            ensure_registered=True,
+            username=username,
+            topic="custom",
+            question=inline_q,
+        )
+        return
+
+    if state is not None:
+        await state.clear()
+        try:
+            if await get_user(message.from_user.id) is None:
+                await add_user(message.from_user.id, username)
+        except Exception as e:
+            logging.debug(f"[tarot] cmd_full_reading add_user skipped: {e}")
+        await _safe_answer(
+            message,
+            t("topic_picker_title", lang),
+            reply_markup=topic_picker_kb(lang),
+            parse_mode=None,
+        )
         return
 
     await _execute_full_reading(
         message,
         bot=message.bot,
         user_id=message.from_user.id,
-        lang=lang_from_user(message.from_user),
+        lang=lang,
         ensure_registered=True,
-        username=message.from_user.username,
+        username=username,
     )
 
 
 @router.callback_query(lambda c: c.data == "draw")
-async def draw(callback: CallbackQuery) -> None:
+async def draw(callback: CallbackQuery, state: FSMContext | None = None) -> None:
     if not callback.from_user or not callback.message:
         return
+    if state is not None:
+        await state.clear()
     if not isinstance(callback.message, Message):
         # Allow MagicMock messages in unit tests as well as real aiogram Message instances
         target_msg = cast("Message", callback.message)
@@ -431,7 +538,7 @@ async def draw(callback: CallbackQuery) -> None:
 
 
 @router.callback_query(lambda c: c.data == "buy")
-async def full_reading(callback: CallbackQuery) -> None:
+async def full_reading(callback: CallbackQuery, state: FSMContext | None = None) -> None:
     if not callback.from_user or not callback.message or not callback.bot:
         return
     if not isinstance(callback.message, Message):
@@ -439,10 +546,104 @@ async def full_reading(callback: CallbackQuery) -> None:
     else:
         target_msg = callback.message
 
+    lang = lang_from_user(callback.from_user)
+    if state is not None:
+        await state.clear()
+        await _safe_answer(
+            target_msg,
+            t("topic_picker_title", lang),
+            reply_markup=topic_picker_kb(lang),
+            parse_mode=None,
+        )
+        await _safe_callback_answer(callback)
+        return
+
     await _execute_full_reading(
         target_msg,
         bot=callback.bot,
         user_id=callback.from_user.id,
-        lang=lang_from_user(callback.from_user),
+        lang=lang,
     )
     await _safe_callback_answer(callback)
+
+
+@router.callback_query(lambda c: bool(c.data and c.data.startswith("topic:")))
+async def handle_topic_selection(callback: CallbackQuery, state: FSMContext | None = None) -> None:
+    if not callback.from_user or not callback.message or not callback.bot or not callback.data:
+        return
+    if not isinstance(callback.message, Message):
+        target_msg = cast("Message", callback.message)
+    else:
+        target_msg = callback.message
+
+    lang = lang_from_user(callback.from_user)
+    topic_key = callback.data.split(":", 1)[1]
+
+    if topic_key == "cancel":
+        if state is not None:
+            await state.clear()
+        await _safe_answer(target_msg, t("topic_cancelled", lang), parse_mode=None)
+        await _safe_callback_answer(callback)
+        return
+
+    if topic_key == "custom":
+        if state is not None:
+            await state.set_state(TarotReadingStates.waiting_for_question)
+        await _safe_answer(
+            target_msg,
+            t("topic_custom_prompt", lang),
+            reply_markup=topic_custom_cancel_kb(lang),
+            parse_mode=None,
+        )
+        await _safe_callback_answer(callback)
+        return
+
+    if topic_key in _INSTANT_TOPICS:
+        if state is not None:
+            await state.clear()
+        await _safe_callback_answer(callback)
+        raw_uname = getattr(callback.from_user, "username", None)
+        username = raw_uname if isinstance(raw_uname, str) else None
+        await _execute_full_reading(
+            target_msg,
+            bot=callback.bot,
+            user_id=callback.from_user.id,
+            lang=lang,
+            ensure_registered=True,
+            username=username,
+            topic=topic_key,
+        )
+        return
+
+    await _safe_callback_answer(callback)
+
+
+@router.message(TarotReadingStates.waiting_for_question, F.text, ~F.text.startswith("/"))
+async def handle_custom_question_input(message: Message, state: FSMContext) -> None:
+    if not message.from_user or not message.bot:
+        return
+
+    lang = lang_from_user(message.from_user)
+    cleaned = sanitize_question(message.text)
+    if not cleaned:
+        await _safe_answer(
+            message,
+            t("topic_custom_empty", lang),
+            reply_markup=topic_custom_cancel_kb(lang),
+            parse_mode=None,
+        )
+        return
+
+    await state.clear()
+    raw_uname = getattr(message.from_user, "username", None)
+    username = raw_uname if isinstance(raw_uname, str) else None
+    await _execute_full_reading(
+        message,
+        bot=message.bot,
+        user_id=message.from_user.id,
+        lang=lang,
+        ensure_registered=True,
+        username=username,
+        topic="custom",
+        question=cleaned,
+    )
