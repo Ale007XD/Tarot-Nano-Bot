@@ -41,6 +41,7 @@ Telegram-бот для таро-раскладов с детерминирова
 - **Атрибуция трафика и продуктовая воронка**: разбор диплинков и Mini App (`docs/index.html`) — `/start ref_<id>`, `/start src_<tag>`, `/start utm_<tag>`, `/start _tgr_...`, `/start miniapp`, first-touch сохранение очищенного payload в `users.ref_source` и нормализация канала в `users.source` (`tg_affiliate`, `miniapp`), когорты `D1`/`D7` retention и отчёты `/sources`, `/funnel`, `/link`, `/stats`.
 - **Динамические цены**: базовые цены задаются в `.env`, а меняются мгновенно без рестарта через SQLite (`/price`, `/setprice`).
 - **Прозрачная верификация колоды**: `/my_traces`, `/verify <hash>`, `/trace <hash>`, `/fairness`.
+- **Production Hardening**: per-user lock и sliding-window rate-limit на LLM-хендлеры (защита от даблкликов и двойного списания), консистентный WAL-снапшот БД (`/getdb` через `sqlite3.Connection.backup()`), ротируемый лог-файл `bot.log` (`RotatingFileHandler` + `/getlogs`) и фоновая сегментированная рассылка `/broadcast` (`all` / `ru` / `en` / `unpaid` / `reminders`) с подтверждением и обработкой `429 RetryAfter`.
 
 ---
 
@@ -81,6 +82,9 @@ Tarot-Nano-Bot/
 │   │   ├── attribution.py           # Парсер /start payload и генератор UTM/src-ссылок
 │   │   ├── retention.py             # Чистая математика streak-серий, таймзон и окон уведомлений
 │   │   ├── reminder_scheduler.py    # Фоновый планировщик opt-in напоминаний
+│   │   ├── rate_limit.py            # Per-user in-flight lock и sliding-window rate-limit
+│   │   ├── ops.py                   # WAL-снапшоты SQLite (/getdb) и RotatingFileHandler (bot.log)
+│   │   ├── broadcast.py             # Фоновые сегментированные рассылки с backoff 429 и отменой
 │   │   ├── tarot_prompts.py         # Темы раскладов и санитизация вопросов пользователя
 │   │   └── tarot_engine.py          # Загрузка карт из локальных ассетов
 │   ├── tools/                       # Детерминированные инструменты колоды, баланса и сохранения
@@ -121,6 +125,12 @@ Tarot-Nano-Bot/
 | `REMINDER_ENABLED` | Включить фоновый планировщик ежедневных напоминаний | `true` |
 | `REMINDER_POLL_SECONDS` | Интервал опроса расписания напоминаний (сек, минимум `10`) | `60` |
 | `STREAK_REWARD_DAYS` | Через сколько дней серии подряд выдаётся `+1` бесплатный расклад | `7` |
+| `LLM_RATE_LIMIT_MAX` | Макс. число некэшированных LLM-запросов на юзера в окне | `5` |
+| `LLM_RATE_LIMIT_WINDOW_SECONDS` | Длительность скользящего окна rate-limit (сек) | `60` |
+| `LOG_FILE` | Путь к ротируемому лог-файлу (`RotatingFileHandler`) | `bot.log` |
+| `LOG_MAX_BYTES` | Максимальный размер `bot.log` до ротации (байт) | `5242880` |
+| `LOG_BACKUP_COUNT` | Количество хранимых ротированных лог-файлов | `3` |
+| `LOG_LEVEL` | Уровень логирования (`INFO`, `DEBUG`, `WARNING`) | `INFO` |
 
 ---
 
@@ -211,7 +221,8 @@ sudo systemctl status tarot-bot
 - `/feedback [дни]` — отчёт по оценкам качества раскладов (👍 / 👎, CSAT по форматам, последние `👎`)
 - `/stats` — выручка, конверсия, оценки качества, активные напоминания/серии и график продаж
 - `/sources [дни]`, `/funnel [дни|all]`, `/link <метка>` — атрибуция по каналам, когорты D1/D7 и UTM-генератор
-- `/users`, `/traces`, `/payments`, `/refund <user_id> <charge_id>`, `/give <user_id> <кол-во>`, `/broadcast <текст>`, `/getdb`, `/getlogs`
+- `/broadcast [all|ru|en|unpaid|reminders] <текст>`, `/broadcast status`, `/broadcast cancel` — фоновая сегментированная рассылка с подтверждением и обработкой `429`
+- `/users`, `/traces`, `/payments`, `/refund <user_id> <charge_id>`, `/give <user_id> <кол-во>`, `/getdb` (WAL-снапшот), `/getlogs` (последние 500 строк `bot.log`)
 
 ---
 

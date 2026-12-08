@@ -2,9 +2,11 @@
 
 from __future__ import annotations
 
-import asyncio
+import logging
+import shutil
 from datetime import UTC, datetime, timedelta
-from typing import Any
+from pathlib import Path
+from typing import Any, cast
 
 import aiosqlite
 from aiogram import F, Router
@@ -12,13 +14,22 @@ from aiogram.exceptions import TelegramBadRequest
 from aiogram.filters import Command, CommandObject
 from aiogram.fsm.context import FSMContext
 from aiogram.fsm.state import State, StatesGroup
-from aiogram.types import CallbackQuery, FSInputFile, InlineKeyboardMarkup, Message
+from aiogram.types import (
+    BufferedInputFile,
+    CallbackQuery,
+    FSInputFile,
+    InlineKeyboardMarkup,
+    Message,
+)
 
+import bot.database as db_module
+from bot import config as bot_config
 from bot.config import ADMIN_ID
 from bot.database import (
     DB_PATH,
     create_promo_code,
     deactivate_promo_code,
+    get_broadcast_recipients,
     get_daily_sales_series,
     get_feedback_stats,
     get_funnel_and_retention_stats,
@@ -28,11 +39,15 @@ from bot.database import (
     get_retention_stats,
     get_source_attribution_stats,
     get_top_users,
+    get_user_reminder,
     increment_free_spreads,
     list_promo_codes,
     update_payment_status,
+    upsert_user_reminder,
 )
 from bot.keyboards import (
+    admin_broadcast_cancel_active_kb,
+    admin_broadcast_confirm_kb,
     admin_cancel_input_kb,
     admin_llm_home_kb,
     admin_main_kb,
@@ -43,7 +58,16 @@ from bot.keyboards import (
 )
 from bot.observatory.trace_analyzer import TraceAnalyzer
 from bot.services.attribution import build_source_link
+from bot.services.broadcast import (
+    BROADCAST_SEGMENTS,
+    SEGMENT_LABELS_RU,
+    BroadcastResult,
+    broadcast_manager,
+    format_broadcast_report,
+    parse_broadcast_command,
+)
 from bot.services.llm_client import llm_client, mask_api_key, resolve_provider_name
+from bot.services.ops import create_db_snapshot, read_log_tail_bytes, resolve_log_path
 from bot.services.pricing import (
     DEFAULT_SKU,
     MAX_PRICE_STARS,
@@ -101,10 +125,11 @@ async def admin_help(message: Message) -> None:
         "🔗 /traces — Последние 20 трейсов с хэшами\n"
         "💳 /payments — Последние платежи Stars (ID для возврата)\n"
         "↩️ /refund <user_id> <charge_id> — Возврат Telegram Stars\n"
-        "📢 /broadcast [текст] — Рассылка всем юзерам\n"
+        "📢 /broadcast [all|ru|en|unpaid|reminders] <текст> — Фоновая рассылка\n"
+        "📢 /broadcast status | cancel — Статус или остановка рассылки\n"
         "🎁 /give [ID] [кол-во] — Выдать бесплатные попытки\n"
-        "📂 /getdb — Скачать базу данных\n"
-        "📜 /getlogs — Скачать логи bot.log\n"
+        "📂 /getdb — Скачать консистентный WAL-снапшот БД\n"
+        "📜 /getlogs — Скачать последние 500 строк логов\n"
     )
     await message.answer(help_text, parse_mode=None, reply_markup=admin_main_kb())
 
@@ -206,39 +231,208 @@ async def _safe_admin_answer(message: Message, text: str, **kwargs: Any) -> Any:
         raise
 
 
+def _resolve_admin_chat_id(message: Message) -> int:
+    chat: object = getattr(message, "chat", None)
+    raw_cid: object = getattr(chat, "id", None)
+    if isinstance(raw_cid, int) and not isinstance(raw_cid, bool):
+        return raw_cid
+    if message.from_user is not None:
+        uid: object = message.from_user.id
+        if isinstance(uid, int) and not isinstance(uid, bool):
+            return uid
+    return ADMIN_ID
+
+
+async def _disable_reminder_if_exists(uid: int) -> None:
+    try:
+        rem = await get_user_reminder(uid)
+        if rem is not None and rem.get("enabled"):
+            await upsert_user_reminder(uid, enabled=False)
+    except Exception as e:
+        logging.debug("[broadcast] disable reminder skipped uid=%s: %s", uid, e)
+
+
 @router.message(Command("broadcast"))
-async def admin_broadcast(message: Message, command: CommandObject) -> None:
-    if not command.args:
-        await _safe_admin_answer(message, "❗ Укажите текст: /broadcast <текст>")
+async def admin_broadcast(message: Message, command: CommandObject | None = None) -> None:
+    raw_args = (command.args if (command is not None and command.args is not None) else "").strip()
+    lower_args = raw_args.lower()
+
+    if lower_args == "status":
+        await _safe_admin_answer(message, broadcast_manager.status_text(), parse_mode=None)
         return
 
-    text = command.args
-    async with aiosqlite.connect(DB_PATH) as db:
-        async with db.execute("SELECT user_id FROM users") as cursor:
-            rows = await cursor.fetchall()
-
-    if not message.bot:
+    if lower_args == "cancel":
+        if broadcast_manager.request_cancel():
+            await _safe_admin_answer(
+                message,
+                "🛑 Запрос на остановку фоновой рассылки отправлен.",
+                parse_mode=None,
+            )
+        else:
+            await _safe_admin_answer(
+                message,
+                "ℹ️ Сейчас нет активной фоновой рассылки.",
+                parse_mode=None,
+            )
         return
 
-    rows_list = list(rows)
-    sent = 0
-    for row in rows_list:
-        uid = int(row[0])
-        try:
-            await message.bot.send_message(uid, text)
-            sent += 1
-            await asyncio.sleep(0.05)
-        except TelegramBadRequest as e:
-            if "can't parse entities" in str(e).lower():
-                try:
-                    await message.bot.send_message(uid, text, parse_mode=None)
-                    sent += 1
-                except Exception:
-                    pass
-        except Exception:
-            pass
+    parsed = parse_broadcast_command(raw_args)
+    if parsed is None:
+        segments_str = " | ".join(BROADCAST_SEGMENTS)
+        await _safe_admin_answer(
+            message,
+            (
+                "❗ Формат: /broadcast [сегмент] <текст>\n"
+                f"Доступные сегменты: {segments_str}\n"
+                "Управление: /broadcast status · /broadcast cancel"
+            ),
+            parse_mode=None,
+        )
+        return
 
-    await _safe_admin_answer(message, f"✅ Отправлено {sent} / {len(rows_list)} пользователям.")
+    if broadcast_manager.is_running():
+        await _safe_admin_answer(
+            message,
+            broadcast_manager.status_text(),
+            reply_markup=admin_broadcast_cancel_active_kb(),
+            parse_mode=None,
+        )
+        return
+
+    segment, text = parsed
+    recipients = await get_broadcast_recipients(segment)
+    if not recipients:
+        seg_label = SEGMENT_LABELS_RU.get(segment, segment)
+        await _safe_admin_answer(
+            message,
+            f"ℹ️ В сегменте «{seg_label}» ({segment}) нет получателей.",
+            parse_mode=None,
+        )
+        return
+
+    draft = broadcast_manager.create_draft(
+        segment=segment,
+        text=text,
+        admin_chat_id=_resolve_admin_chat_id(message),
+        recipient_count=len(recipients),
+    )
+    seg_label = SEGMENT_LABELS_RU.get(segment, segment)
+    preview = text if len(text) <= 800 else f"{text[:797]}..."
+    await _safe_admin_answer(
+        message,
+        (
+            "📢 Подтверждение рассылки\n\n"
+            f"• Сегмент: {seg_label} ({segment})\n"
+            f"• Получателей: {len(recipients)}\n\n"
+            f"Текст:\n{preview}"
+        ),
+        reply_markup=admin_broadcast_confirm_kb(draft.job_id, len(recipients)),
+        parse_mode=None,
+    )
+
+
+@router.callback_query(lambda c: bool(c.data and c.data.startswith("adm_bc:")))
+async def handle_admin_broadcast_callback(callback: CallbackQuery) -> None:
+    if not callback.data:
+        await callback.answer()
+        return
+
+    target_msg = (
+        callback.message
+        if isinstance(callback.message, Message)
+        else cast("Message", callback.message)
+    )
+    parts = callback.data.split(":")
+    action = parts[1] if len(parts) > 1 else ""
+    job_id = parts[2] if len(parts) > 2 else ""
+
+    if action == "abort":
+        stopped = broadcast_manager.request_cancel()
+        msg_text = (
+            "🛑 Запрос на остановку рассылки отправлен. Дожидаемся завершения текущего шага..."
+            if stopped
+            else "ℹ️ Активной рассылки уже нет."
+        )
+        if callback.message is not None:
+            await _safe_edit_text(target_msg, msg_text)
+        await callback.answer("Остановка запрошена" if stopped else "Нет активной рассылки")
+        return
+
+    if action == "cancel":
+        broadcast_manager.discard_draft(job_id)
+        if callback.message is not None:
+            await _safe_edit_text(target_msg, "❌ Рассылка отменена.")
+        await callback.answer("Отменено")
+        return
+
+    if action == "confirm":
+        draft = broadcast_manager.pop_draft(job_id)
+        if draft is None:
+            if callback.message is not None:
+                await _safe_edit_text(target_msg, "⚠️ Черновик рассылки устарел или уже запущен.")
+            await callback.answer("Черновик устарел")
+            return
+
+        if broadcast_manager.is_running():
+            if callback.message is not None:
+                await _safe_edit_text(
+                    target_msg,
+                    broadcast_manager.status_text(),
+                    reply_markup=admin_broadcast_cancel_active_kb(),
+                )
+            await callback.answer("Уже запущена другая рассылка")
+            return
+
+        recipients = await get_broadcast_recipients(draft.segment)
+        if not recipients:
+            seg_label = SEGMENT_LABELS_RU.get(draft.segment, draft.segment)
+            if callback.message is not None:
+                await _safe_edit_text(
+                    target_msg,
+                    f"ℹ️ В сегменте «{seg_label}» ({draft.segment}) нет получателей.",
+                )
+            await callback.answer("Нет получателей")
+            return
+
+        if callback.bot is None:
+            await callback.answer("Bot недоступен")
+            return
+
+        bot_ref = callback.bot
+
+        async def _notify_admin_complete(result: BroadcastResult) -> None:
+            try:
+                await bot_ref.send_message(
+                    draft.admin_chat_id,
+                    format_broadcast_report(result),
+                    parse_mode=None,
+                )
+            except Exception as e:
+                logging.warning("[broadcast] failed to send report to admin: %s", e)
+
+        broadcast_manager.start_background(
+            bot=bot_ref,
+            draft=draft,
+            recipients=recipients,
+            on_blocked=_disable_reminder_if_exists,
+            on_complete=_notify_admin_complete,
+        )
+        seg_label = SEGMENT_LABELS_RU.get(draft.segment, draft.segment)
+        if callback.message is not None:
+            await _safe_edit_text(
+                target_msg,
+                (
+                    "🚀 Фоновая рассылка запущена\n\n"
+                    f"• Сегмент: {seg_label} ({draft.segment})\n"
+                    f"• Получателей: {len(recipients)}\n"
+                    "Отчёт придёт отдельным сообщением по завершении."
+                ),
+                reply_markup=admin_broadcast_cancel_active_kb(),
+            )
+        await callback.answer("Рассылка запущена")
+        return
+
+    await callback.answer()
 
 
 @router.message(Command("give"))
@@ -267,34 +461,44 @@ async def admin_give(message: Message, command: CommandObject) -> None:
 
 @router.message(Command("getdb"))
 async def admin_getdb(message: Message) -> None:
+    source_db = DB_PATH if DB_PATH != bot_config.DB_PATH else db_module.DB_PATH
+    tmp_dir: Path | None = None
     try:
-        await message.answer_document(FSInputFile(DB_PATH), caption="📂 База данных")
+        tmp_dir, snapshot_path = await create_db_snapshot(source_db)
+        size_kb = max(1, snapshot_path.stat().st_size // 1024)
+        await message.answer_document(
+            FSInputFile(snapshot_path, filename=snapshot_path.name),
+            caption=f"📂 WAL-консистентный снапшот БД ({size_kb} КБ)",
+            parse_mode=None,
+        )
     except Exception as e:
-        await _safe_admin_answer(message, f"❌ Ошибка: {e}")
+        await _safe_admin_answer(
+            message,
+            f"❌ Ошибка резервного копирования: {e}",
+            parse_mode=None,
+        )
+    finally:
+        if tmp_dir is not None:
+            shutil.rmtree(tmp_dir, ignore_errors=True)
 
 
 @router.message(Command("getlogs"))
 async def admin_getlogs(message: Message) -> None:
-    import os
-
-    from aiogram.types import BufferedInputFile
-
-    log_candidates = ["bot.log", "/app/bot.log", "/tmp/bot.log", "logs/bot.log"]
-    log_path = next((p for p in log_candidates if os.path.exists(p)), None)
+    log_path = resolve_log_path()
     if log_path is None:
         await message.answer(
             "❌ Файл bot.log не найден. Логирование в файл не настроено.", parse_mode=None
         )
         return
     try:
-        with open(log_path, "rb") as f:
-            data = f.read()
-        # Send last 500 lines to keep file small enough for Telegram
-        lines = data.splitlines()[-500:]
-        payload = b"\n".join(lines)
+        payload, line_count = read_log_tail_bytes(log_path, max_lines=500)
+        if not payload:
+            await message.answer("ℹ️ Файл логов пока пуст.", parse_mode=None)
+            return
         await message.answer_document(
-            BufferedInputFile(payload, filename="bot.log"),
-            caption="📜 Логи (последние 500 строк)",
+            BufferedInputFile(payload, filename=log_path.name),
+            caption=f"📜 Логи ({line_count} строк из {log_path.name})",
+            parse_mode=None,
         )
     except Exception as e:
         await message.answer(f"❌ Ошибка: {e}", parse_mode=None)

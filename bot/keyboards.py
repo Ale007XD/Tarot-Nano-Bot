@@ -557,3 +557,35 @@ def admin_cancel_input_kb(provider_name: str) -> InlineKeyboardMarkup:
             ]
         ]
     )
+
+
+def admin_broadcast_confirm_kb(job_id: str, recipient_count: int) -> InlineKeyboardMarkup:
+    """Confirm or cancel a drafted segmented admin broadcast."""
+    return InlineKeyboardMarkup(
+        inline_keyboard=[
+            [
+                InlineKeyboardButton(
+                    text=f"✅ Отправить ({recipient_count})",
+                    callback_data=f"adm_bc:confirm:{job_id}",
+                ),
+                InlineKeyboardButton(
+                    text="❌ Отмена",
+                    callback_data=f"adm_bc:cancel:{job_id}",
+                ),
+            ]
+        ]
+    )
+
+
+def admin_broadcast_cancel_active_kb() -> InlineKeyboardMarkup:
+    """Stop button displayed while a background broadcast is running."""
+    return InlineKeyboardMarkup(
+        inline_keyboard=[
+            [
+                InlineKeyboardButton(
+                    text="🛑 Остановить рассылку",
+                    callback_data="adm_bc:abort",
+                )
+            ]
+        ]
+    )

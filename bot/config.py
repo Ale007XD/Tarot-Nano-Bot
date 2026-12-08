@@ -51,6 +51,14 @@ REMINDER_ENABLED: bool = os.getenv("REMINDER_ENABLED", "true").strip().lower() i
 REMINDER_POLL_SECONDS: int = _int_env("REMINDER_POLL_SECONDS", 60, minimum=10)
 STREAK_REWARD_DAYS: int = _int_env("STREAK_REWARD_DAYS", 7, minimum=2)
 
+# Production hardening (per-user LLM rate limiting & rotating log file)
+LLM_RATE_LIMIT_MAX: int = _int_env("LLM_RATE_LIMIT_MAX", 5, minimum=1)
+LLM_RATE_LIMIT_WINDOW_SECONDS: int = _int_env("LLM_RATE_LIMIT_WINDOW_SECONDS", 60, minimum=1)
+LOG_FILE: str = os.getenv("LOG_FILE", "bot.log").strip() or "bot.log"
+LOG_MAX_BYTES: int = _int_env("LOG_MAX_BYTES", 5 * 1024 * 1024, minimum=65536)
+LOG_BACKUP_COUNT: int = _int_env("LOG_BACKUP_COUNT", 3, minimum=1)
+LOG_LEVEL: str = os.getenv("LOG_LEVEL", "INFO").strip().upper() or "INFO"
+
 # DB
 default_db = "/app/data/tarot.db" if os.path.isdir("/app/data") else "data/tarot.db"
 DB_PATH: str = os.getenv("DB_PATH", default_db)

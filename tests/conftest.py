@@ -10,6 +10,7 @@ import pytest_asyncio
 import bot.database as db_module
 from bot.database import init_db
 from bot.services.llm_client import MultiProviderLLMClient, llm_client
+from bot.services.rate_limit import llm_guard
 
 
 def make_litellm_response(
@@ -36,6 +37,14 @@ def make_litellm_response(
         usage=usage,
         _hidden_params=hidden,
     )
+
+
+@pytest.fixture(autouse=True)
+def _reset_llm_guard() -> Iterator[None]:
+    """Reset per-user in-flight lock and sliding-window rate limiter between tests."""
+    llm_guard.reset()
+    yield
+    llm_guard.reset()
 
 
 @pytest_asyncio.fixture

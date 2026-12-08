@@ -29,6 +29,8 @@ from bot.handlers import (
     tarot,
 )
 from bot.keyboards import set_bot_username
+from bot.services.broadcast import broadcast_manager
+from bot.services.ops import setup_logging
 from bot.services.reminder_scheduler import reminder_loop
 
 _USER_COMMANDS_RU = [
@@ -63,7 +65,8 @@ _POLLING_BACKOFF = BackoffConfig(min_delay=5.5, max_delay=30.0, factor=1.5, jitt
 
 
 async def main() -> None:
-    logging.basicConfig(level=logging.INFO)
+    log_path = setup_logging()
+    logging.info("Bot starting (log_file=%s)", log_path)
 
     session = AiohttpSession(timeout=60)
     bot = Bot(
@@ -108,6 +111,7 @@ async def main() -> None:
     if REMINDER_ENABLED:
         reminder_task = asyncio.create_task(reminder_loop(bot))
 
+    logging.info("Bot started (@%s)", me.username or "unknown")
     print("Bot started")
     try:
         await dp.start_polling(
@@ -121,6 +125,7 @@ async def main() -> None:
             reminder_task.cancel()
             with contextlib.suppress(asyncio.CancelledError):
                 await reminder_task
+        await broadcast_manager.shutdown()
 
 
 if __name__ == "__main__":

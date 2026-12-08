@@ -230,6 +230,10 @@ _TEXTS: dict[str, dict[str, str]] = {
         "fb_thanks_up": "Thanks! Glad this reading resonated ✨",
         "fb_thanks_down": "Thanks for the feedback — we use it to improve readings.",
         "fb_not_found": "Reading not found.",
+        "err_request_in_progress": (
+            "⏳ Your reading is already being prepared — please wait a few seconds."
+        ),
+        "err_rate_limited": "⏳ Too many reading requests. Please try again in {seconds}s.",
     },
     "ru": {
         # start
@@ -462,6 +466,8 @@ _TEXTS: dict[str, dict[str, str]] = {
         "fb_thanks_up": "Спасибо! Рады, что расклад оказался полезным ✨",
         "fb_thanks_down": "Спасибо за обратную связь — она помогает делать расклады точнее.",
         "fb_not_found": "Расклад не найден.",
+        "err_request_in_progress": "⏳ Ваш расклад уже готовится — пожалуйста, подождите несколько секунд.",
+        "err_rate_limited": "⏳ Слишком много запросов на расклад. Попробуйте снова через {seconds} сек.",
     },
 }
 

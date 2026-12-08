@@ -71,6 +71,7 @@ __all__ = [
     "upsert_reading_feedback",
     "get_user_feedback_for_reading",
     "get_feedback_stats",
+    "get_broadcast_recipients",
 ]
 
 from bot import config as bot_config
@@ -2259,3 +2260,50 @@ async def get_feedback_stats(
         "by_spread": by_spread,
         "recent_negative": recent_negative,
     }
+
+
+async def get_broadcast_recipients(segment: str = "all") -> list[int]:
+    """Return ordered recipient user IDs matching the given broadcast segment."""
+    seg = segment.strip().lower()
+    if seg not in ("all", "ru", "en", "unpaid", "reminders"):
+        raise ValueError(f"Unsupported broadcast segment: {segment!r}")
+
+    query_map = {
+        "all": "SELECT user_id FROM users ORDER BY user_id ASC",
+        "ru": (
+            "SELECT user_id FROM users "
+            "WHERE LOWER(COALESCE(language, '')) LIKE 'ru%' "
+            "ORDER BY user_id ASC"
+        ),
+        "en": (
+            "SELECT user_id FROM users "
+            "WHERE LOWER(COALESCE(language, '')) LIKE 'en%' "
+            "ORDER BY user_id ASC"
+        ),
+        "unpaid": """
+            SELECT u.user_id
+            FROM users u
+            WHERE NOT EXISTS (
+                SELECT 1 FROM readings r WHERE r.user_id = u.user_id AND r.paid = 1
+            )
+              AND NOT EXISTS (
+                SELECT 1
+                FROM payments p
+                WHERE p.user_id = u.user_id
+                  AND p.status IN ('completed', 'compensated', 'processing')
+            )
+            ORDER BY u.user_id ASC
+        """,
+        "reminders": """
+            SELECT u.user_id
+            FROM users u
+            INNER JOIN user_reminders ur ON ur.user_id = u.user_id
+            WHERE ur.enabled = 1
+            ORDER BY u.user_id ASC
+        """,
+    }
+
+    async with aiosqlite.connect(DB_PATH) as db:
+        cur = await db.execute(query_map[seg])
+        rows = await cur.fetchall()
+    return [int(row[0]) for row in rows]

@@ -45,6 +45,7 @@ from bot.keyboards import (
     topic_picker_kb,
 )
 from bot.services.pricing import get_price_stars
+from bot.services.rate_limit import llm_guard
 from bot.services.retention import days_until_next_reward
 from bot.services.spreads import SPREAD_CLASSIC, get_spread, is_valid_spread
 from bot.services.tarot_prompts import extract_inline_question, sanitize_question, topic_label
@@ -381,6 +382,20 @@ async def _execute_card_of_day(
     user_id: int,
     lang: str,
 ) -> None:
+    if not llm_guard.try_acquire_lock(user_id):
+        await _safe_answer(target_message, t("err_request_in_progress", lang), parse_mode=None)
+        return
+    try:
+        await _execute_card_of_day_inner(target_message, user_id=user_id, lang=lang)
+    finally:
+        llm_guard.release_lock(user_id)
+
+
+async def _execute_card_of_day_inner(
+    target_message: Message,
+    user_id: int,
+    lang: str,
+) -> None:
     execution_date = datetime.date.today().isoformat()
 
     try:
@@ -414,6 +429,15 @@ async def _execute_card_of_day(
             show_reminder_cta=(rem_enabled is False),
             reading_id=cached_reading_id,
             user_rating=cached_rating,
+        )
+        return
+
+    decision = llm_guard.consume_rate_limit(user_id)
+    if not decision.allowed:
+        await _safe_answer(
+            target_message,
+            t("err_rate_limited", lang, seconds=str(decision.retry_after_seconds)),
+            parse_mode=None,
         )
         return
 
@@ -495,6 +519,46 @@ async def _execute_card_of_day(
 
 
 async def _execute_full_reading(
+    target_message: Message,
+    bot: Bot,
+    user_id: int,
+    lang: str,
+    *,
+    ensure_registered: bool = False,
+    username: str | None = None,
+    topic: str | None = None,
+    question: str | None = None,
+    spread_type: str = SPREAD_CLASSIC,
+) -> None:
+    if not llm_guard.try_acquire_lock(user_id):
+        await _safe_answer(target_message, t("err_request_in_progress", lang), parse_mode=None)
+        return
+
+    try:
+        decision = llm_guard.consume_rate_limit(user_id)
+        if not decision.allowed:
+            await _safe_answer(
+                target_message,
+                t("err_rate_limited", lang, seconds=str(decision.retry_after_seconds)),
+                parse_mode=None,
+            )
+            return
+        await _execute_full_reading_inner(
+            target_message,
+            bot=bot,
+            user_id=user_id,
+            lang=lang,
+            ensure_registered=ensure_registered,
+            username=username,
+            topic=topic,
+            question=question,
+            spread_type=spread_type,
+        )
+    finally:
+        llm_guard.release_lock(user_id)
+
+
+async def _execute_full_reading_inner(
     target_message: Message,
     bot: Bot,
     user_id: int,
