@@ -8,7 +8,13 @@ from bot import config as bot_config
 from bot.database import delete_bot_setting, get_bot_setting, set_bot_setting
 
 DEFAULT_SKU = "full_reading"
-SUPPORTED_SKUS: tuple[str, ...] = (DEFAULT_SKU,)
+_SKU_DEFAULTS: dict[str, tuple[str, int]] = {
+    DEFAULT_SKU: ("READING_PRICE_STARS", 69),
+    "yes_no": ("YES_NO_PRICE_STARS", 29),
+    "choice_ab": ("CHOICE_PRICE_STARS", 69),
+    "love_deep": ("LOVE_DEEP_PRICE_STARS", 119),
+}
+SUPPORTED_SKUS: tuple[str, ...] = tuple(_SKU_DEFAULTS.keys())
 MIN_PRICE_STARS = 1
 MAX_PRICE_STARS = 10000
 _SETTING_PREFIX = "price:"
@@ -17,15 +23,16 @@ _price_overrides: dict[str, int] = {}
 
 
 def get_default_price(sku: str = DEFAULT_SKU) -> int:
-    """Return configured base price in Stars from bot.config (fallback 69)."""
-    if sku != DEFAULT_SKU:
+    """Return configured base price in Stars from bot.config for the requested SKU."""
+    if sku not in _SKU_DEFAULTS:
         raise ValueError(f"Unsupported SKU: {sku}")
-    raw = getattr(bot_config, "READING_PRICE_STARS", 69)
+    attr_name, fallback = _SKU_DEFAULTS[sku]
+    raw = getattr(bot_config, attr_name, fallback)
     try:
         val = int(raw)
     except (TypeError, ValueError):
-        return 69
-    return val if MIN_PRICE_STARS <= val <= MAX_PRICE_STARS else 69
+        return fallback
+    return val if MIN_PRICE_STARS <= val <= MAX_PRICE_STARS else fallback
 
 
 def get_price_stars(sku: str = DEFAULT_SKU) -> int:

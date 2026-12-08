@@ -46,6 +46,26 @@ def build_full_reading_save_params(
     }
 
 
+def build_spread_save_params(
+    user_id: int,
+    spread: str = "past_present_future",
+    cards_text: str = "",
+    interpretation: str = "",
+    paid: int = 0,
+    trace_id: str = "",
+    **kwargs: object,
+) -> dict[str, object]:
+    """Build parameters for saving any custom Tarot spread reading."""
+    return {
+        "user_id": user_id,
+        "spread": spread,
+        "cards": cards_text,
+        "interpretation": interpretation,
+        "paid": paid,
+        "trace_id": trace_id,
+    }
+
+
 def build_payment_required_params(
     user_id: int,
     **kwargs: object,

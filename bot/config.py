@@ -34,6 +34,9 @@ def _int_env(name: str, default: int, *, minimum: int = 1) -> int:
 
 # Pricing (Telegram Stars) — can be overridden live via SQLite + /setprice
 READING_PRICE_STARS: int = _int_env("READING_PRICE_STARS", 69, minimum=1)
+YES_NO_PRICE_STARS: int = _int_env("YES_NO_PRICE_STARS", 29, minimum=1)
+CHOICE_PRICE_STARS: int = _int_env("CHOICE_PRICE_STARS", 69, minimum=1)
+LOVE_DEEP_PRICE_STARS: int = _int_env("LOVE_DEEP_PRICE_STARS", 119, minimum=1)
 
 # DB
 default_db = "/app/data/tarot.db" if os.path.isdir("/app/data") else "data/tarot.db"

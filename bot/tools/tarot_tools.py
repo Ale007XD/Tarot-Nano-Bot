@@ -7,6 +7,8 @@ import random
 from datetime import date
 from pathlib import Path
 
+from bot.services.spreads import get_spread
+
 # ---------------------------------------------------------------------------
 # Deck definition
 # ---------------------------------------------------------------------------
@@ -162,6 +164,33 @@ def draw_three_card_spread(**kwargs: object) -> dict[str, object]:
         "present": cards[1],
         "future": cards[2],
         "cards_text": f"Past: {cards[0]}\nPresent: {cards[1]}\nFuture: {cards[2]}",
+        "card_indices": drawn_indices,
+        "card_files": card_files,
+    }
+
+
+def draw_custom_spread(
+    spread_type: str = "past_present_future",
+    **kwargs: object,
+) -> dict[str, object]:
+    """Draw `spec.card_count` unique Rider-Waite cards formatted for any supported spread."""
+    spec = get_spread(spread_type)
+    count = spec.card_count
+    indices = list(range(78))
+    random.shuffle(indices)
+    drawn_indices = indices[:count]
+    reversed_flags = [random.choice([True, False]) for _ in range(count)]
+    cards = [
+        f"{FULL_DECK[idx]} (Reversed)" if rev else FULL_DECK[idx]
+        for idx, rev in zip(drawn_indices, reversed_flags)
+    ]
+    card_files = [CARD_FILES[idx] for idx in drawn_indices]
+    cards_text = "\n".join(f"{pos}: {card}" for pos, card in zip(spec.positions_en, cards))
+    return {
+        "spread_type": spec.key,
+        "card_count": count,
+        "cards": cards,
+        "cards_text": cards_text,
         "card_indices": drawn_indices,
         "card_files": card_files,
     }
