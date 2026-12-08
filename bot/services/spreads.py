@@ -9,6 +9,7 @@ SPREAD_CLASSIC = "past_present_future"
 SPREAD_YES_NO = "yes_no"
 SPREAD_CHOICE = "choice_ab"
 SPREAD_LOVE_DEEP = "love_deep"
+SPREAD_FOLLOWUP = "followup"
 
 SPREAD_ORDER: tuple[str, ...] = (
     SPREAD_YES_NO,
@@ -209,6 +210,7 @@ _SKU_TO_SPREAD: dict[str, str] = {spec.sku: spec.key for spec in _SPREADS.values
 
 _LEGACY_DISPLAY_NAMES: dict[str, dict[str, str]] = {
     SPREAD_CARD_OF_DAY: {"ru": "Карта дня", "en": "Card of the Day"},
+    SPREAD_FOLLOWUP: {"ru": "Доп. карта-уточнение", "en": "Clarifying Card"},
 }
 
 
@@ -239,7 +241,7 @@ def spread_display_name(spread_key: str, lang: str) -> str:
 
 
 def spread_card_count(spread_key: str) -> int:
-    if spread_key == SPREAD_CARD_OF_DAY:
+    if spread_key in (SPREAD_CARD_OF_DAY, SPREAD_FOLLOWUP):
         return 1
     if spread_key in _SPREADS:
         return _SPREADS[spread_key].card_count

@@ -19,6 +19,10 @@ Telegram-бот для таро-раскладов с детерминирова
 - **Пакеты раскладов (`/packs`) и промокоды (`/promo`)**:
   - Пакеты кредитов **3 расклада (`pack_3`, `169★`)** и **10 раскладов (`pack_10`, `490★`)**: баланс не сгорает и подходит для `yes_no`, `past_present_future` и `choice_ab`.
   - Активация партнёрских и рекламных промокодов `/promo <КОД>` (1 активация на пользователя, защита от повторного использования и перерасхода).
+- **Доп. карта-уточнение (`followup`, `25★`)**:
+  - После любого полного расклада можно докупить 1 уточняющую карту из оставшейся колоды с опциональным вопросом и разбором в контексте исходного расклада.
+- **Оценка качества раскладов (👍 / 👎)**:
+  - Inline-кнопки оценки под «Картой дня», обычными и уточняющими раскладами (`reading_feedback`), мгновенное обновление отметки и отчёт CSAT в `/feedback` и `/stats`.
 - **Telegram Stars (`XTR`) комплаенс и надёжность**:
   - Полный леджер платежей `payments` с проверкой `user_id` / `amount` / `currency` и идемпотентностью по `telegram_payment_charge_id`.
   - Автоматическая компенсация `+1` расклада при сбое LLM после оплаты, команда поддержки `/paysupport` и возврат Stars через `/refund <user_id> <charge_id>`.
@@ -46,17 +50,19 @@ Telegram-бот для таро-раскладов с детерминирова
 Tarot-Nano-Bot/
 ├── bot/
 │   ├── config.py                    # Загрузка .env и дефолтных параметров
-│   ├── database.py                  # SQLite (WAL): users, readings, payments, promos, streaks, reminders, analytics
+│   ├── database.py                  # SQLite (WAL): users, readings, payments, promos, followups, feedback, streaks, reminders, analytics
 │   ├── i18n.py                      # Локализация интерфейса (RU / EN)
 │   ├── keyboards.py                 # Пользовательские и админские Inline-клавиатуры
 │   ├── main.py                      # Точка входа aiogram + slash-меню + reminder_loop
 │   ├── vm_runner.py                 # Фабрика ExecutionVM и запуск FSM-программ
 │   ├── handlers/
-│   │   ├── admin.py                 # Админка, аналитика, цены, промокоды, возвраты, LLM-пульт
+│   │   ├── admin.py                 # Админка, аналитика, цены, промокоды, CSAT (/feedback), возвраты, LLM-пульт
 │   │   ├── tarot.py                 # Карта дня, 4 формата раскладов, темы и вопросы (FSM)
+│   │   ├── followup.py              # Доп. карта-уточнение (CTA + FSM вопроса + Stars-инвойс)
+│   │   ├── feedback.py              # Inline-оценки качества раскладов (👍 / 👎)
 │   │   ├── shop.py                  # Магазин пакетов раскладов (/packs) и промокоды (/promo)
 │   │   ├── reminder.py              # Opt-in напоминания (/reminder) и streak-панель
-│   │   ├── payment.py               # Оплата Telegram Stars (XTR), бандлы и /paysupport
+│   │   ├── payment.py               # Оплата Telegram Stars (XTR), бандлы, уточнения и /paysupport
 │   │   ├── history.py               # История раскладов (/history)
 │   │   ├── showcase.py              # Верификация FSM-трейсов и честность (/fairness, /verify, /trace)
 │   │   ├── referral.py              # Реферальная ссылка и статистика (/invite)
@@ -67,10 +73,11 @@ Tarot-Nano-Bot/
 │   │   ├── llm_client.py            # MultiProviderLLMClient + MultiProviderLLMAdapter (LiteLLM)
 │   │   ├── llm_service.py           # Сервисная обёртка генерации расклада
 │   │   ├── spreads.py               # Каталог форматов раскладов и промпт-правила позиций
+│   │   ├── followup.py              # Доп. карта из оставшейся колоды и контекстный промпт
 │   │   ├── bundles.py               # Каталог пакетов кредитов (pack_3, pack_10) и расчёт выгоды
 │   │   ├── promos.py                # Нормализация и валидация промокодов
 │   │   ├── pricing.py               # Живые цены Stars (.env + SQLite bot_settings)
-│   │   ├── payment_service.py       # Инвойсы Telegram Stars (одиночные расклады и пакеты)
+│   │   ├── payment_service.py       # Инвойсы Telegram Stars (расклады, пакеты и доп. карта)
 │   │   ├── attribution.py           # Парсер /start payload и генератор UTM/src-ссылок
 │   │   ├── retention.py             # Чистая математика streak-серий, таймзон и окон уведомлений
 │   │   ├── reminder_scheduler.py    # Фоновый планировщик opt-in напоминаний
@@ -110,6 +117,7 @@ Tarot-Nano-Bot/
 | `LOVE_DEEP_PRICE_STARS` | Цена расклада «Глубокий разбор любви» (`love_deep`) | `119` |
 | `PACK_3_PRICE_STARS` | Цена пакета на 3 расклада (`pack_3`) | `169` |
 | `PACK_10_PRICE_STARS` | Цена пакета на 10 раскладов (`pack_10`) | `490` |
+| `FOLLOWUP_PRICE_STARS` | Цена доп. карты-уточнения (`followup`) | `25` |
 | `REMINDER_ENABLED` | Включить фоновый планировщик ежедневных напоминаний | `true` |
 | `REMINDER_POLL_SECONDS` | Интервал опроса расписания напоминаний (сек, минимум `10`) | `60` |
 | `STREAK_REWARD_DAYS` | Через сколько дней серии подряд выдаётся `+1` бесплатный расклад | `7` |
@@ -196,11 +204,12 @@ sudo systemctl status tarot-bot
 - `/admin` — панель управления и список всех админ-команд
 - `/llm` (`/providers`), `/setkey`, `/setmodel`, `/setpriority` — горячее управление 4 LLM-провайдерами и ключами (сообщения с ключами автоудаляются)
 - `/price` — просмотр текущих цен всех SKU (`.env` vs SQLite override)
-- `/setprice <число>` или `/setprice <sku> <число|reset>` — мгновенная смена цены для `full_reading`, `yes_no`, `choice_ab`, `love_deep`, `pack_3`, `pack_10`
+- `/setprice <число>` или `/setprice <sku> <число|reset>` — мгновенная смена цены для `full_reading`, `yes_no`, `choice_ab`, `love_deep`, `pack_3`, `pack_10`, `followup`
 - `/newpromo <КОД> <расклады> <лимит> [дней]` — создание промокода
 - `/promos` — список промокодов и счётчиков активаций
 - `/delpromo <КОД>` — отключение промокода
-- `/stats` — выручка, конверсия, активные напоминания/серии и график продаж
+- `/feedback [дни]` — отчёт по оценкам качества раскладов (👍 / 👎, CSAT по форматам, последние `👎`)
+- `/stats` — выручка, конверсия, оценки качества, активные напоминания/серии и график продаж
 - `/sources [дни]`, `/funnel [дни|all]`, `/link <метка>` — атрибуция по каналам, когорты D1/D7 и UTM-генератор
 - `/users`, `/traces`, `/payments`, `/refund <user_id> <charge_id>`, `/give <user_id> <кол-во>`, `/broadcast <текст>`, `/getdb`, `/getlogs`
 

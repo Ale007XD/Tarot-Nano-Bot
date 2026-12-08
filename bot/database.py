@@ -63,6 +63,14 @@ __all__ = [
     "redeem_promo_code",
     "list_promo_codes",
     "deactivate_promo_code",
+    "get_reading_by_id",
+    "get_latest_reading_id",
+    "save_pending_followup",
+    "get_pending_followup",
+    "clear_pending_followup",
+    "upsert_reading_feedback",
+    "get_user_feedback_for_reading",
+    "get_feedback_stats",
 ]
 
 from bot import config as bot_config
@@ -360,6 +368,38 @@ async def init_db() -> None:
             "ON promo_redemptions(user_id, redeemed_at DESC)"
         )
 
+        # User quality feedback (👍 / 👎) per reading
+        await db.execute("""
+            CREATE TABLE IF NOT EXISTS reading_feedback(
+                id         INTEGER PRIMARY KEY AUTOINCREMENT,
+                reading_id INTEGER NOT NULL,
+                user_id    INTEGER NOT NULL,
+                spread     TEXT NOT NULL,
+                rating     INTEGER NOT NULL CHECK (rating IN (-1, 1)),
+                created_at INTEGER NOT NULL DEFAULT (unixepoch()),
+                updated_at INTEGER NOT NULL DEFAULT (unixepoch()),
+                UNIQUE(reading_id, user_id)
+            )
+        """)
+        await db.execute(
+            "CREATE INDEX IF NOT EXISTS idx_reading_feedback_created "
+            "ON reading_feedback(created_at DESC)"
+        )
+        await db.execute(
+            "CREATE INDEX IF NOT EXISTS idx_reading_feedback_spread "
+            "ON reading_feedback(spread, rating)"
+        )
+
+        # Transient follow-up clarifier context preserved while Stars invoice is open
+        await db.execute("""
+            CREATE TABLE IF NOT EXISTS pending_followups(
+                user_id    INTEGER PRIMARY KEY,
+                reading_id INTEGER NOT NULL,
+                question   TEXT,
+                updated_at INTEGER NOT NULL DEFAULT (unixepoch())
+            )
+        """)
+
         await db.commit()
 
 
@@ -554,15 +594,17 @@ async def save_reading(
     paid: int,
     execution_id: str | None = None,
     trace_hash: str | None = None,
-) -> None:
+) -> int:
     async with aiosqlite.connect(DB_PATH) as db:
-        await db.execute(
+        cursor = await db.execute(
             "INSERT INTO readings"
             "(user_id, spread, cards, interpretation, paid, execution_id, trace_hash)"
             " VALUES(?,?,?,?,?,?,?)",
             (user_id, spread, cards, interpretation, paid, execution_id, trace_hash),
         )
+        reading_id = int(cursor.lastrowid or 0)
         await db.commit()
+        return reading_id
 
 
 async def get_user_readings(user_id: int, limit: int = 10) -> list[tuple[object, ...]]:
@@ -1968,3 +2010,252 @@ async def deactivate_promo_code(raw_code: str) -> bool:
         )
         await db.commit()
         return (cur.rowcount or 0) > 0
+
+
+# ---------------------------------------------------------------------------
+# Follow-up Clarifier Context & Reading Quality Feedback
+# ---------------------------------------------------------------------------
+
+
+async def get_reading_by_id(reading_id: int) -> dict[str, Any] | None:
+    """Return a single reading row as a dict by primary key id, or None."""
+    if reading_id <= 0:
+        return None
+    async with aiosqlite.connect(DB_PATH) as db:
+        cur = await db.execute(
+            """
+            SELECT id, user_id, spread, cards, interpretation, paid, execution_id, trace_hash, created_at
+            FROM readings
+            WHERE id = ?
+            LIMIT 1
+            """,
+            (reading_id,),
+        )
+        row = await cur.fetchone()
+        if row is None:
+            return None
+        return {
+            "id": int(row[0]),
+            "user_id": int(row[1]),
+            "spread": str(row[2]),
+            "cards": str(row[3]),
+            "interpretation": str(row[4]),
+            "paid": int(row[5]),
+            "execution_id": str(row[6]) if row[6] else None,
+            "trace_hash": str(row[7]) if row[7] else None,
+            "created_at": int(row[8]) if row[8] is not None else 0,
+        }
+
+
+async def get_latest_reading_id(user_id: int, spread: str | None = None) -> int | None:
+    """Return most recent reading id for user_id (optionally filtered by spread), or None."""
+    async with aiosqlite.connect(DB_PATH) as db:
+        if isinstance(spread, str) and spread.strip():
+            cur = await db.execute(
+                "SELECT id FROM readings WHERE user_id = ? AND spread = ? ORDER BY id DESC LIMIT 1",
+                (user_id, spread.strip()),
+            )
+        else:
+            cur = await db.execute(
+                "SELECT id FROM readings WHERE user_id = ? ORDER BY id DESC LIMIT 1",
+                (user_id,),
+            )
+        row = await cur.fetchone()
+        return int(row[0]) if row is not None else None
+
+
+async def save_pending_followup(
+    user_id: int,
+    reading_id: int,
+    question: str | None,
+) -> None:
+    """Persist pending parent reading_id and optional follow-up question while invoice is open."""
+    async with aiosqlite.connect(DB_PATH) as db:
+        await db.execute(
+            """
+            INSERT INTO pending_followups(user_id, reading_id, question, updated_at)
+            VALUES(?, ?, ?, unixepoch())
+            ON CONFLICT(user_id) DO UPDATE SET
+                reading_id = excluded.reading_id,
+                question = excluded.question,
+                updated_at = unixepoch()
+            """,
+            (user_id, reading_id, question),
+        )
+        await db.commit()
+
+
+async def get_pending_followup(user_id: int) -> tuple[int, str | None] | None:
+    """Return pending (reading_id, question) for user_id, or None."""
+    async with aiosqlite.connect(DB_PATH) as db:
+        cur = await db.execute(
+            "SELECT reading_id, question FROM pending_followups WHERE user_id = ? LIMIT 1",
+            (user_id,),
+        )
+        row = await cur.fetchone()
+        if row is None:
+            return None
+        question = str(row[1]) if row[1] else None
+        return int(row[0]), question
+
+
+async def clear_pending_followup(user_id: int) -> None:
+    """Remove any pending follow-up clarifier context for user_id."""
+    async with aiosqlite.connect(DB_PATH) as db:
+        await db.execute("DELETE FROM pending_followups WHERE user_id = ?", (user_id,))
+        await db.commit()
+
+
+async def upsert_reading_feedback(
+    reading_id: int,
+    user_id: int,
+    spread: str,
+    rating: int,
+) -> dict[str, Any]:
+    """Create or update a user's thumbs-up (1) / thumbs-down (-1) vote for a reading."""
+    if isinstance(rating, bool) or rating not in (-1, 1):
+        raise ValueError("rating must be 1 or -1")
+
+    async with aiosqlite.connect(DB_PATH) as db:
+        await db.execute("BEGIN IMMEDIATE")
+        cur = await db.execute(
+            "SELECT rating FROM reading_feedback WHERE reading_id = ? AND user_id = ? LIMIT 1",
+            (reading_id, user_id),
+        )
+        existing = await cur.fetchone()
+        prev = int(existing[0]) if existing is not None else None
+
+        await db.execute(
+            """
+            INSERT INTO reading_feedback(
+                reading_id, user_id, spread, rating, created_at, updated_at
+            )
+            VALUES(?, ?, ?, ?, unixepoch(), unixepoch())
+            ON CONFLICT(reading_id, user_id) DO UPDATE SET
+                spread = excluded.spread,
+                rating = excluded.rating,
+                updated_at = unixepoch()
+            """,
+            (reading_id, user_id, spread, rating),
+        )
+        await db.commit()
+
+    return {
+        "ok": True,
+        "reading_id": reading_id,
+        "rating": rating,
+        "previous_rating": prev,
+        "changed": prev != rating,
+    }
+
+
+async def get_user_feedback_for_reading(user_id: int, reading_id: int) -> int | None:
+    """Return user's existing vote (1 or -1) for reading_id, or None."""
+    async with aiosqlite.connect(DB_PATH) as db:
+        cur = await db.execute(
+            "SELECT rating FROM reading_feedback WHERE reading_id = ? AND user_id = ? LIMIT 1",
+            (reading_id, user_id),
+        )
+        row = await cur.fetchone()
+        return int(row[0]) if row is not None else None
+
+
+async def get_feedback_stats(
+    days: int | None = None,
+    recent_negative_limit: int = 5,
+) -> dict[str, Any]:
+    """Aggregate reading feedback (likes/dislikes/CSAT by spread) and recent negative votes."""
+    safe_limit = max(1, min(50, int(recent_negative_limit)))
+    since_ts = int(time.time()) - int(days) * 86400 if days is not None else None
+
+    async with aiosqlite.connect(DB_PATH) as db:
+        if since_ts is not None:
+            agg_cur = await db.execute(
+                """
+                SELECT spread,
+                       COALESCE(SUM(CASE WHEN rating = 1 THEN 1 ELSE 0 END), 0) AS likes,
+                       COALESCE(SUM(CASE WHEN rating = -1 THEN 1 ELSE 0 END), 0) AS dislikes,
+                       COUNT(*) AS total
+                FROM reading_feedback
+                WHERE updated_at >= ?
+                GROUP BY spread
+                ORDER BY total DESC, spread ASC
+                """,
+                (since_ts,),
+            )
+            neg_cur = await db.execute(
+                """
+                SELECT f.reading_id, f.user_id, f.spread, COALESCE(r.cards, ''), f.updated_at
+                FROM reading_feedback f
+                LEFT JOIN readings r ON r.id = f.reading_id
+                WHERE f.rating = -1 AND f.updated_at >= ?
+                ORDER BY f.updated_at DESC
+                LIMIT ?
+                """,
+                (since_ts, safe_limit),
+            )
+        else:
+            agg_cur = await db.execute(
+                """
+                SELECT spread,
+                       COALESCE(SUM(CASE WHEN rating = 1 THEN 1 ELSE 0 END), 0) AS likes,
+                       COALESCE(SUM(CASE WHEN rating = -1 THEN 1 ELSE 0 END), 0) AS dislikes,
+                       COUNT(*) AS total
+                FROM reading_feedback
+                GROUP BY spread
+                ORDER BY total DESC, spread ASC
+                """
+            )
+            neg_cur = await db.execute(
+                """
+                SELECT f.reading_id, f.user_id, f.spread, COALESCE(r.cards, ''), f.updated_at
+                FROM reading_feedback f
+                LEFT JOIN readings r ON r.id = f.reading_id
+                WHERE f.rating = -1
+                ORDER BY f.updated_at DESC
+                LIMIT ?
+                """,
+                (safe_limit,),
+            )
+
+        agg_rows = await agg_cur.fetchall()
+        neg_rows = await neg_cur.fetchall()
+
+    total_likes = 0
+    total_dislikes = 0
+    by_spread: list[dict[str, Any]] = []
+    for row in agg_rows:
+        likes = int(row[1] or 0)
+        dislikes = int(row[2] or 0)
+        sub_total = int(row[3] or 0)
+        total_likes += likes
+        total_dislikes += dislikes
+        by_spread.append(
+            {
+                "spread": str(row[0]),
+                "likes": likes,
+                "dislikes": dislikes,
+                "total": sub_total,
+                "positive_rate": (likes / sub_total) if sub_total > 0 else 0.0,
+            }
+        )
+
+    total = total_likes + total_dislikes
+    recent_negative = [
+        {
+            "reading_id": int(r[0]),
+            "user_id": int(r[1]),
+            "spread": str(r[2]),
+            "cards": str(r[3]),
+            "updated_at": int(r[4]) if r[4] is not None else 0,
+        }
+        for r in neg_rows
+    ]
+    return {
+        "likes": total_likes,
+        "dislikes": total_dislikes,
+        "total": total,
+        "positive_rate": (total_likes / total) if total > 0 else 0.0,
+        "by_spread": by_spread,
+        "recent_negative": recent_negative,
+    }

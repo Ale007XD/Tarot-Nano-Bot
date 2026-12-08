@@ -20,6 +20,7 @@ from bot.database import (
     create_promo_code,
     deactivate_promo_code,
     get_daily_sales_series,
+    get_feedback_stats,
     get_funnel_and_retention_stats,
     get_payment_by_charge_id,
     get_recent_payments,
@@ -61,6 +62,7 @@ from bot.services.promos import (
     MIN_PROMO_CREDITS,
     MIN_PROMO_USES,
 )
+from bot.services.spreads import spread_display_name
 
 
 def _is_admin(event: Message | CallbackQuery) -> bool:
@@ -90,6 +92,7 @@ async def admin_help(message: Message) -> None:
         "🎟 /newpromo <КОД> <расклады> <лимит> [дней] — Создать промокод\n"
         "🎟 /promos — Список промокодов и активаций\n"
         "⛔ /delpromo <КОД> — Отключить промокод\n"
+        "⭐ /feedback [дни] — Оценки качества раскладов (👍 / 👎)\n"
         "📈 /stats — Статистика рантайма\n"
         "🎯 /sources [дни] — Атрибуция и выручка по источникам\n"
         "📊 /funnel [дни|all] — Воронка, D1/D7 Retention и рефералка\n"
@@ -147,6 +150,11 @@ async def admin_stats(message: Message) -> None:
         ret = {"active_reminders": 0, "active_streaks": 0, "max_streak": 0}
 
     try:
+        fb = await get_feedback_stats()
+    except Exception:
+        fb = {"likes": 0, "dislikes": 0, "total": 0, "positive_rate": 0.0}
+
+    try:
         series = await get_daily_sales_series(7)
     except Exception:
         series = [
@@ -163,6 +171,7 @@ async def admin_stats(message: Message) -> None:
 
     free_active = metrics.state_distribution.get("state_free_active", 0)
     paid_terminal = metrics.state_distribution.get("state_paid_terminal", 0)
+    csat_part = f"{fb['positive_rate'] * 100:.0f}%" if int(fb.get("total", 0)) > 0 else "—"
 
     stats_text = (
         "📊 Расширенная статистика рантайма\n\n"
@@ -174,6 +183,7 @@ async def admin_stats(message: Message) -> None:
         f"🔒 Завершенные сессии (Paid): `{paid_terminal}`\n"
         f"🔔 Напоминания (opt-in): `{ret['active_reminders']}` · "
         f"Серии: `{ret['active_streaks']}` (макс: `{ret['max_streak']}`)\n"
+        f"⭐ Оценки качества: 👍 {fb['likes']} / 👎 {fb['dislikes']} ({csat_part})\n"
         "🎯 Источники: /sources · Воронка: /funnel"
     )
 
@@ -1289,3 +1299,61 @@ async def admin_delpromo(message: Message, command: CommandObject | None = None)
         await message.answer(f"⛔ Промокод {clean_code} отключён.", parse_mode=None)
     else:
         await message.answer("❌ Активный промокод с таким кодом не найден.", parse_mode=None)
+
+
+@router.message(Command("feedback"))
+async def admin_feedback(message: Message, command: CommandObject | None = None) -> None:
+    raw_arg = (
+        (command.args if (command is not None and command.args is not None) else "").strip().lower()
+    )
+    days: int | None = None
+    if raw_arg and raw_arg != "all":
+        try:
+            parsed_days = int(raw_arg)
+        except ValueError:
+            await message.answer(
+                "❗ Формат: /feedback или /feedback <дней> (например `/feedback 7`, `/feedback all`).",
+                parse_mode=None,
+            )
+            return
+        if not (1 <= parsed_days <= 3650):
+            await message.answer("❗ Число дней должно быть от 1 до 3650.", parse_mode=None)
+            return
+        days = parsed_days
+
+    stats = await get_feedback_stats(days=days, recent_negative_limit=5)
+    period = f"за {days} дн." if days is not None else "за всё время"
+    total = int(stats["total"])
+    if total == 0:
+        await message.answer(
+            f"⭐ Оценки качества раскладов ({period})\n\nПока нет оценок от пользователей.",
+            parse_mode=None,
+        )
+        return
+
+    csat_pct = f"{float(stats['positive_rate']) * 100:.1f}%"
+    lines = [
+        f"⭐ Оценки качества раскладов ({period})",
+        "",
+        f"• Всего оценок: {total} · 👍 {stats['likes']} / 👎 {stats['dislikes']} (CSAT: {csat_pct})",
+    ]
+
+    by_spread = stats.get("by_spread", [])
+    if by_spread:
+        lines.extend(["", "По форматам:"])
+        for row in by_spread:
+            label = spread_display_name(str(row["spread"]), "ru")
+            rate_pct = f"{float(row['positive_rate']) * 100:.0f}%"
+            lines.append(f"• {label}: 👍 {row['likes']} / 👎 {row['dislikes']} ({rate_pct})")
+
+    recent_neg = stats.get("recent_negative", [])
+    if recent_neg:
+        lines.extend(["", "Последние 👎 (для разбора):"])
+        for neg in recent_neg:
+            neg_label = spread_display_name(str(neg["spread"]), "ru")
+            cards_preview = str(neg.get("cards") or "").replace("\n", ", ")[:40]
+            lines.append(
+                f"• #{neg['reading_id']} | uid:{neg['user_id']} | {neg_label} | {cards_preview}"
+            )
+
+    await message.answer("\n".join(lines), parse_mode=None)

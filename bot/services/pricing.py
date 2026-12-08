@@ -15,6 +15,7 @@ _SKU_DEFAULTS: dict[str, tuple[str, int]] = {
     "love_deep": ("LOVE_DEEP_PRICE_STARS", 119),
     "pack_3": ("PACK_3_PRICE_STARS", 169),
     "pack_10": ("PACK_10_PRICE_STARS", 490),
+    "followup": ("FOLLOWUP_PRICE_STARS", 25),
 }
 SUPPORTED_SKUS: tuple[str, ...] = tuple(_SKU_DEFAULTS.keys())
 MIN_PRICE_STARS = 1

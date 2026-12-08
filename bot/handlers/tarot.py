@@ -24,7 +24,9 @@ from bot.database import (
     clear_pending_question,
     decrement_free_spreads,
     get_cached_card_of_day,
+    get_latest_reading_id,
     get_user,
+    get_user_feedback_for_reading,
     get_user_reminder,
     log_analytics_event,
     record_daily_draw_streak,
@@ -290,6 +292,24 @@ async def _safe_is_reminder_enabled(user_id: int) -> bool | None:
         return None
 
 
+async def _safe_get_latest_reading_id(user_id: int, spread: str) -> int | None:
+    try:
+        return await get_latest_reading_id(user_id, spread=spread)
+    except Exception as e:
+        logging.debug(f"[tarot] get_latest_reading_id skipped: {e}")
+        return None
+
+
+async def _safe_get_user_feedback(user_id: int, reading_id: int | None) -> int | None:
+    if reading_id is None or reading_id <= 0:
+        return None
+    try:
+        return await get_user_feedback_for_reading(user_id, reading_id)
+    except Exception as e:
+        logging.debug(f"[tarot] get_user_feedback_for_reading skipped: {e}")
+        return None
+
+
 def _format_streak_line(streak_info: dict[str, Any] | None, lang: str) -> str:
     if not streak_info:
         return ""
@@ -313,6 +333,8 @@ async def _send_card_of_day_response(
     free_spreads: int = 0,
     streak_line: str = "",
     show_reminder_cta: bool = False,
+    reading_id: int | None = None,
+    user_rating: int | None = None,
 ) -> None:
     upsell = (
         t("card_of_day_upsell_free", lang, count=str(free_spreads))
@@ -324,11 +346,18 @@ async def _send_card_of_day_response(
         body_parts.append(streak_line)
     body_parts.append(upsell)
     caption = "\n\n".join(body_parts)
-    kb = (
-        paywall_kb(lang, free_spreads=free_spreads, show_reminder_cta=True)
-        if show_reminder_cta
-        else paywall_kb(lang, free_spreads=free_spreads)
-    )
+    if reading_id is not None and reading_id > 0:
+        kb = paywall_kb(
+            lang,
+            free_spreads=free_spreads,
+            show_reminder_cta=show_reminder_cta,
+            reading_id=reading_id,
+            user_rating=user_rating,
+        )
+    elif show_reminder_cta:
+        kb = paywall_kb(lang, free_spreads=free_spreads, show_reminder_cta=True)
+    else:
+        kb = paywall_kb(lang, free_spreads=free_spreads)
 
     image_path = CARDS_DIR / card_file if card_file else None
     if image_path and image_path.exists() and len(caption) <= 1024:
@@ -372,6 +401,8 @@ async def _execute_card_of_day(
             )
         free_spreads = await _safe_get_free_spreads(user_id)
         rem_enabled = await _safe_is_reminder_enabled(user_id)
+        cached_reading_id = await _safe_get_latest_reading_id(user_id, "card_of_the_day")
+        cached_rating = await _safe_get_user_feedback(user_id, cached_reading_id)
         await _send_card_of_day_response(
             target_message,
             lang=lang,
@@ -381,6 +412,8 @@ async def _execute_card_of_day(
             free_spreads=free_spreads,
             streak_line=_format_streak_line(streak_info, lang),
             show_reminder_cta=(rem_enabled is False),
+            reading_id=cached_reading_id,
+            user_rating=cached_rating,
         )
         return
 
@@ -411,7 +444,7 @@ async def _execute_card_of_day(
     trace_hash = get_trace_hash(trace)
     execution_id = str(getattr(trace, "trace_id", ""))
 
-    await save_reading(
+    raw_id: object = await save_reading(
         user_id=user_id,
         spread="card_of_the_day",
         cards=card_name,
@@ -419,6 +452,9 @@ async def _execute_card_of_day(
         paid=0,
         execution_id=execution_id or None,
         trace_hash=trace_hash,
+    )
+    reading_id = (
+        raw_id if isinstance(raw_id, int) and not isinstance(raw_id, bool) and raw_id > 0 else None
     )
     await _safe_log_event(user_id, "card_of_day", meta="fresh")
     try:
@@ -454,6 +490,7 @@ async def _execute_card_of_day(
         free_spreads=free_spreads,
         streak_line=_format_streak_line(streak_info, lang),
         show_reminder_cta=(rem_enabled is False),
+        reading_id=reading_id,
     )
 
 
@@ -553,7 +590,7 @@ async def _execute_full_reading(
         trace_hash = get_trace_hash(trace)
         execution_id = str(getattr(trace, "trace_id", ""))
 
-        await save_reading(
+        raw_id: object = await save_reading(
             user_id=user_id,
             spread=spec.key,
             cards=cards_text,
@@ -561,6 +598,11 @@ async def _execute_full_reading(
             paid=0,
             execution_id=execution_id or None,
             trace_hash=trace_hash,
+        )
+        reading_id = (
+            raw_id
+            if isinstance(raw_id, int) and not isinstance(raw_id, bool) and raw_id > 0
+            else None
         )
         await _safe_clear_pending_question(user_id)
 
@@ -590,15 +632,17 @@ async def _execute_full_reading(
         msg_parts.extend([cards_text, interpretation])
         msg = "\n\n".join(msg_parts)
 
+        kb = share_kb(
+            lang,
+            ref_user_id=user_id,
+            reading_id=reading_id,
+            allow_followup=True,
+        )
         if len(msg) > 4000:
             await _safe_answer(target_message, msg[:4000])
-            await _safe_answer(
-                target_message, msg[4000:], reply_markup=share_kb(lang, ref_user_id=user_id)
-            )
+            await _safe_answer(target_message, msg[4000:], reply_markup=kb)
         else:
-            await _safe_answer(
-                target_message, msg, reply_markup=share_kb(lang, ref_user_id=user_id)
-            )
+            await _safe_answer(target_message, msg, reply_markup=kb)
     else:
         logging.error(f"[tarot] full_reading unexpected status={status}")
         await _safe_answer(target_message, t("err_reading_unavailable", lang))

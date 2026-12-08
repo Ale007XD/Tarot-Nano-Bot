@@ -8,6 +8,7 @@ from aiogram.types import LabeledPrice
 
 from bot.i18n import t
 from bot.services.bundles import get_bundle
+from bot.services.followup import FOLLOWUP_SKU
 from bot.services.pricing import get_price_stars
 from bot.services.spreads import SPREAD_CLASSIC, get_spread_by_sku
 
@@ -95,4 +96,44 @@ async def create_bundle_invoice(
         currency="XTR",
         prices=prices,
         start_parameter=f"tarot-{spec.sku}",
+    )
+
+
+async def create_followup_invoice(
+    bot: Bot,
+    user_id: int,
+    reading_id: int,
+    lang: str = "en",
+    amount: int | None = None,
+) -> None:
+    """Create a Stars invoice for a 1-card clarifying follow-up reading."""
+    price = amount if (amount is not None and amount > 0) else get_price_stars(FOLLOWUP_SKU)
+    payload = json.dumps(
+        {
+            "user_id": user_id,
+            "execution_id": f"followup:{reading_id}:{int(time.time())}",
+            "amount": price,
+            "sku": FOLLOWUP_SKU,
+        }
+    )
+
+    is_ru = (lang or "").strip().lower().startswith("ru")
+    title = "✨ Доп. карта-уточнение" if is_ru else "✨ Clarifying Tarot Card"
+    description = (
+        "1 дополнительная карта из оставшейся колоды с разбором в контексте вашего расклада и вопроса"
+        if is_ru
+        else "1 extra clarifying card drawn from the remaining deck in context of your spread and question"
+    )
+    price_label = "Доп. карта-уточнение (1 карта)" if is_ru else "Clarifying Card (1 card)"
+    prices = [LabeledPrice(label=price_label, amount=price)]
+
+    await bot.send_invoice(
+        chat_id=user_id,
+        title=title,
+        description=description,
+        payload=payload,
+        provider_token="",
+        currency="XTR",
+        prices=prices,
+        start_parameter="tarot-followup",
     )

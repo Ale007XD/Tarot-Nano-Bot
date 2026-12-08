@@ -15,10 +15,13 @@ from bot import config as bot_config
 from bot.config import LLM_MODEL
 from bot.database import (
     add_user,
+    clear_pending_followup,
     clear_pending_question,
     delete_pending_execution,
+    get_pending_followup,
     get_pending_question,
     get_pending_reading_context,
+    get_reading_by_id,
     get_user,
     get_user_payments,
     increment_free_spreads,
@@ -31,6 +34,13 @@ from bot.handlers.tarot import _send_spread_cards_media
 from bot.i18n import lang_from_user, t
 from bot.keyboards import bundle_after_purchase_kb, share_after_payment_kb
 from bot.services.bundles import get_bundle
+from bot.services.followup import (
+    FOLLOWUP_SKU,
+    SPREAD_FOLLOWUP,
+    draw_clarifier_card,
+    generate_followup_reading,
+    parse_followup_reading_id,
+)
 from bot.services.spreads import SPREAD_CLASSIC, get_spread_by_sku
 from bot.services.tarot_prompts import topic_label
 from bot.tools.tarot_tools import CARDS_DIR
@@ -124,6 +134,29 @@ async def _safe_clear_pending_question(user_id: int) -> None:
         await clear_pending_question(user_id)
     except Exception as e:
         logging.debug(f"[Payment] clear_pending_question skipped: {e}")
+
+
+async def _safe_get_pending_followup(user_id: int) -> tuple[int, str | None] | None:
+    try:
+        return await get_pending_followup(user_id)
+    except Exception as e:
+        logging.debug(f"[Payment] get_pending_followup skipped: {e}")
+        return None
+
+
+async def _safe_clear_pending_followup(user_id: int) -> None:
+    try:
+        await clear_pending_followup(user_id)
+    except Exception as e:
+        logging.debug(f"[Payment] clear_pending_followup skipped: {e}")
+
+
+async def _safe_get_reading_by_id(reading_id: int) -> dict[str, Any] | None:
+    try:
+        return await get_reading_by_id(reading_id)
+    except Exception as e:
+        logging.debug(f"[Payment] get_reading_by_id skipped: {e}")
+        return None
 
 
 async def _safe_log_event(
@@ -299,6 +332,105 @@ async def process_successful_payment(message: Message) -> None:
         )
         return
 
+    if payload.sku == FOLLOWUP_SKU:
+        try:
+            await add_user(user_id, username, language=lang)
+        except Exception as e:
+            logging.debug(f"[Payment] followup add_user skipped: {e}")
+
+        pending_fu = await _safe_get_pending_followup(user_id)
+        parent_reading_id = (
+            pending_fu[0]
+            if pending_fu is not None
+            else parse_followup_reading_id(payload.execution_id)
+        )
+        followup_question = pending_fu[1] if pending_fu is not None else None
+        parent_reading = (
+            await _safe_get_reading_by_id(parent_reading_id)
+            if parent_reading_id is not None
+            else None
+        )
+        if parent_reading is not None and int(parent_reading["user_id"]) != user_id:
+            parent_reading = None
+
+        parent_spread = (
+            str(parent_reading["spread"]) if parent_reading is not None else SPREAD_CLASSIC
+        )
+        parent_cards = str(parent_reading["cards"]) if parent_reading is not None else ""
+        parent_interp = str(parent_reading["interpretation"]) if parent_reading is not None else ""
+
+        drawn = draw_clarifier_card(parent_cards or None)
+        card_name = str(drawn["card_name"])
+        card_file = str(drawn["card_file"])
+
+        try:
+            interpretation = await generate_followup_reading(
+                parent_spread=parent_spread,
+                parent_cards=parent_cards,
+                parent_interpretation=parent_interp,
+                clarifier_card=card_name,
+                question=followup_question,
+                language=lang,
+            )
+        except Exception as e:
+            logging.error(f"[Payment] generate_followup_reading after payment failed: {e}")
+            compensated = await _safe_compensate_user(user_id, username)
+            await _safe_update_payment_status(charge_id, "compensated" if compensated else "failed")
+            err_key = "err_payment_compensated" if compensated else "err_payment_failed_with_id"
+            await _safe_answer(
+                message, t(err_key, lang, charge_id=charge_id or "n/a"), parse_mode=None
+            )
+            return
+
+        raw_fu_id: object = await save_reading(
+            user_id=user_id,
+            spread=SPREAD_FOLLOWUP,
+            cards=f"Clarifier: {card_name}",
+            interpretation=interpretation,
+            paid=1,
+            execution_id=payload.execution_id,
+            trace_hash=None,
+        )
+        followup_reading_id = (
+            raw_fu_id
+            if isinstance(raw_fu_id, int) and not isinstance(raw_fu_id, bool) and raw_fu_id > 0
+            else None
+        )
+        await _safe_clear_pending_followup(user_id)
+        await _safe_update_payment_status(
+            charge_id,
+            "completed",
+            execution_id=payload.execution_id,
+        )
+        await _safe_log_event(user_id, "payment_success", meta=f"{amount_stars}:{FOLLOWUP_SKU}")
+        await _safe_log_event(user_id, "followup_completed", meta=str(parent_reading_id or 0))
+
+        title_line = t("followup_paid_title", lang)
+        await _send_spread_cards_media(
+            message,
+            image_paths=[CARDS_DIR / card_file],
+            caption=title_line,
+        )
+
+        msg_parts = [title_line]
+        if followup_question:
+            msg_parts.append(t("reading_question_header", lang, question=followup_question))
+        msg_parts.extend([f"🃏 {card_name}", interpretation])
+        msg = "\n\n".join(msg_parts)
+
+        kb = share_after_payment_kb(
+            lang,
+            ref_user_id=user_id,
+            reading_id=followup_reading_id,
+            allow_followup=False,
+        )
+        if len(msg) > 4000:
+            await _safe_answer(message, msg[:4000])
+            await _safe_answer(message, msg[4000:], reply_markup=kb)
+        else:
+            await _safe_answer(message, msg, reply_markup=kb)
+        return
+
     await delete_pending_execution(user_id)
     pending_ctx = await _safe_get_pending_reading_context(user_id)
     pending_topic, pending_question, pending_spread = (
@@ -376,7 +508,7 @@ async def process_successful_payment(message: Message) -> None:
     trace_hash = get_trace_hash(resumed)
     resumed_id = str(getattr(resumed, "trace_id", ""))
 
-    await save_reading(
+    raw_reading_id: object = await save_reading(
         user_id=user_id,
         spread=spec.key,
         cards=cards_text,
@@ -384,6 +516,13 @@ async def process_successful_payment(message: Message) -> None:
         paid=1,
         execution_id=resumed_id or None,
         trace_hash=trace_hash,
+    )
+    reading_id = (
+        raw_reading_id
+        if isinstance(raw_reading_id, int)
+        and not isinstance(raw_reading_id, bool)
+        and raw_reading_id > 0
+        else None
     )
     await _safe_update_payment_status(
         charge_id,
@@ -410,7 +549,13 @@ async def process_successful_payment(message: Message) -> None:
     msg_parts.extend([cards_text, interpretation])
     msg = "\n\n".join(msg_parts)
 
-    kb = share_after_payment_kb(lang, trace_hash=trace_hash or "", ref_user_id=user_id)
+    kb = share_after_payment_kb(
+        lang,
+        trace_hash=trace_hash or "",
+        ref_user_id=user_id,
+        reading_id=reading_id,
+        allow_followup=True,
+    )
     if len(msg) > 4000:
         await _safe_answer(message, msg[:4000])
         await _safe_answer(message, msg[4000:], reply_markup=kb)

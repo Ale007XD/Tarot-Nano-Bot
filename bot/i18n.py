@@ -213,6 +213,23 @@ _TEXTS: dict[str, dict[str, str]] = {
         "promo_err_expired": "⏰ This promo code has expired.",
         "promo_err_already_used": "ℹ️ You have already activated this promo code.",
         "promo_err_exhausted": "⛔ All activations for this promo code have been claimed.",
+        # follow-up clarifier card & quality feedback
+        "btn_followup_cta": "✨ Clarifying Card (+1 card · {price}★)",
+        "btn_followup_skip": "▶️ Draw now ({price}★)",
+        "followup_prompt": (
+            "✨ Clarifying Tarot Card ({price}★)\n\n"
+            "Send a follow-up question about your reading (up to 300 characters) — "
+            'for example, "What should I focus on next week?" — '
+            "or tap below to draw a clarifying card right away:"
+        ),
+        "followup_cancelled": "Clarifying card cancelled.",
+        "followup_not_found": "⚠️ Original reading not found. Please start a new spread via /spreads.",
+        "followup_paid_title": "✨ *Payment confirmed! Clarifying Card*",
+        "btn_fb_up": "👍 Helpful",
+        "btn_fb_down": "👎 Off-target",
+        "fb_thanks_up": "Thanks! Glad this reading resonated ✨",
+        "fb_thanks_down": "Thanks for the feedback — we use it to improve readings.",
+        "fb_not_found": "Reading not found.",
     },
     "ru": {
         # start
@@ -428,6 +445,23 @@ _TEXTS: dict[str, dict[str, str]] = {
         "promo_err_expired": "⏰ Срок действия промокода истёк.",
         "promo_err_already_used": "ℹ️ Вы уже активировали этот промокод.",
         "promo_err_exhausted": "⛔ Лимит активаций по этому промокоду исчерпан.",
+        # follow-up clarifier card & quality feedback
+        "btn_followup_cta": "✨ Доп. карта-уточнение ({price}★)",
+        "btn_followup_skip": "▶️ Без вопроса ({price}★)",
+        "followup_prompt": (
+            "✨ Дополнительная карта-уточнение ({price}★)\n\n"
+            "Напишите уточняющий вопрос к этому раскладу (до 300 символов) — "
+            "например, «На чём мне сосредоточиться в ближайшую неделю?» — "
+            "или нажмите кнопку ниже, чтобы вытянуть карту сразу:"
+        ),
+        "followup_cancelled": "Дополнительная карта-уточнение отменена.",
+        "followup_not_found": "⚠️ Исходный расклад не найден. Вы можете сделать новый расклад через /spreads.",
+        "followup_paid_title": "✨ *Оплата подтверждена! Доп. карта-уточнение*",
+        "btn_fb_up": "👍 Полезно",
+        "btn_fb_down": "👎 Неточно",
+        "fb_thanks_up": "Спасибо! Рады, что расклад оказался полезным ✨",
+        "fb_thanks_down": "Спасибо за обратную связь — она помогает делать расклады точнее.",
+        "fb_not_found": "Расклад не найден.",
     },
 }
 

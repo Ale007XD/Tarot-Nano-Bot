@@ -46,12 +46,83 @@ def start_kb(lang: str = "en") -> InlineKeyboardMarkup:
     )
 
 
+def feedback_buttons(
+    reading_id: int,
+    lang: str = "en",
+    user_rating: int | None = None,
+) -> list[InlineKeyboardButton]:
+    """Inline 👍 / 👎 quality feedback row bound to a persisted reading_id."""
+    up_label = f"{t('btn_fb_up', lang)} ✓" if user_rating == 1 else t("btn_fb_up", lang)
+    down_label = f"{t('btn_fb_down', lang)} ✓" if user_rating == -1 else t("btn_fb_down", lang)
+    return [
+        InlineKeyboardButton(text=up_label, callback_data=f"fb:{reading_id}:1"),
+        InlineKeyboardButton(text=down_label, callback_data=f"fb:{reading_id}:-1"),
+    ]
+
+
+def update_feedback_markup(
+    markup: InlineKeyboardMarkup | None,
+    reading_id: int,
+    lang: str = "en",
+    user_rating: int | None = None,
+) -> InlineKeyboardMarkup:
+    """Update feedback row markers in place while keeping existing rows intact."""
+    new_fb_row = feedback_buttons(reading_id, lang, user_rating=user_rating)
+    if markup is None:
+        return InlineKeyboardMarkup(inline_keyboard=[new_fb_row])
+
+    prefix = f"fb:{reading_id}:"
+    new_rows: list[list[InlineKeyboardButton]] = []
+    replaced = False
+    for row in markup.inline_keyboard:
+        if any(
+            isinstance(btn.callback_data, str) and btn.callback_data.startswith(prefix)
+            for btn in row
+        ):
+            new_rows.append(new_fb_row)
+            replaced = True
+        else:
+            new_rows.append(list(row))
+    if not replaced:
+        return InlineKeyboardMarkup(inline_keyboard=[new_fb_row])
+    return InlineKeyboardMarkup(inline_keyboard=new_rows)
+
+
+def followup_question_kb(
+    reading_id: int,
+    lang: str = "en",
+    price_stars: int | None = None,
+) -> InlineKeyboardMarkup:
+    """Prompt controls while awaiting an optional clarifying follow-up question."""
+    price = (
+        price_stars
+        if (price_stars is not None and price_stars > 0)
+        else get_price_stars("followup")
+    )
+    return InlineKeyboardMarkup(
+        inline_keyboard=[
+            [
+                InlineKeyboardButton(
+                    text=t("btn_followup_skip", lang, price=str(price)),
+                    callback_data=f"fu:go:{reading_id}",
+                ),
+                InlineKeyboardButton(
+                    text=t("btn_topic_cancel", lang),
+                    callback_data="fu:cancel",
+                ),
+            ]
+        ]
+    )
+
+
 def paywall_kb(
     lang: str = "en",
     free_spreads: int = 0,
     price_stars: int | None = None,
     *,
     show_reminder_cta: bool = False,
+    reading_id: int | None = None,
+    user_rating: int | None = None,
 ) -> InlineKeyboardMarkup:
     if free_spreads > 0:
         label = t("btn_free_reading", lang, count=str(free_spreads))
@@ -66,6 +137,8 @@ def paywall_kb(
         rows.append(
             [InlineKeyboardButton(text=t("btn_reminder_cta", lang), callback_data="rem:menu")]
         )
+    if reading_id is not None and reading_id > 0:
+        rows.append(feedback_buttons(reading_id, lang, user_rating=user_rating))
     return InlineKeyboardMarkup(inline_keyboard=rows)
 
 
@@ -206,8 +279,12 @@ def share_after_payment_kb(
     lang: str = "en",
     trace_hash: str = "",
     ref_user_id: int | None = None,
+    *,
+    reading_id: int | None = None,
+    allow_followup: bool = False,
+    user_rating: int | None = None,
 ) -> InlineKeyboardMarkup:
-    """Share button after paid reading — embeds personal referral link (+1 on friend activation)."""
+    """Share (+ optional clarifier & feedback) buttons after a paid reading."""
     del trace_hash  # kept for backward compatibility
     share_text = (
         "Я только что получил таро-расклад в Destiny Oracle 🔮 Попробуй свою карту дня:"
@@ -219,38 +296,64 @@ def share_after_payment_kb(
         if lang == "ru"
         else "🎁 Share (+1 reading when friend draws)"
     )
-    return InlineKeyboardMarkup(
-        inline_keyboard=[
-            [
-                InlineKeyboardButton(
-                    text=btn_label,
-                    url=_share_url(share_text, ref_user_id=ref_user_id),
-                )
-            ]
+    rows: list[list[InlineKeyboardButton]] = [
+        [
+            InlineKeyboardButton(
+                text=btn_label,
+                url=_share_url(share_text, ref_user_id=ref_user_id),
+            )
         ]
-    )
+    ]
+    if reading_id is not None and reading_id > 0:
+        if allow_followup:
+            fu_price = get_price_stars("followup")
+            rows.append(
+                [
+                    InlineKeyboardButton(
+                        text=t("btn_followup_cta", lang, price=str(fu_price)),
+                        callback_data=f"fu:ask:{reading_id}",
+                    )
+                ]
+            )
+        rows.append(feedback_buttons(reading_id, lang, user_rating=user_rating))
+    return InlineKeyboardMarkup(inline_keyboard=rows)
 
 
 def share_kb(
     lang: str = "en",
     ref_user_id: int | None = None,
+    *,
+    reading_id: int | None = None,
+    allow_followup: bool = False,
+    user_rating: int | None = None,
 ) -> InlineKeyboardMarkup:
-    """Share keyboard with personal referral attribution."""
+    """Share keyboard (+ optional clarifier & feedback) for free readings."""
     share_text = (
         "Я только что получил таро-расклад в Destiny Oracle 🔮 Попробуй свою карту дня:"
         if lang == "ru"
         else "I just got my tarot reading in Destiny Oracle 🔮 Draw your card of the day:"
     )
-    return InlineKeyboardMarkup(
-        inline_keyboard=[
-            [
-                InlineKeyboardButton(
-                    text=t("btn_share", lang),
-                    url=_share_url(share_text, ref_user_id=ref_user_id),
-                )
-            ]
+    rows: list[list[InlineKeyboardButton]] = [
+        [
+            InlineKeyboardButton(
+                text=t("btn_share", lang),
+                url=_share_url(share_text, ref_user_id=ref_user_id),
+            )
         ]
-    )
+    ]
+    if reading_id is not None and reading_id > 0:
+        if allow_followup:
+            fu_price = get_price_stars("followup")
+            rows.append(
+                [
+                    InlineKeyboardButton(
+                        text=t("btn_followup_cta", lang, price=str(fu_price)),
+                        callback_data=f"fu:ask:{reading_id}",
+                    )
+                ]
+            )
+        rows.append(feedback_buttons(reading_id, lang, user_rating=user_rating))
+    return InlineKeyboardMarkup(inline_keyboard=rows)
 
 
 def topic_picker_kb(lang: str = "en") -> InlineKeyboardMarkup:

@@ -16,6 +16,8 @@ from bot.config import REMINDER_ENABLED, TELEGRAM_TOKEN
 from bot.database import init_db
 from bot.handlers import (
     admin,
+    feedback,
+    followup,
     history,
     payment,
     referral,
@@ -79,6 +81,8 @@ async def main() -> None:
     dp.include_router(share.router)
     dp.include_router(reminder.router)
     dp.include_router(shop.router)
+    dp.include_router(feedback.router)
+    dp.include_router(followup.router)
     dp.include_router(tarot.router)
     dp.include_router(payment.router)
     dp.include_router(referral.router)
