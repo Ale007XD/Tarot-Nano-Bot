@@ -44,6 +44,7 @@ __all__ = [
     "get_bot_setting",
     "set_bot_setting",
     "delete_bot_setting",
+    "get_user_ref_source",
     "get_user_source",
     "log_analytics_event",
     "get_referral_stats",
@@ -66,6 +67,7 @@ __all__ = [
 
 from bot import config as bot_config
 from bot.config import DB_PATH
+from bot.services.attribution import sanitize_ref_source
 from bot.services.promos import (
     MAX_PROMO_CREDITS,
     MAX_PROMO_DAYS,
@@ -104,7 +106,8 @@ async def init_db() -> None:
                 free_spreads INTEGER DEFAULT 1,
                 source       TEXT,
                 language     TEXT,
-                created_at   INTEGER NOT NULL DEFAULT 0
+                created_at   INTEGER NOT NULL DEFAULT 0,
+                ref_source   TEXT DEFAULT NULL
             )
         """)
 
@@ -239,6 +242,8 @@ async def init_db() -> None:
             await db.execute("ALTER TABLE users ADD COLUMN language TEXT")
         if "created_at" not in user_cols:
             await db.execute("ALTER TABLE users ADD COLUMN created_at INTEGER NOT NULL DEFAULT 0")
+        if "ref_source" not in user_cols:
+            await db.execute("ALTER TABLE users ADD COLUMN ref_source TEXT DEFAULT NULL")
         await db.execute("""
             UPDATE users
             SET source = CASE WHEN referrer_id IS NOT NULL THEN 'referral' ELSE 'organic' END
@@ -256,6 +261,7 @@ async def init_db() -> None:
         await db.execute(
             "CREATE INDEX IF NOT EXISTS idx_users_source_created ON users(source, created_at)"
         )
+        await db.execute("CREATE INDEX IF NOT EXISTS idx_users_ref_source ON users(ref_source)")
 
         # Migration: add spread_type to pre-existing pending_questions table
         pq_cursor = await db.execute("PRAGMA table_info(pending_questions)")
@@ -368,11 +374,12 @@ async def add_user(
     referrer_id: int | None = None,
     source: str | None = None,
     language: str | None = None,
+    ref_source: str | None = None,
 ) -> bool:
     """Insert user if not exists. Returns True only if a new user was created.
 
-    First-touch attribution (`source`, `referrer_id`, `created_at`) is immutable
-    once set; returning users only refresh `username` and `language` when provided.
+    First-touch attribution (`source`, `ref_source`, `referrer_id`, `created_at`) is
+    immutable once set; returning users only refresh `username` and `language` when provided.
     """
     safe_referrer = referrer_id if referrer_id and referrer_id != user_id else None
     resolved_source = (
@@ -383,14 +390,24 @@ async def add_user(
     resolved_lang = (
         language.strip().lower() if isinstance(language, str) and language.strip() else None
     )
+    resolved_ref_source = sanitize_ref_source(ref_source)
 
     async with aiosqlite.connect(DB_PATH) as db:
         cursor = await db.execute(
             """
-            INSERT OR IGNORE INTO users(user_id, username, referrer_id, source, language, created_at)
-            VALUES(?, ?, ?, ?, ?, unixepoch())
+            INSERT OR IGNORE INTO users(
+                user_id, username, referrer_id, source, language, created_at, ref_source
+            )
+            VALUES(?, ?, ?, ?, ?, unixepoch(), ?)
             """,
-            (user_id, username, safe_referrer, resolved_source, resolved_lang),
+            (
+                user_id,
+                username,
+                safe_referrer,
+                resolved_source,
+                resolved_lang,
+                resolved_ref_source,
+            ),
         )
         created = (cursor.rowcount or 0) > 0
         if not created and (username is not None or resolved_lang is not None):
@@ -1086,6 +1103,17 @@ async def get_user_source(user_id: int) -> str | None:
     async with aiosqlite.connect(DB_PATH) as db:
         cursor = await db.execute(
             "SELECT source FROM users WHERE user_id = ? LIMIT 1",
+            (user_id,),
+        )
+        row = await cursor.fetchone()
+        return str(row[0]) if row is not None and row[0] else None
+
+
+async def get_user_ref_source(user_id: int) -> str | None:
+    """Return first-touch raw sanitized ref_source for user_id, or None."""
+    async with aiosqlite.connect(DB_PATH) as db:
+        cursor = await db.execute(
+            "SELECT ref_source FROM users WHERE user_id = ? LIMIT 1",
             (user_id,),
         )
         row = await cursor.fetchone()

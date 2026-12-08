@@ -34,7 +34,7 @@ Telegram-бот для таро-раскладов с детерминирова
 
 ### LLM, аналитика и детерминизм
 - **Мультипровайдерный LLM-клиент (`LiteLLM`)**: **OpenRouter**, **Groq**, **OpenAI**, **Google Gemini** с приоритетным фоллбэком, обработкой `429 Rate Limit`, автопроверкой здоровья (`healthy` / `degraded` / `down`) и горячим управлением из Telegram (`/llm`, `/setkey`, `/setmodel`, `/setpriority`).
-- **Атрибуция трафика и продуктовая воронка**: разбор диплинков `/start ref_<id>`, `/start src_<tag>`, `/start utm_<tag>`, когорты `D1`/`D7` retention и отчёты `/sources`, `/funnel`, `/link`, `/stats`.
+- **Атрибуция трафика и продуктовая воронка**: разбор диплинков и Mini App (`docs/index.html`) — `/start ref_<id>`, `/start src_<tag>`, `/start utm_<tag>`, `/start _tgr_...`, `/start miniapp`, first-touch сохранение очищенного payload в `users.ref_source` и нормализация канала в `users.source` (`tg_affiliate`, `miniapp`), когорты `D1`/`D7` retention и отчёты `/sources`, `/funnel`, `/link`, `/stats`.
 - **Динамические цены**: базовые цены задаются в `.env`, а меняются мгновенно без рестарта через SQLite (`/price`, `/setprice`).
 - **Прозрачная верификация колоды**: `/my_traces`, `/verify <hash>`, `/trace <hash>`, `/fairness`.
 
@@ -79,6 +79,7 @@ Tarot-Nano-Bot/
 │   ├── tools/                       # Детерминированные инструменты колоды, баланса и сохранения
 │   └── observatory/                 # Аналитика конверсии и состояний рантайма
 ├── assets/cards/                    # Изображения 78 карт Райдера–Уэйта
+├── docs/index.html                  # Заглушка Mini App (проброс startapp / _tgr_... в /start)
 ├── tests/                           # Unit- и интеграционные тесты (pytest + моки LLM)
 ├── .github/workflows/               # CI (ruff + mypy --strict + pytest) и деплой
 ├── Dockerfile                       # Контейнерный образ
