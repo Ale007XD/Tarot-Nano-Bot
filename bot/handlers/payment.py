@@ -19,6 +19,7 @@ from bot.database import (
     delete_pending_execution,
     get_pending_question,
     get_pending_reading_context,
+    get_user,
     get_user_payments,
     increment_free_spreads,
     log_analytics_event,
@@ -28,7 +29,8 @@ from bot.database import (
 )
 from bot.handlers.tarot import _send_spread_cards_media
 from bot.i18n import lang_from_user, t
-from bot.keyboards import share_after_payment_kb
+from bot.keyboards import bundle_after_purchase_kb, share_after_payment_kb
+from bot.services.bundles import get_bundle
 from bot.services.spreads import SPREAD_CLASSIC, get_spread_by_sku
 from bot.services.tarot_prompts import topic_label
 from bot.tools.tarot_tools import CARDS_DIR
@@ -266,6 +268,36 @@ async def process_successful_payment(message: Message) -> None:
         if recorded is False:
             logging.info(f"[Payment] Duplicate charge_id ignored: {charge_id}")
             return
+
+    bundle = get_bundle(payload.sku)
+    if bundle is not None:
+        try:
+            await add_user(user_id, username, language=lang)
+        except Exception as e:
+            logging.debug(f"[Payment] bundle add_user skipped: {e}")
+        await increment_free_spreads(user_id, amount=bundle.credits)
+        user_row = await get_user(user_id)
+        new_balance = int(user_row[3]) if user_row is not None else bundle.credits
+        await _safe_update_payment_status(
+            charge_id,
+            "completed",
+            execution_id=payload.execution_id,
+        )
+        await _safe_log_event(user_id, "payment_success", meta=f"{amount_stars}:{bundle.sku}")
+        bundle_title = bundle.title_ru if lang == "ru" else bundle.title_en
+        await _safe_answer(
+            message,
+            t(
+                "bundle_paid_success",
+                lang,
+                title=bundle_title,
+                credits=str(bundle.credits),
+                balance=str(new_balance),
+            ),
+            reply_markup=bundle_after_purchase_kb(lang),
+            parse_mode=None,
+        )
+        return
 
     await delete_pending_execution(user_id)
     pending_ctx = await _safe_get_pending_reading_context(user_id)

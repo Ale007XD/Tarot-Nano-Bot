@@ -184,6 +184,35 @@ _TEXTS: dict[str, dict[str, str]] = {
             "🔥 Active streak: {streak}d in a row ({left}d left until +1 free reading) "
             "— keep it going today!"
         ),
+        # bundles & promo codes
+        "btn_packs_menu": "📦 Reading Packs (save up to 30%)",
+        "packs_menu_title": (
+            "📦 Reading Packs (Telegram Stars)\n\n"
+            "• Your current balance: {balance} reading(s)\n"
+            "• Pack credits work for Yes / No, Past • Present • Future, and Choice A vs B\n"
+            "• Credits never expire (Deep Love 5-card spread is purchased separately)\n\n"
+            "Choose a pack below:"
+        ),
+        "bundle_paid_success": (
+            "✅ Payment confirmed! {title}\n\n"
+            "🎁 Added +{credits} readings to your balance.\n"
+            "🔮 Current balance: {balance} reading(s).\n\n"
+            "Use them anytime via /spreads or /full_reading!"
+        ),
+        "btn_use_spreads": "🃏 Open Spreads Menu",
+        "btn_start_classic": "🔮 Full Reading (3 cards)",
+        "promo_usage": "🎟 Send a promo code to activate free readings:\n/promo YOURCODE",
+        "promo_redeemed": (
+            "🎉 Promo code {code} activated!\n\n"
+            "🎁 Added +{credits} free reading(s) to your balance.\n"
+            "🔮 Current balance: {balance} reading(s)."
+        ),
+        "promo_err_invalid": "❗ Invalid promo code format (use 3–32 letters/digits).",
+        "promo_err_not_found": "❌ Promo code not found. Double-check spelling and try again.",
+        "promo_err_inactive": "⛔ This promo code is no longer active.",
+        "promo_err_expired": "⏰ This promo code has expired.",
+        "promo_err_already_used": "ℹ️ You have already activated this promo code.",
+        "promo_err_exhausted": "⛔ All activations for this promo code have been claimed.",
     },
     "ru": {
         # start
@@ -369,6 +398,36 @@ _TEXTS: dict[str, dict[str, str]] = {
             "🔥 Ваша серия: {streak} дн. подряд (до +1 бесплатного расклада: {left} дн.) "
             "— не прерывайте её сегодня!"
         ),
+        # bundles & promo codes
+        "btn_packs_menu": "📦 Пакеты раскладов (выгода до 30%)",
+        "packs_menu_title": (
+            "📦 Пакеты раскладов (Telegram Stars)\n\n"
+            "• Ваш текущий баланс: {balance} раскл.\n"
+            "• Расклады из пакета подходят для Да / Нет, Прошлое • Настоящее • Будущее "
+            "и Выбор А / Б\n"
+            "• Баланс не сгорает (премиум-разбор любви на 5 карт оплачивается отдельно)\n\n"
+            "Выберите пакет ниже:"
+        ),
+        "bundle_paid_success": (
+            "✅ Оплата подтверждена! {title}\n\n"
+            "🎁 На баланс начислено +{credits} раскл.\n"
+            "🔮 Текущий баланс: {balance} раскл.\n\n"
+            "Используйте их в любое время через /spreads или /full_reading!"
+        ),
+        "btn_use_spreads": "🃏 Выбрать расклад",
+        "btn_start_classic": "🔮 Полный расклад (3 карты)",
+        "promo_usage": ("🎟 Отправьте промокод, чтобы получить бесплатные расклады:\n/promo ВАШКОД"),
+        "promo_redeemed": (
+            "🎉 Промокод {code} активирован!\n\n"
+            "🎁 Начислено +{credits} раскл. на ваш баланс.\n"
+            "🔮 Текущий баланс: {balance} раскл."
+        ),
+        "promo_err_invalid": "❗ Неверный формат промокода (3–32 латинские буквы или цифры).",
+        "promo_err_not_found": "❌ Промокод не найден. Проверьте написание и попробуйте снова.",
+        "promo_err_inactive": "⛔ Этот промокод больше не активен.",
+        "promo_err_expired": "⏰ Срок действия промокода истёк.",
+        "promo_err_already_used": "ℹ️ Вы уже активировали этот промокод.",
+        "promo_err_exhausted": "⛔ Лимит активаций по этому промокоду исчерпан.",
     },
 }
 

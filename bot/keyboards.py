@@ -3,6 +3,7 @@ from __future__ import annotations
 from aiogram.types import InlineKeyboardButton, InlineKeyboardMarkup
 
 from bot.i18n import t
+from bot.services.bundles import BUNDLE_ORDER, get_bundle, savings_percent
 from bot.services.pricing import get_price_stars
 from bot.services.spreads import SPREAD_ORDER, get_spread
 
@@ -142,7 +143,45 @@ def spread_picker_kb(lang: str = "en", free_spreads: int = 0) -> InlineKeyboardM
                 )
             ]
         )
+    rows.append([InlineKeyboardButton(text=t("btn_packs_menu", lang), callback_data="shop:packs")])
     return InlineKeyboardMarkup(inline_keyboard=rows)
+
+
+def packs_kb(lang: str = "en") -> InlineKeyboardMarkup:
+    """Menu keyboard displaying Stars reading credit packs and savings badges."""
+    is_ru = (lang or "").strip().lower().startswith("ru")
+    single_price = get_price_stars("full_reading")
+    rows: list[list[InlineKeyboardButton]] = []
+    for sku in BUNDLE_ORDER:
+        spec = get_bundle(sku)
+        if spec is None:
+            continue
+        price = get_price_stars(spec.sku)
+        title = spec.title_ru if is_ru else spec.title_en
+        disc = savings_percent(price, spec.credits, single_price)
+        badge = f" (-{disc}%)" if disc >= 5 else ""
+        rows.append(
+            [
+                InlineKeyboardButton(
+                    text=f"{spec.emoji} {title} — {price}★{badge}",
+                    callback_data=f"buy_pack:{spec.sku}",
+                )
+            ]
+        )
+    rows.append(
+        [InlineKeyboardButton(text=t("btn_use_spreads", lang), callback_data="spread:menu")]
+    )
+    return InlineKeyboardMarkup(inline_keyboard=rows)
+
+
+def bundle_after_purchase_kb(lang: str = "en") -> InlineKeyboardMarkup:
+    """Action keyboard shown right after bundle credit purchase or promo activation."""
+    return InlineKeyboardMarkup(
+        inline_keyboard=[
+            [InlineKeyboardButton(text=t("btn_use_spreads", lang), callback_data="spread:menu")],
+            [InlineKeyboardButton(text=t("btn_start_classic", lang), callback_data="buy")],
+        ]
+    )
 
 
 def spread_question_kb(spread_type: str, lang: str = "en") -> InlineKeyboardMarkup:
