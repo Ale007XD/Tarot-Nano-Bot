@@ -17,9 +17,12 @@ from aiogram.types import CallbackQuery, FSInputFile, InlineKeyboardMarkup, Mess
 from bot.config import ADMIN_ID
 from bot.database import (
     DB_PATH,
+    get_daily_sales_series,
+    get_funnel_and_retention_stats,
     get_payment_by_charge_id,
     get_recent_payments,
     get_recent_traces,
+    get_source_attribution_stats,
     get_top_users,
     increment_free_spreads,
     update_payment_status,
@@ -30,9 +33,11 @@ from bot.keyboards import (
     admin_main_kb,
     admin_provider_detail_kb,
     admin_provider_models_kb,
+    get_bot_username,
     provider_status_icon,
 )
 from bot.observatory.trace_analyzer import TraceAnalyzer
+from bot.services.attribution import build_source_link
 from bot.services.llm_client import llm_client, mask_api_key, resolve_provider_name
 from bot.services.pricing import (
     DEFAULT_SKU,
@@ -71,6 +76,9 @@ async def admin_help(message: Message) -> None:
         "🏷 /price — Текущая цена расклада в Stars\n"
         "🏷 /setprice <stars|reset> — Изменить цену расклада без рестарта\n"
         "📈 /stats — Статистика рантайма\n"
+        "🎯 /sources [дни] — Атрибуция и выручка по источникам\n"
+        "📊 /funnel [дни|all] — Воронка, D1/D7 Retention и рефералка\n"
+        "🔗 /link <метка> — Сгенерировать UTM/src-ссылку\n"
         "👥 /users — Топ пользователей по раскладам\n"
         "🔗 /traces — Последние 20 трейсов с хэшами\n"
         "💳 /payments — Последние платежи Stars (ID для возврата)\n"
@@ -118,12 +126,14 @@ async def admin_stats(message: Message) -> None:
         analyzer = TraceAnalyzer(db)
         metrics = await analyzer.calculate_retention_and_conversion()
 
-    labels = []
-    values: list[int] = []
-    for i in range(6, -1, -1):
-        day = (datetime.now() - timedelta(days=i)).strftime("%m-%d")
-        labels.append(day)
-        values.append(0)
+    try:
+        series = await get_daily_sales_series(7)
+    except Exception:
+        series = [
+            ((datetime.now() - timedelta(days=i)).strftime("%m-%d"), 0) for i in range(6, -1, -1)
+        ]
+    labels = [day for day, _ in series]
+    values = [cnt for _, cnt in series]
 
     chart_url = (
         f"https://quickchart.io/chart?c={{type:'bar',data:{{labels:{labels},"
@@ -142,6 +152,7 @@ async def admin_stats(message: Message) -> None:
         f"📈 Конверсия (CR): `{metrics.conversion_rate * 100:.2f}%`\n"
         f"🔄 Активные сессии (Free): `{free_active}`\n"
         f"🔒 Завершенные сессии (Paid): `{paid_terminal}`\n"
+        "🎯 Источники: /sources · Воронка: /funnel"
     )
 
     try:
@@ -456,6 +467,174 @@ async def admin_setprice(message: Message, command: CommandObject) -> None:
     await message.answer(
         f"✅ Цена полного расклада ({sku}) обновлена: {updated} Stars.\n"
         "Новые инвойсы и кнопка оплаты уже используют эту цену (сохранено в БД).",
+        parse_mode=None,
+    )
+
+
+def _pct(num: int, den: int) -> str:
+    return f"{(num / den) * 100:.1f}%" if den > 0 else "0.0%"
+
+
+@router.message(Command("sources"))
+async def admin_sources(message: Message, command: CommandObject) -> None:
+    raw_arg = (command.args or "").strip().lower()
+    days: int | None = None
+    if raw_arg and raw_arg != "all":
+        try:
+            parsed_days = int(raw_arg)
+        except ValueError:
+            await message.answer(
+                "❗ Формат: /sources или /sources <дней> (например `/sources 7`, `/sources all`).",
+                parse_mode=None,
+            )
+            return
+        if not (1 <= parsed_days <= 3650):
+            await message.answer("❗ Число дней должно быть от 1 до 3650.", parse_mode=None)
+            return
+        days = parsed_days
+
+    rows = await get_source_attribution_stats(days=days, limit=20)
+    period = f"за {days} дн." if days is not None else "за всё время"
+    lines = [f"🎯 Атрибуция и выручка по источникам ({period})", ""]
+
+    if not rows:
+        lines.append("Пока нет данных о пользователях и источниках за этот период.")
+    else:
+        tot_users = 0
+        tot_paid = 0
+        tot_stars = 0
+        for row in rows:
+            src = str(row["source"])
+            u = int(row["users"])
+            a = int(row["activated_users"])
+            inv = int(row["invoice_users"])
+            p = int(row["paying_users"])
+            stars = int(row["stars"])
+            tot_users += u
+            tot_paid += p
+            tot_stars += stars
+            arpu = f"{stars / u:.1f}" if u > 0 else "0.0"
+            lines.append(
+                f"• {src}: юзеров {u} → карты {a} ({_pct(a, u)})"
+                f" → чеки {inv} → оплаты {p} ({_pct(p, u)}) | {stars}★ (ARPU {arpu}★)"
+            )
+        lines.append("")
+        lines.append(
+            f"Итого: юзеров {tot_users} • оплатили {tot_paid} ({_pct(tot_paid, tot_users)})"
+            f" • {tot_stars}★"
+        )
+
+    lines.append("")
+    lines.append("Создать метку для рекламы/поста: /link <метка>")
+    text = "\n".join(lines)
+    if len(text) > 4000:
+        text = text[:3997] + "..."
+    await message.answer(text, parse_mode=None)
+
+
+@router.message(Command("funnel"))
+async def admin_funnel(message: Message, command: CommandObject) -> None:
+    raw_arg = (command.args or "").strip().lower()
+    days: int | None = 30
+    if raw_arg == "all":
+        days = None
+    elif raw_arg:
+        try:
+            parsed_days = int(raw_arg)
+        except ValueError:
+            await message.answer(
+                "❗ Формат: /funnel [дней|all] (например `/funnel 7` или `/funnel all`).",
+                parse_mode=None,
+            )
+            return
+        if not (1 <= parsed_days <= 3650):
+            await message.answer("❗ Число дней должно быть от 1 до 3650.", parse_mode=None)
+            return
+        days = parsed_days
+
+    data = await get_funnel_and_retention_stats(days=days)
+    users_total = int(data["users_total"])
+    starts = int(data["starts"])
+    card_draws = int(data["card_draws"])
+    topic_selected = int(data["topic_selected"])
+    invoices = int(data["invoices"])
+    paid_users = int(data["paid_users"])
+    stars_total = int(data["stars_total"])
+    d1_cohort = int(data["d1_cohort"])
+    d1_retained = int(data["d1_retained"])
+    d7_cohort = int(data["d7_cohort"])
+    d7_retained = int(data["d7_retained"])
+    referrals_total = int(data["referrals_total"])
+    referrals_activated = int(data["referrals_activated"])
+
+    entry_base = max(starts, users_total)
+    period = f"за {days} дн." if days is not None else "за всё время"
+    lines = [
+        f"📊 Воронка, удержание и рефералка ({period})",
+        "",
+        "Воронка (уникальные пользователи):",
+        f"1. Старт / новые юзеры: {entry_base} (новых в БД: {users_total})",
+        f"2. Карта дня: {card_draws} ({_pct(card_draws, entry_base)})",
+        f"3. Выбор темы / вопроса: {topic_selected} ({_pct(topic_selected, card_draws)})",
+        f"4. Счёт Stars выставлен: {invoices} ({_pct(invoices, topic_selected)})",
+        (
+            f"5. Оплата Stars: {paid_users} "
+            f"({_pct(paid_users, invoices)} от счетов · {_pct(paid_users, entry_base)} сквозная)"
+        ),
+        f"💰 Выручка за период: {stars_total} Stars",
+        "",
+        "Реальный Retention (повторный расклад по дате регистрации):",
+        f"• D1 Retention: {d1_retained}/{d1_cohort} ({_pct(d1_retained, d1_cohort)})",
+        f"• D7 Retention (D7–D13): {d7_retained}/{d7_cohort} ({_pct(d7_retained, d7_cohort)})",
+        "",
+        (
+            f"🤝 Рефералка (всего): приглашено {referrals_total} • "
+            f"активировано {referrals_activated} ({_pct(referrals_activated, referrals_total)})"
+        ),
+    ]
+    if days is None and users_total > 0:
+        lines.append(f"• K-factor: {referrals_activated / users_total:.2f}")
+
+    await message.answer("\n".join(lines), parse_mode=None)
+
+
+@router.message(Command("link", "utm"))
+async def admin_link(message: Message, command: CommandObject) -> None:
+    raw_tag = (command.args or "").strip()
+    if not raw_tag:
+        await message.answer(
+            "❗ Укажите метку источника, например:\n/link tg_ads_tarot\n/link channel_post_01",
+            parse_mode=None,
+        )
+        return
+
+    bot_username = get_bot_username()
+    bot_obj = getattr(message, "bot", None)
+    get_me_fn = getattr(bot_obj, "get_me", None)
+    if bot_obj is not None and callable(get_me_fn):
+        try:
+            me = await get_me_fn()
+            live_uname = getattr(me, "username", None)
+            if isinstance(live_uname, str) and live_uname.strip():
+                bot_username = live_uname.strip()
+        except Exception:
+            pass
+
+    built = build_source_link(bot_username, raw_tag)
+    if built is None:
+        await message.answer(
+            "❗ Некорректная метка. Используйте латиницу, цифры, `_` или `-` "
+            "(слова `organic` и `referral` зарезервированы).",
+            parse_mode=None,
+        )
+        return
+
+    tag, url = built
+    await message.answer(
+        "🔗 Ссылка атрибуции готова\n\n"
+        f"• Метка: {tag}\n"
+        f"• Ссылка: {url}\n\n"
+        "Переходы по ней автоматически попадут в /sources.",
         parse_mode=None,
     )
 
