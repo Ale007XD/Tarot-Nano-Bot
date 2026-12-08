@@ -16,6 +16,8 @@ _TEXTS: dict[str, dict[str, str]] = {
         ),
         "btn_draw": "🔮 Draw My Card",
         "btn_buy": "⭐ Get Full Reading for 69 Stars",
+        "btn_buy_price": "⭐ Get Full Reading ({price} Stars)",
+        "btn_free_reading": "🎁 Use Free Full Reading ({count} left)",
         "btn_share": "🔮 Share My Reading",
         # card of the day
         "card_of_day_title": "🔮 **Your Card of the Day**",
@@ -24,6 +26,17 @@ _TEXTS: dict[str, dict[str, str]] = {
             "To reveal the **full picture** (past • present • future"
             " + deep interpretation) — tap the button below."
         ),
+        "card_of_day_upsell_free": (
+            "This is only *part* of the message.\n\n"
+            "You have {count} free 3-card reading (*Past • Present • Future* + "
+            "your personal question) ready — tap the button below to use it!"
+        ),
+        # invoice
+        "invoice_title": "🔮 Destiny Oracle — Full Reading",
+        "invoice_description": (
+            "3-card spread (Past • Present • Future) tailored to your topic or personal question"
+        ),
+        "invoice_price_label": "Full Reading (3 cards)",
         # full reading
         "full_reading_title": "🔮 **Full Reading**",
         "full_reading_paid_title": "🔮 **Payment confirmed! Full Reading**",
@@ -136,6 +149,8 @@ _TEXTS: dict[str, dict[str, str]] = {
         ),
         "btn_draw": "🔮 Вытянуть мою карту",
         "btn_buy": "⭐ Получить полный расклад за 69 Stars",
+        "btn_buy_price": "⭐ Полный расклад ({price} Stars)",
+        "btn_free_reading": "🎁 Бесплатный полный расклад ({count} шт.)",
         "btn_share": "🔮 Поделиться гаданием",
         # card of the day
         "card_of_day_title": "🔮 **Ваша карта дня**",
@@ -144,6 +159,17 @@ _TEXTS: dict[str, dict[str, str]] = {
             "Чтобы узнать **полную картину** (прошлое • настоящее • будущее"
             " + глубокая интерпретация) — нажмите кнопку ниже."
         ),
+        "card_of_day_upsell_free": (
+            "Это только *часть* послания.\n\n"
+            "У вас уже есть {count} бесплатный полный расклад из 3 карт "
+            "(*Прошлое • Настоящее • Будущее* + ваш вопрос) — нажмите кнопку ниже, чтобы забрать его!"
+        ),
+        # invoice
+        "invoice_title": "🔮 Destiny Oracle — Полный расклад",
+        "invoice_description": (
+            "Расклад из 3 карт (Прошлое • Настоящее • Будущее) под вашу тему или личный вопрос"
+        ),
+        "invoice_price_label": "Полный расклад (3 карты)",
         # full reading
         "full_reading_title": "🔮 **Полный расклад**",
         "full_reading_paid_title": "🔮 **Оплата подтверждена! Полный расклад**",

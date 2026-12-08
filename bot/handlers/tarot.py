@@ -210,19 +210,32 @@ async def _maybe_activate_referral(
         logging.debug(f"[tarot] could not notify referrer {referrer_id}: {e}")
 
 
+async def _safe_get_free_spreads(user_id: int) -> int:
+    try:
+        user = await get_user(user_id)
+        if user is None:
+            return 0
+        return max(0, int(user[3]))
+    except Exception as e:
+        logging.debug(f"[tarot] free_spreads lookup skipped: {e}")
+        return 0
+
+
 async def _send_card_of_day_response(
     target_message: Message,
     lang: str,
     card_name: str,
     interpretation: str,
     card_file: str | None,
+    free_spreads: int = 0,
 ) -> None:
-    caption = (
-        f"{t('card_of_day_title', lang)}\n\n"
-        f"**{card_name}**\n\n"
-        f"{interpretation}\n\n"
-        f"{t('card_of_day_upsell', lang)}"
+    upsell = (
+        t("card_of_day_upsell_free", lang, count=str(free_spreads))
+        if free_spreads > 0
+        else t("card_of_day_upsell", lang)
     )
+    caption = f"{t('card_of_day_title', lang)}\n\n**{card_name}**\n\n{interpretation}\n\n{upsell}"
+    kb = paywall_kb(lang, free_spreads=free_spreads)
 
     image_path = CARDS_DIR / card_file if card_file else None
     if image_path and image_path.exists() and len(caption) <= 1024:
@@ -230,15 +243,15 @@ async def _send_card_of_day_response(
             target_message,
             photo=FSInputFile(image_path),
             caption=caption,
-            reply_markup=paywall_kb(lang),
+            reply_markup=kb,
         )
     elif image_path and image_path.exists():
         # caption too long for a photo (1024 char limit) — send photo then text
         await _safe_answer_photo(target_message, photo=FSInputFile(image_path))
-        await _safe_answer(target_message, caption, reply_markup=paywall_kb(lang))
+        await _safe_answer(target_message, caption, reply_markup=kb)
     else:
         logging.warning(f"[tarot] card image missing: {image_path}")
-        await _safe_answer(target_message, caption, reply_markup=paywall_kb(lang))
+        await _safe_answer(target_message, caption, reply_markup=kb)
 
 
 async def _execute_card_of_day(
@@ -256,12 +269,14 @@ async def _execute_card_of_day(
 
     if cached is not None:
         card_name, interpretation, card_file, _ = cached
+        free_spreads = await _safe_get_free_spreads(user_id)
         await _send_card_of_day_response(
             target_message,
             lang=lang,
             card_name=card_name,
             interpretation=interpretation,
             card_file=card_file,
+            free_spreads=free_spreads,
         )
         return
 
@@ -316,12 +331,14 @@ async def _execute_card_of_day(
         logging.debug(f"[tarot] card_of_day cache save skipped: {e}")
 
     await _maybe_activate_referral(target_message, user_id=user_id, lang=lang)
+    free_spreads = await _safe_get_free_spreads(user_id)
     await _send_card_of_day_response(
         target_message,
         lang=lang,
         card_name=card_name,
         interpretation=interpretation,
         card_file=card_file,
+        free_spreads=free_spreads,
     )
 
 

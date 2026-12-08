@@ -3,6 +3,7 @@ from __future__ import annotations
 from aiogram.types import InlineKeyboardButton, InlineKeyboardMarkup
 
 from bot.i18n import t
+from bot.services.pricing import get_price_stars
 
 _BOT_USERNAME: str = "tarotnanovmbot"
 
@@ -43,9 +44,18 @@ def start_kb(lang: str = "en") -> InlineKeyboardMarkup:
     )
 
 
-def paywall_kb(lang: str = "en") -> InlineKeyboardMarkup:
+def paywall_kb(
+    lang: str = "en",
+    free_spreads: int = 0,
+    price_stars: int | None = None,
+) -> InlineKeyboardMarkup:
+    if free_spreads > 0:
+        label = t("btn_free_reading", lang, count=str(free_spreads))
+    else:
+        price = price_stars if (price_stars is not None and price_stars > 0) else get_price_stars()
+        label = t("btn_buy_price", lang, price=str(price))
     return InlineKeyboardMarkup(
-        inline_keyboard=[[InlineKeyboardButton(text=t("btn_buy", lang), callback_data="buy")]]
+        inline_keyboard=[[InlineKeyboardButton(text=label, callback_data="buy")]]
     )
 
 
