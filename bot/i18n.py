@@ -20,10 +20,10 @@ _TEXTS: dict[str, dict[str, str]] = {
         "btn_free_reading": "🎁 Use Free Full Reading ({count} left)",
         "btn_share": "🔮 Share My Reading",
         # card of the day
-        "card_of_day_title": "🔮 **Your Card of the Day**",
+        "card_of_day_title": "🔮 *Your Card of the Day*",
         "card_of_day_upsell": (
-            "This is only **part** of the Universe's message.\n\n"
-            "To reveal the **full picture** (past • present • future"
+            "This is only *part* of the Universe's message.\n\n"
+            "To reveal the *full picture* (past • present • future"
             " + deep interpretation) — tap the button below."
         ),
         "card_of_day_upsell_free": (
@@ -38,8 +38,8 @@ _TEXTS: dict[str, dict[str, str]] = {
         ),
         "invoice_price_label": "Full Reading (3 cards)",
         # full reading
-        "full_reading_title": "🔮 **Full Reading**",
-        "full_reading_paid_title": "🔮 **Payment confirmed! Full Reading**",
+        "full_reading_title": "🔮 *Full Reading*",
+        "full_reading_paid_title": "🔮 *Payment confirmed! Full Reading*",
         "btn_topic_love": "❤️ Love",
         "btn_topic_career": "💼 Career",
         "btn_topic_choice": "⚖️ Choice",
@@ -153,10 +153,10 @@ _TEXTS: dict[str, dict[str, str]] = {
         "btn_free_reading": "🎁 Бесплатный полный расклад ({count} шт.)",
         "btn_share": "🔮 Поделиться гаданием",
         # card of the day
-        "card_of_day_title": "🔮 **Ваша карта дня**",
+        "card_of_day_title": "🔮 *Ваша карта дня*",
         "card_of_day_upsell": (
-            "Это только **часть** послания Вселенной.\n\n"
-            "Чтобы узнать **полную картину** (прошлое • настоящее • будущее"
+            "Это только *часть* послания Вселенной.\n\n"
+            "Чтобы узнать *полную картину* (прошлое • настоящее • будущее"
             " + глубокая интерпретация) — нажмите кнопку ниже."
         ),
         "card_of_day_upsell_free": (
@@ -171,8 +171,8 @@ _TEXTS: dict[str, dict[str, str]] = {
         ),
         "invoice_price_label": "Полный расклад (3 карты)",
         # full reading
-        "full_reading_title": "🔮 **Полный расклад**",
-        "full_reading_paid_title": "🔮 **Оплата подтверждена! Полный расклад**",
+        "full_reading_title": "🔮 *Полный расклад*",
+        "full_reading_paid_title": "🔮 *Оплата подтверждена! Полный расклад*",
         "btn_topic_love": "❤️ Любовь",
         "btn_topic_career": "💼 Карьера",
         "btn_topic_choice": "⚖️ Выбор",

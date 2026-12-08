@@ -234,7 +234,7 @@ async def _send_card_of_day_response(
         if free_spreads > 0
         else t("card_of_day_upsell", lang)
     )
-    caption = f"{t('card_of_day_title', lang)}\n\n**{card_name}**\n\n{interpretation}\n\n{upsell}"
+    caption = f"{t('card_of_day_title', lang)}\n\n*{card_name}*\n\n{interpretation}\n\n{upsell}"
     kb = paywall_kb(lang, free_spreads=free_spreads)
 
     image_path = CARDS_DIR / card_file if card_file else None

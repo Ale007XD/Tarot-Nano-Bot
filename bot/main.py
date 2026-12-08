@@ -21,10 +21,8 @@ _USER_COMMANDS_RU = [
     BotCommand(command="draw", description="🃏 Карта дня"),
     BotCommand(command="full_reading", description="🔮 Полный расклад"),
     BotCommand(command="history", description="📜 История раскладов"),
-    BotCommand(command="my_traces", description="🔗 Мои трейсы (nano-vm)"),
-    BotCommand(command="verify", description="✅ Проверить расклад по хэшу"),
-    BotCommand(command="trace", description="🔬 Посмотреть FSM-трейс расклада"),
-    BotCommand(command="invite", description="🎁 Пригласить друга"),
+    BotCommand(command="invite", description="🎁 Пригласить друга (+1 расклад)"),
+    BotCommand(command="fairness", description="🔐 Честная колода"),
     BotCommand(command="paysupport", description="⭐ Поддержка по оплате"),
 ]
 
@@ -33,10 +31,8 @@ _USER_COMMANDS_EN = [
     BotCommand(command="draw", description="🃏 Card of the day"),
     BotCommand(command="full_reading", description="🔮 Full reading"),
     BotCommand(command="history", description="📜 Reading history"),
-    BotCommand(command="my_traces", description="🔗 My traces (nano-vm)"),
-    BotCommand(command="verify", description="✅ Verify reading by hash"),
-    BotCommand(command="trace", description="🔬 View FSM trace for a reading"),
-    BotCommand(command="invite", description="🎁 Invite a friend"),
+    BotCommand(command="invite", description="🎁 Invite a friend (+1 reading)"),
+    BotCommand(command="fairness", description="🔐 Fair deck & verification"),
     BotCommand(command="paysupport", description="⭐ Payment support"),
 ]
 

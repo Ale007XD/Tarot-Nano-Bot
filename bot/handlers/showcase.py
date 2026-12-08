@@ -1,5 +1,6 @@
-"""User-facing nano-vm showcase commands.
+"""User-facing nano-vm fairness & verification commands.
 
+/fairness   — plain-language deck fairness overview + latest hashes
 /my_traces  — list readings with exec_id + trace_hash
 /verify     — prove authenticity via trace_hash prefix lookup
 /trace      — view FSM steps for a reading
@@ -38,7 +39,7 @@ def _fmt_date(ts: object) -> str:
         if unix == 0:
             return "—"
         try:
-            return _dt.datetime.fromtimestamp(unix, tz=_dt.timezone.utc).strftime("%d.%m.%Y")
+            return _dt.datetime.fromtimestamp(unix, tz=_dt.UTC).strftime("%d.%m.%Y")
         except Exception:
             return "—"
     # SQLite datetime string "YYYY-MM-DD HH:MM:SS"
@@ -232,9 +233,9 @@ async def cmd_trace(message: Message, command: CommandObject) -> None:
         steps = [
             (
                 "draw_card",
-                "Карта вытянута детерминированно (HMAC-SHA256)"
+                "Карта вытянута детерминированно: SHA-256(user_id:date:salt)"
                 if lang == "ru"
-                else "Card drawn deterministically (HMAC-SHA256)",
+                else "Card drawn deterministically: SHA-256(user_id:date:salt)",
             ),
             (
                 "llm_interpret",
@@ -249,9 +250,9 @@ async def cmd_trace(message: Message, command: CommandObject) -> None:
             ("check_balance", "Баланс проверен" if lang == "ru" else "Balance verified"),
             (
                 "draw_spread",
-                "3 карты вытянуты детерминированно (HMAC-SHA256)"
+                "3 карты вытянуты из 78-карточной колоды (зафиксировано в FSM-трейсе)"
                 if lang == "ru"
-                else "3 cards drawn deterministically (HMAC-SHA256)",
+                else "3 cards drawn from 78-card deck (recorded in governed FSM trace)",
             ),
             (
                 "llm_interpret",
@@ -280,4 +281,61 @@ async def cmd_trace(message: Message, command: CommandObject) -> None:
         "Hash = SHA-256(execution trace)",
     ]
 
+    await message.answer("\n".join(lines), parse_mode=None)
+
+
+# ---------------------------------------------------------------------------
+# /fairness — consumer-friendly deck fairness & verification overview
+# ---------------------------------------------------------------------------
+
+
+@router.message(Command("fairness"))
+async def cmd_fairness(message: Message) -> None:
+    if not message.from_user:
+        return
+
+    lang = lang_from_user(message.from_user)
+    user_id = message.from_user.id
+    readings = await get_user_readings(user_id, limit=5)
+
+    if lang == "ru":
+        lines = [
+            "🔐 Честная колода и проверяемость раскладов",
+            "",
+            "• Карта дня определяется алгоритмом SHA-256(user_id:date:salt) — "
+            "карта едина на весь день и не подменяется после показа.",
+            "• Полный расклад перемешивает 78 карт Райдера–Уэйта, а весь процесс "
+            "(карты, шаги, ответ) фиксируется криптографическим чеком SHA-256 в llm-nano-vm.",
+            "",
+        ]
+    else:
+        lines = [
+            "🔐 Fair Deck & Verifiable Readings",
+            "",
+            "• Card of the Day uses SHA-256(user_id:date:salt) — "
+            "the card is locked for the full day and never altered after draw.",
+            "• Full Reading shuffles the 78-card Rider-Waite deck and seals "
+            "every step in an auditable SHA-256 execution receipt via llm-nano-vm.",
+            "",
+        ]
+
+    hashed_rows = [row for row in readings if len(row) > 6 and row[6]]
+    if hashed_rows:
+        lines.append("Ваши последние хэши:" if lang == "ru" else "Your latest verification hashes:")
+        for row in hashed_rows:
+            spread = str(row[1])
+            date_str = _fmt_date(row[7] if len(row) > 7 else None)
+            trace_hash = str(row[6])
+            lines.append(f"• {_spread_name(spread, lang)} ({date_str}): {trace_hash[:16]}")
+        lines.append("")
+
+    lines.append(
+        "Проверить любой расклад: /verify <hash>\n"
+        "Посмотреть шаги: /trace <hash>\n"
+        "Весь журнал хэшей: /my_traces"
+        if lang == "ru"
+        else "Verify any reading: /verify <hash>\n"
+        "Inspect FSM steps: /trace <hash>\n"
+        "Full hash log: /my_traces"
+    )
     await message.answer("\n".join(lines), parse_mode=None)
