@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import asyncio
+import contextlib
 import logging
 
 from aiogram import Bot, Dispatcher
@@ -11,16 +12,18 @@ from aiogram.enums import ParseMode
 from aiogram.types import BotCommand, BotCommandScopeAllPrivateChats
 from aiogram.utils.backoff import BackoffConfig
 
-from bot.config import TELEGRAM_TOKEN
+from bot.config import REMINDER_ENABLED, TELEGRAM_TOKEN
 from bot.database import init_db
-from bot.handlers import admin, history, payment, referral, share, showcase, start, tarot
+from bot.handlers import admin, history, payment, referral, reminder, share, showcase, start, tarot
 from bot.keyboards import set_bot_username
+from bot.services.reminder_scheduler import reminder_loop
 
 _USER_COMMANDS_RU = [
     BotCommand(command="start", description="Главное меню"),
     BotCommand(command="draw", description="🃏 Карта дня"),
     BotCommand(command="full_reading", description="🔮 Полный расклад"),
     BotCommand(command="spreads", description="🃏 Выбрать формат расклада"),
+    BotCommand(command="reminder", description="🔔 Напоминание и серия"),
     BotCommand(command="history", description="📜 История раскладов"),
     BotCommand(command="invite", description="🎁 Пригласить друга (+1 расклад)"),
     BotCommand(command="fairness", description="🔐 Честная колода"),
@@ -32,6 +35,7 @@ _USER_COMMANDS_EN = [
     BotCommand(command="draw", description="🃏 Card of the day"),
     BotCommand(command="full_reading", description="🔮 Full reading"),
     BotCommand(command="spreads", description="🃏 Choose spread format"),
+    BotCommand(command="reminder", description="🔔 Daily reminder & streak"),
     BotCommand(command="history", description="📜 Reading history"),
     BotCommand(command="invite", description="🎁 Invite a friend (+1 reading)"),
     BotCommand(command="fairness", description="🔐 Fair deck & verification"),
@@ -58,6 +62,7 @@ async def main() -> None:
     dp.include_router(history.router)
     dp.include_router(showcase.router)
     dp.include_router(share.router)
+    dp.include_router(reminder.router)
     dp.include_router(tarot.router)
     dp.include_router(payment.router)
     dp.include_router(referral.router)
@@ -79,13 +84,23 @@ async def main() -> None:
     )
     await bot.set_my_commands(_USER_COMMANDS_EN, scope=BotCommandScopeAllPrivateChats())
 
+    reminder_task: asyncio.Task[None] | None = None
+    if REMINDER_ENABLED:
+        reminder_task = asyncio.create_task(reminder_loop(bot))
+
     print("Bot started")
-    await dp.start_polling(
-        bot,
-        drop_pending_updates=True,
-        polling_timeout=25,
-        backoff_config=_POLLING_BACKOFF,
-    )
+    try:
+        await dp.start_polling(
+            bot,
+            drop_pending_updates=True,
+            polling_timeout=25,
+            backoff_config=_POLLING_BACKOFF,
+        )
+    finally:
+        if reminder_task is not None:
+            reminder_task.cancel()
+            with contextlib.suppress(asyncio.CancelledError):
+                await reminder_task
 
 
 if __name__ == "__main__":

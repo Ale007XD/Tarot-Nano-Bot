@@ -22,6 +22,7 @@ from bot.database import (
     get_payment_by_charge_id,
     get_recent_payments,
     get_recent_traces,
+    get_retention_stats,
     get_source_attribution_stats,
     get_top_users,
     increment_free_spreads,
@@ -128,6 +129,11 @@ async def admin_stats(message: Message) -> None:
         metrics = await analyzer.calculate_retention_and_conversion()
 
     try:
+        ret = await get_retention_stats()
+    except Exception:
+        ret = {"active_reminders": 0, "active_streaks": 0, "max_streak": 0}
+
+    try:
         series = await get_daily_sales_series(7)
     except Exception:
         series = [
@@ -153,6 +159,8 @@ async def admin_stats(message: Message) -> None:
         f"📈 Конверсия (CR): `{metrics.conversion_rate * 100:.2f}%`\n"
         f"🔄 Активные сессии (Free): `{free_active}`\n"
         f"🔒 Завершенные сессии (Paid): `{paid_terminal}`\n"
+        f"🔔 Напоминания (opt-in): `{ret['active_reminders']}` · "
+        f"Серии: `{ret['active_streaks']}` (макс: `{ret['max_streak']}`)\n"
         "🎯 Источники: /sources · Воронка: /funnel"
     )
 

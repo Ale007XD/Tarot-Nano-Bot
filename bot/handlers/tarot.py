@@ -25,7 +25,9 @@ from bot.database import (
     decrement_free_spreads,
     get_cached_card_of_day,
     get_user,
+    get_user_reminder,
     log_analytics_event,
+    record_daily_draw_streak,
     save_card_of_day_cache,
     save_pending_execution,
     save_pending_question,
@@ -41,6 +43,7 @@ from bot.keyboards import (
     topic_picker_kb,
 )
 from bot.services.pricing import get_price_stars
+from bot.services.retention import days_until_next_reward
 from bot.services.spreads import SPREAD_CLASSIC, get_spread, is_valid_spread
 from bot.services.tarot_prompts import extract_inline_question, sanitize_question, topic_label
 from bot.tools.tarot_tools import CARDS_DIR
@@ -270,6 +273,37 @@ async def _safe_get_free_spreads(user_id: int) -> int:
         return 0
 
 
+async def _safe_record_streak(user_id: int, draw_date: str) -> dict[str, Any] | None:
+    try:
+        return await record_daily_draw_streak(user_id, draw_date)
+    except Exception as e:
+        logging.debug(f"[tarot] record_daily_draw_streak skipped: {e}")
+        return None
+
+
+async def _safe_is_reminder_enabled(user_id: int) -> bool | None:
+    try:
+        row = await get_user_reminder(user_id)
+        return bool(row["enabled"]) if row is not None else False
+    except Exception as e:
+        logging.debug(f"[tarot] get_user_reminder skipped: {e}")
+        return None
+
+
+def _format_streak_line(streak_info: dict[str, Any] | None, lang: str) -> str:
+    if not streak_info:
+        return ""
+    streak = int(streak_info.get("current_streak") or 0)
+    if streak <= 0:
+        return ""
+    interval = int(streak_info.get("reward_interval") or 7)
+    left = int(streak_info.get("next_reward_in") or days_until_next_reward(streak, interval))
+    parts = [t("streak_progress", lang, streak=str(streak), left=str(left))]
+    if streak_info.get("reward_granted"):
+        parts.append(t("streak_reward_unlocked", lang, streak=str(streak)))
+    return "\n".join(parts)
+
+
 async def _send_card_of_day_response(
     target_message: Message,
     lang: str,
@@ -277,14 +311,24 @@ async def _send_card_of_day_response(
     interpretation: str,
     card_file: str | None,
     free_spreads: int = 0,
+    streak_line: str = "",
+    show_reminder_cta: bool = False,
 ) -> None:
     upsell = (
         t("card_of_day_upsell_free", lang, count=str(free_spreads))
         if free_spreads > 0
         else t("card_of_day_upsell", lang)
     )
-    caption = f"{t('card_of_day_title', lang)}\n\n*{card_name}*\n\n{interpretation}\n\n{upsell}"
-    kb = paywall_kb(lang, free_spreads=free_spreads)
+    body_parts = [t("card_of_day_title", lang), f"*{card_name}*", interpretation]
+    if streak_line:
+        body_parts.append(streak_line)
+    body_parts.append(upsell)
+    caption = "\n\n".join(body_parts)
+    kb = (
+        paywall_kb(lang, free_spreads=free_spreads, show_reminder_cta=True)
+        if show_reminder_cta
+        else paywall_kb(lang, free_spreads=free_spreads)
+    )
 
     image_path = CARDS_DIR / card_file if card_file else None
     if image_path and image_path.exists() and len(caption) <= 1024:
@@ -319,7 +363,15 @@ async def _execute_card_of_day(
     if cached is not None:
         card_name, interpretation, card_file, _ = cached
         await _safe_log_event(user_id, "card_of_day", meta="cache")
+        streak_info = await _safe_record_streak(user_id, execution_date)
+        if streak_info and streak_info.get("reward_granted"):
+            await _safe_log_event(
+                user_id,
+                "streak_reward",
+                meta=str(streak_info["current_streak"]),
+            )
         free_spreads = await _safe_get_free_spreads(user_id)
+        rem_enabled = await _safe_is_reminder_enabled(user_id)
         await _send_card_of_day_response(
             target_message,
             lang=lang,
@@ -327,6 +379,8 @@ async def _execute_card_of_day(
             interpretation=interpretation,
             card_file=card_file,
             free_spreads=free_spreads,
+            streak_line=_format_streak_line(streak_info, lang),
+            show_reminder_cta=(rem_enabled is False),
         )
         return
 
@@ -382,7 +436,15 @@ async def _execute_card_of_day(
         logging.debug(f"[tarot] card_of_day cache save skipped: {e}")
 
     await _maybe_activate_referral(target_message, user_id=user_id, lang=lang)
+    streak_info = await _safe_record_streak(user_id, execution_date)
+    if streak_info and streak_info.get("reward_granted"):
+        await _safe_log_event(
+            user_id,
+            "streak_reward",
+            meta=str(streak_info["current_streak"]),
+        )
     free_spreads = await _safe_get_free_spreads(user_id)
+    rem_enabled = await _safe_is_reminder_enabled(user_id)
     await _send_card_of_day_response(
         target_message,
         lang=lang,
@@ -390,6 +452,8 @@ async def _execute_card_of_day(
         interpretation=interpretation,
         card_file=card_file,
         free_spreads=free_spreads,
+        streak_line=_format_streak_line(streak_info, lang),
+        show_reminder_cta=(rem_enabled is False),
     )
 
 
