@@ -35,6 +35,9 @@ __all__ = [
     "get_payment_by_charge_id",
     "get_user_payments",
     "get_recent_payments",
+    "save_pending_question",
+    "get_pending_question",
+    "clear_pending_question",
 ]
 
 from bot.config import DB_PATH
@@ -143,6 +146,16 @@ async def init_db() -> None:
         await db.execute(
             "CREATE INDEX IF NOT EXISTS idx_payments_user_id ON payments(user_id, created_at DESC)"
         )
+
+        # Transient user topic & custom question preserved while Stars invoice is open
+        await db.execute("""
+            CREATE TABLE IF NOT EXISTS pending_questions(
+                user_id    INTEGER PRIMARY KEY,
+                topic      TEXT,
+                question   TEXT,
+                updated_at INTEGER NOT NULL DEFAULT (unixepoch())
+            )
+        """)
 
         # Migration: add columns introduced in sprint_tarot_1 to pre-existing DBs
         cursor = await db.execute("PRAGMA table_info(readings)")
@@ -753,3 +766,51 @@ async def get_recent_payments(limit: int = 20) -> list[dict[str, Any]]:
         )
         rows = await cursor.fetchall()
         return [_row_to_payment_dict(row) for row in rows]
+
+
+# ---------------------------------------------------------------------------
+# Pending Questions (preserve topic/question across Stars payment)
+# ---------------------------------------------------------------------------
+
+
+async def save_pending_question(
+    user_id: int,
+    topic: str | None,
+    question: str | None,
+) -> None:
+    """Persist user's chosen topic and/or custom question for an active invoice."""
+    async with aiosqlite.connect(DB_PATH) as db:
+        await db.execute(
+            """
+            INSERT INTO pending_questions(user_id, topic, question, updated_at)
+            VALUES(?, ?, ?, unixepoch())
+            ON CONFLICT(user_id) DO UPDATE SET
+                topic = excluded.topic,
+                question = excluded.question,
+                updated_at = unixepoch()
+            """,
+            (user_id, topic, question),
+        )
+        await db.commit()
+
+
+async def get_pending_question(user_id: int) -> tuple[str | None, str | None] | None:
+    """Return stored (topic, question) for user_id, or None."""
+    async with aiosqlite.connect(DB_PATH) as db:
+        cursor = await db.execute(
+            "SELECT topic, question FROM pending_questions WHERE user_id = ? LIMIT 1",
+            (user_id,),
+        )
+        row = await cursor.fetchone()
+        if row is None:
+            return None
+        topic = str(row[0]) if row[0] else None
+        question = str(row[1]) if row[1] else None
+        return topic, question
+
+
+async def clear_pending_question(user_id: int) -> None:
+    """Delete pending topic/question record for user_id."""
+    async with aiosqlite.connect(DB_PATH) as db:
+        await db.execute("DELETE FROM pending_questions WHERE user_id = ?", (user_id,))
+        await db.commit()
