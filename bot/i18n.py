@@ -113,6 +113,10 @@ _TEXTS: dict[str, dict[str, str]] = {
             "🔮 Invite friends and get +1 free full reading once each friend draws their first card!\n\n"
             "Your invite link:\n{link}"
         ),
+        "invite_stats": (
+            "\n\n📊 Your referral stats: {invited} invited • "
+            "{activated} activated (+{activated} free readings)"
+        ),
         "referral_reward_notify": (
             "🎁 Your invited friend just drew their first card — "
             "+1 free full reading has been added to your balance!"
@@ -252,6 +256,10 @@ _TEXTS: dict[str, dict[str, str]] = {
             "🔮 Приглашайте друзей и получайте +1 бесплатный полный расклад, "
             "как только друг вытянет свою первую карту!\n\n"
             "Ваша реферальная ссылка:\n{link}"
+        ),
+        "invite_stats": (
+            "\n\n📊 Ваша статистика: приглашено {invited} • "
+            "активировано {activated} (+{activated} раскл.)"
         ),
         "referral_reward_notify": (
             "🎁 Ваш приглашённый друг только что вытянул первую карту — "

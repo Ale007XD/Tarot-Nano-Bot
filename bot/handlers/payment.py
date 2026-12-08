@@ -20,6 +20,7 @@ from bot.database import (
     get_pending_question,
     get_user_payments,
     increment_free_spreads,
+    log_analytics_event,
     record_payment_if_new,
     save_reading,
     update_payment_status,
@@ -113,6 +114,18 @@ async def _safe_clear_pending_question(user_id: int) -> None:
         await clear_pending_question(user_id)
     except Exception as e:
         logging.debug(f"[Payment] clear_pending_question skipped: {e}")
+
+
+async def _safe_log_event(
+    user_id: int,
+    event_name: str,
+    *,
+    meta: str | None = None,
+) -> None:
+    try:
+        await log_analytics_event(user_id, event_name, meta=meta)
+    except Exception as e:
+        logging.debug(f"[Payment] log_analytics_event({event_name}) skipped: {e}")
 
 
 @router.message(Command("paysupport"))
@@ -321,6 +334,7 @@ async def process_successful_payment(message: Message) -> None:
         "completed",
         execution_id=resumed_id or payload.execution_id,
     )
+    await _safe_log_event(user_id, "payment_success", meta=f"{amount_stars}:{payload.sku}")
     await _safe_clear_pending_question(user_id)
 
     image_paths = [CARDS_DIR / f for f in card_files]

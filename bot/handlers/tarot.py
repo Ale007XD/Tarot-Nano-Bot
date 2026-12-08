@@ -25,6 +25,7 @@ from bot.database import (
     decrement_free_spreads,
     get_cached_card_of_day,
     get_user,
+    log_analytics_event,
     save_card_of_day_cache,
     save_pending_execution,
     save_pending_question,
@@ -32,6 +33,7 @@ from bot.database import (
 )
 from bot.i18n import lang_from_user, t
 from bot.keyboards import paywall_kb, share_kb, topic_custom_cancel_kb, topic_picker_kb
+from bot.services.pricing import get_price_stars
 from bot.services.tarot_prompts import extract_inline_question, sanitize_question, topic_label
 from bot.tools.tarot_tools import CARDS_DIR
 from bot.vm_runner import get_trace_hash, run_card_of_day, run_full_reading
@@ -51,6 +53,18 @@ async def _maybe_await(value: Any) -> Any:
     if inspect.isawaitable(value):
         return await value
     return value
+
+
+async def _safe_log_event(
+    user_id: int,
+    event_name: str,
+    *,
+    meta: str | None = None,
+) -> None:
+    try:
+        await log_analytics_event(user_id, event_name, meta=meta)
+    except Exception as e:
+        logging.debug(f"[tarot] log_analytics_event({event_name}) skipped: {e}")
 
 
 async def _safe_save_pending_question(
@@ -199,6 +213,8 @@ async def _maybe_activate_referral(
     if referrer_id is None:
         return
 
+    await _safe_log_event(user_id, "referral_activated", meta=str(referrer_id))
+
     bot_obj = getattr(target_message, "bot", None)
     send_fn = getattr(bot_obj, "send_message", None)
     if bot_obj is None or not callable(send_fn):
@@ -269,6 +285,7 @@ async def _execute_card_of_day(
 
     if cached is not None:
         card_name, interpretation, card_file, _ = cached
+        await _safe_log_event(user_id, "card_of_day", meta="cache")
         free_spreads = await _safe_get_free_spreads(user_id)
         await _send_card_of_day_response(
             target_message,
@@ -316,6 +333,7 @@ async def _execute_card_of_day(
         execution_id=execution_id or None,
         trace_hash=trace_hash,
     )
+    await _safe_log_event(user_id, "card_of_day", meta="fresh")
     try:
         await save_card_of_day_cache(
             user_id=user_id,
@@ -356,7 +374,7 @@ async def _execute_full_reading(
     user = await get_user(user_id)
     if user is None and ensure_registered:
         try:
-            await add_user(user_id, username)
+            await add_user(user_id, username, language=lang)
             user = await get_user(user_id)
         except Exception as e:
             logging.warning(f"[tarot] auto add_user skipped/failed: {e}")
@@ -404,6 +422,7 @@ async def _execute_full_reading(
         from bot.services.payment_service import create_reading_invoice
 
         await create_reading_invoice(bot, user_id, execution_id=execution_id, lang=lang)
+        await _safe_log_event(user_id, "invoice_sent", meta=f"{get_price_stars()}:full_reading")
 
     elif status.endswith(_SUCCESS):
         result = _extract_full_reading(trace)
@@ -476,7 +495,7 @@ async def cmd_draw(message: Message, state: FSMContext | None = None) -> None:
     username = raw_uname if isinstance(raw_uname, str) else None
     if await get_user(user_id) is None:
         try:
-            await add_user(user_id, username)
+            await add_user(user_id, username, language=lang)
         except Exception as e:
             logging.debug(f"[tarot] cmd_draw add_user skipped: {e}")
 
@@ -497,6 +516,7 @@ async def cmd_full_reading(message: Message, state: FSMContext | None = None) ->
     if inline_q:
         if state is not None:
             await state.clear()
+        await _safe_log_event(message.from_user.id, "topic_selected", meta="inline_custom")
         await _execute_full_reading(
             message,
             bot=message.bot,
@@ -513,7 +533,7 @@ async def cmd_full_reading(message: Message, state: FSMContext | None = None) ->
         await state.clear()
         try:
             if await get_user(message.from_user.id) is None:
-                await add_user(message.from_user.id, username)
+                await add_user(message.from_user.id, username, language=lang)
         except Exception as e:
             logging.debug(f"[tarot] cmd_full_reading add_user skipped: {e}")
         await _safe_answer(
@@ -619,6 +639,7 @@ async def handle_topic_selection(callback: CallbackQuery, state: FSMContext | No
         if state is not None:
             await state.clear()
         await _safe_callback_answer(callback)
+        await _safe_log_event(callback.from_user.id, "topic_selected", meta=topic_key)
         raw_uname = getattr(callback.from_user, "username", None)
         username = raw_uname if isinstance(raw_uname, str) else None
         await _execute_full_reading(
@@ -652,6 +673,7 @@ async def handle_custom_question_input(message: Message, state: FSMContext) -> N
         return
 
     await state.clear()
+    await _safe_log_event(message.from_user.id, "topic_selected", meta="custom")
     raw_uname = getattr(message.from_user, "username", None)
     username = raw_uname if isinstance(raw_uname, str) else None
     await _execute_full_reading(
