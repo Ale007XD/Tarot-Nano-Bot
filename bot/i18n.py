@@ -59,6 +59,17 @@ _TEXTS: dict[str, dict[str, str]] = {
         "topic_cancelled": "Reading setup cancelled. Run /full_reading anytime.",
         "reading_question_header": "❓ Question: {question}",
         "reading_topic_header": "🎯 Topic: {topic}",
+        "btn_all_spreads": "🃏 Other spreads (Yes/No, Choice, Love)",
+        "spreads_menu_title": (
+            "🔮 Choose a Tarot spread format:\n\n"
+            "• ⚡ Yes / No (1 card) — quick answer\n"
+            "• 🔮 Past • Present • Future (3 cards)\n"
+            "• ⚖️ Choice A vs B (3 cards) — compare 2 options\n"
+            "• ❤️ Deep Love (5 cards) — premium Stars spread"
+        ),
+        "btn_spread_skip": "▶️ Start without question",
+        "spread_free_title": "{emoji} *{title}*",
+        "spread_paid_title": "{emoji} *Payment confirmed! {title}*",
         # errors
         "err_card_unavailable": "⚠️ Card of the Day is unavailable. Please try again later.",
         "err_card_extract": "⚠️ Could not extract card from trace.",
@@ -200,6 +211,17 @@ _TEXTS: dict[str, dict[str, str]] = {
         ),
         "reading_question_header": "❓ Запрос: {question}",
         "reading_topic_header": "🎯 Тема: {topic}",
+        "btn_all_spreads": "🃏 Все расклады (Да/Нет, Выбор, Любовь)",
+        "spreads_menu_title": (
+            "🔮 Выберите формат расклада:\n\n"
+            "• ⚡ Да / Нет (1 карта) — быстрый ответ\n"
+            "• 🔮 Прошлое • Настоящее • Будущее (3 карты)\n"
+            "• ⚖️ Выбор А или Б (3 карты) — сравнение вариантов\n"
+            "• ❤️ Глубокий разбор любви (5 карт) — премиум за Stars"
+        ),
+        "btn_spread_skip": "▶️ Начать без вопроса",
+        "spread_free_title": "{emoji} *{title}*",
+        "spread_paid_title": "{emoji} *Оплата подтверждена! {title}*",
         # errors
         "err_card_unavailable": "⚠️ Карта дня недоступна. Попробуйте позже.",
         "err_card_extract": "⚠️ Не удалось извлечь карту из трейса.",

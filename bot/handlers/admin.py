@@ -43,6 +43,7 @@ from bot.services.pricing import (
     DEFAULT_SKU,
     MAX_PRICE_STARS,
     MIN_PRICE_STARS,
+    SUPPORTED_SKUS,
     get_default_price,
     get_price_stars,
     has_price_override,
@@ -398,31 +399,30 @@ async def admin_refund(message: Message, command: CommandObject) -> None:
 
 @router.message(Command("price"))
 async def admin_price(message: Message) -> None:
-    current = get_price_stars(DEFAULT_SKU)
-    default = get_default_price(DEFAULT_SKU)
-    source = (
-        "SQLite (переопределена через /setprice)"
-        if has_price_override(DEFAULT_SKU)
-        else ".env (по умолчанию)"
-    )
-    text = (
-        "🏷 Текущая цена полного расклада\n\n"
-        f"• Активная цена: {current} Stars\n"
-        f"• Источник: {source}\n"
-        f"• Базовая из .env: {default} Stars\n\n"
-        "Изменить без рестарта:\n"
-        "/setprice <число> — установить новую цену\n"
-        "/setprice reset — вернуть цену из .env"
-    )
-    await message.answer(text, parse_mode=None)
+    lines = ["🏷 Текущие цены раскладов (Telegram Stars)", ""]
+    for sku in SUPPORTED_SKUS:
+        current = get_price_stars(sku)
+        default = get_default_price(sku)
+        source = "SQLite (/setprice)" if has_price_override(sku) else ".env"
+        lines.append(f"• {sku}: {current} Stars (источник: {source}, базовая из .env: {default})")
+    lines += [
+        "",
+        "Изменить без рестарта:",
+        "/setprice <число> — для full_reading",
+        "/setprice <sku> <число> — для конкретного формата",
+        "/setprice <sku> reset — вернуть значение из .env",
+    ]
+    await message.answer("\n".join(lines), parse_mode=None)
 
 
 @router.message(Command("setprice"))
 async def admin_setprice(message: Message, command: CommandObject) -> None:
     parts = (command.args or "").split()
+    skus_hint = ", ".join(SUPPORTED_SKUS)
     if len(parts) not in (1, 2):
         await message.answer(
-            "❗ Формат: /setprice <Stars> или /setprice reset\n"
+            "❗ Формат: /setprice <Stars> или /setprice <sku> <Stars|reset>\n"
+            f"Доступные SKU: {skus_hint}\n"
             f"Допустимый диапазон: {MIN_PRICE_STARS}–{MAX_PRICE_STARS} Stars.",
             parse_mode=None,
         )
@@ -435,8 +435,8 @@ async def admin_setprice(message: Message, command: CommandObject) -> None:
         sku = parts[0].strip().lower()
         val_raw = parts[1].strip().lower()
 
-    if sku != DEFAULT_SKU:
-        await message.answer(f"❌ Неизвестный SKU: {sku}. Доступен: {DEFAULT_SKU}", parse_mode=None)
+    if sku not in SUPPORTED_SKUS:
+        await message.answer(f"❌ Неизвестный SKU: {sku}. Доступны: {skus_hint}", parse_mode=None)
         return
 
     if val_raw == "reset":
@@ -451,7 +451,8 @@ async def admin_setprice(message: Message, command: CommandObject) -> None:
         amount = int(val_raw)
     except ValueError:
         await message.answer(
-            "❗ Укажите целое число Stars (например `/setprice 49`) или `reset`.",
+            "❗ Укажите целое число Stars (например `/setprice 49` или `/setprice love_deep 99`) "
+            "или `reset`.",
             parse_mode=None,
         )
         return
@@ -465,8 +466,8 @@ async def admin_setprice(message: Message, command: CommandObject) -> None:
 
     updated = await set_price_stars(amount, sku=sku)
     await message.answer(
-        f"✅ Цена полного расклада ({sku}) обновлена: {updated} Stars.\n"
-        "Новые инвойсы и кнопка оплаты уже используют эту цену (сохранено в БД).",
+        f"✅ Цена расклада ({sku}) обновлена: {updated} Stars.\n"
+        "Новые инвойсы и кнопки уже используют эту цену (сохранено в БД).",
         parse_mode=None,
     )
 

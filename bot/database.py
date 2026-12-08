@@ -39,6 +39,7 @@ __all__ = [
     "get_recent_payments",
     "save_pending_question",
     "get_pending_question",
+    "get_pending_reading_context",
     "clear_pending_question",
     "get_bot_setting",
     "set_bot_setting",
@@ -164,10 +165,11 @@ async def init_db() -> None:
         # Transient user topic & custom question preserved while Stars invoice is open
         await db.execute("""
             CREATE TABLE IF NOT EXISTS pending_questions(
-                user_id    INTEGER PRIMARY KEY,
-                topic      TEXT,
-                question   TEXT,
-                updated_at INTEGER NOT NULL DEFAULT (unixepoch())
+                user_id     INTEGER PRIMARY KEY,
+                topic       TEXT,
+                question    TEXT,
+                spread_type TEXT NOT NULL DEFAULT 'past_present_future',
+                updated_at  INTEGER NOT NULL DEFAULT (unixepoch())
             )
         """)
 
@@ -226,6 +228,15 @@ async def init_db() -> None:
         await db.execute(
             "CREATE INDEX IF NOT EXISTS idx_users_source_created ON users(source, created_at)"
         )
+
+        # Migration: add spread_type to pre-existing pending_questions table
+        pq_cursor = await db.execute("PRAGMA table_info(pending_questions)")
+        pq_cols = {row[1] for row in await pq_cursor.fetchall()}
+        if "spread_type" not in pq_cols:
+            await db.execute(
+                "ALTER TABLE pending_questions "
+                "ADD COLUMN spread_type TEXT NOT NULL DEFAULT 'past_present_future'"
+            )
 
         # Migration: add columns introduced in sprint_tarot_1 to pre-existing DBs
         cursor = await db.execute("PRAGMA table_info(readings)")
@@ -883,19 +894,21 @@ async def save_pending_question(
     user_id: int,
     topic: str | None,
     question: str | None,
+    spread_type: str = "past_present_future",
 ) -> None:
-    """Persist user's chosen topic and/or custom question for an active invoice."""
+    """Persist user's chosen spread_type, topic, and/or custom question for an active invoice."""
     async with aiosqlite.connect(DB_PATH) as db:
         await db.execute(
             """
-            INSERT INTO pending_questions(user_id, topic, question, updated_at)
-            VALUES(?, ?, ?, unixepoch())
+            INSERT INTO pending_questions(user_id, topic, question, spread_type, updated_at)
+            VALUES(?, ?, ?, ?, unixepoch())
             ON CONFLICT(user_id) DO UPDATE SET
                 topic = excluded.topic,
                 question = excluded.question,
+                spread_type = excluded.spread_type,
                 updated_at = unixepoch()
             """,
-            (user_id, topic, question),
+            (user_id, topic, question, spread_type),
         )
         await db.commit()
 
@@ -913,6 +926,24 @@ async def get_pending_question(user_id: int) -> tuple[str | None, str | None] | 
         topic = str(row[0]) if row[0] else None
         question = str(row[1]) if row[1] else None
         return topic, question
+
+
+async def get_pending_reading_context(
+    user_id: int,
+) -> tuple[str | None, str | None, str] | None:
+    """Return stored (topic, question, spread_type) for user_id, or None."""
+    async with aiosqlite.connect(DB_PATH) as db:
+        cursor = await db.execute(
+            "SELECT topic, question, spread_type FROM pending_questions WHERE user_id = ? LIMIT 1",
+            (user_id,),
+        )
+        row = await cursor.fetchone()
+        if row is None:
+            return None
+        topic = str(row[0]) if row[0] else None
+        question = str(row[1]) if row[1] else None
+        spread_type = str(row[2]) if len(row) > 2 and row[2] else "past_present_future"
+        return topic, question, spread_type
 
 
 async def clear_pending_question(user_id: int) -> None:
