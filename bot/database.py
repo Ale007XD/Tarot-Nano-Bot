@@ -58,10 +58,22 @@ __all__ = [
     "has_drawn_card_on_dates",
     "mark_reminder_sent",
     "get_retention_stats",
+    "create_promo_code",
+    "redeem_promo_code",
+    "list_promo_codes",
+    "deactivate_promo_code",
 ]
 
 from bot import config as bot_config
 from bot.config import DB_PATH
+from bot.services.promos import (
+    MAX_PROMO_CREDITS,
+    MAX_PROMO_DAYS,
+    MAX_PROMO_USES,
+    MIN_PROMO_CREDITS,
+    MIN_PROMO_USES,
+    normalize_promo_code,
+)
 from bot.services.retention import (
     DEFAULT_REMINDER_HOUR,
     DEFAULT_REMINDER_MINUTE,
@@ -311,6 +323,35 @@ async def init_db() -> None:
         """)
         await db.execute(
             "CREATE INDEX IF NOT EXISTS idx_reminders_enabled ON user_reminders(enabled)"
+        )
+
+        # Marketing & referral promo codes and per-user redemption ledger
+        await db.execute("""
+            CREATE TABLE IF NOT EXISTS promo_codes(
+                code       TEXT PRIMARY KEY,
+                credits    INTEGER NOT NULL,
+                max_uses   INTEGER NOT NULL,
+                used_count INTEGER NOT NULL DEFAULT 0,
+                expires_at INTEGER,
+                active     INTEGER NOT NULL DEFAULT 1,
+                created_by INTEGER,
+                note       TEXT,
+                created_at INTEGER NOT NULL DEFAULT (unixepoch())
+            )
+        """)
+        await db.execute("""
+            CREATE TABLE IF NOT EXISTS promo_redemptions(
+                id          INTEGER PRIMARY KEY AUTOINCREMENT,
+                code        TEXT NOT NULL,
+                user_id     INTEGER NOT NULL,
+                credits     INTEGER NOT NULL,
+                redeemed_at INTEGER NOT NULL DEFAULT (unixepoch()),
+                UNIQUE(code, user_id)
+            )
+        """)
+        await db.execute(
+            "CREATE INDEX IF NOT EXISTS idx_promo_redemptions_user "
+            "ON promo_redemptions(user_id, redeemed_at DESC)"
         )
 
         await db.commit()
@@ -1710,3 +1751,192 @@ async def get_retention_stats(reference_date: str | None = None) -> dict[str, in
         "active_streaks": active_streaks,
         "max_streak": max_streak,
     }
+
+
+# ---------------------------------------------------------------------------
+# Promo Codes (Marketing & Partner Campaigns)
+# ---------------------------------------------------------------------------
+
+
+async def create_promo_code(
+    raw_code: str,
+    credits: int,
+    max_uses: int,
+    *,
+    expires_days: int | None = None,
+    created_by: int | None = None,
+    note: str | None = None,
+    now_ts: int | None = None,
+) -> dict[str, Any]:
+    """Create a new promo code if normalized format and numeric bounds are valid."""
+    code = normalize_promo_code(raw_code)
+    if code is None:
+        return {"ok": False, "reason": "invalid_code"}
+    if not (MIN_PROMO_CREDITS <= credits <= MAX_PROMO_CREDITS):
+        return {"ok": False, "reason": "invalid_credits"}
+    if not (MIN_PROMO_USES <= max_uses <= MAX_PROMO_USES):
+        return {"ok": False, "reason": "invalid_max_uses"}
+    if expires_days is not None and not (1 <= expires_days <= MAX_PROMO_DAYS):
+        return {"ok": False, "reason": "invalid_days"}
+
+    now = now_ts if now_ts is not None else int(time.time())
+    expires_at = (now + expires_days * 86400) if expires_days is not None else None
+    clean_note = note.strip()[:200] if isinstance(note, str) and note.strip() else None
+
+    async with aiosqlite.connect(DB_PATH) as db:
+        cur = await db.execute(
+            """
+            INSERT OR IGNORE INTO promo_codes(
+                code, credits, max_uses, used_count, expires_at, active, created_by, note, created_at
+            )
+            VALUES(?, ?, ?, 0, ?, 1, ?, ?, ?)
+            """,
+            (code, credits, max_uses, expires_at, created_by, clean_note, now),
+        )
+        await db.commit()
+        if (cur.rowcount or 0) == 0:
+            return {"ok": False, "reason": "exists", "code": code}
+
+    return {
+        "ok": True,
+        "code": code,
+        "credits": credits,
+        "max_uses": max_uses,
+        "expires_at": expires_at,
+    }
+
+
+async def redeem_promo_code(
+    user_id: int,
+    raw_code: str,
+    *,
+    now_ts: int | None = None,
+) -> dict[str, Any]:
+    """Atomically validate and redeem a promo code once per user, crediting free_spreads."""
+    code = normalize_promo_code(raw_code)
+    if code is None:
+        return {"ok": False, "reason": "invalid_format"}
+
+    now = now_ts if now_ts is not None else int(time.time())
+
+    async with aiosqlite.connect(DB_PATH) as db:
+        await db.execute("BEGIN IMMEDIATE")
+        cur = await db.execute(
+            """
+            SELECT credits, max_uses, used_count, expires_at, active
+            FROM promo_codes
+            WHERE code = ?
+            LIMIT 1
+            """,
+            (code,),
+        )
+        promo_row = await cur.fetchone()
+        if promo_row is None:
+            await db.commit()
+            return {"ok": False, "reason": "not_found"}
+
+        credits = int(promo_row[0])
+        max_uses = int(promo_row[1])
+        used_count = int(promo_row[2])
+        expires_at = int(promo_row[3]) if promo_row[3] is not None else None
+        active = bool(promo_row[4])
+
+        if not active:
+            await db.commit()
+            return {"ok": False, "reason": "inactive"}
+        if expires_at is not None and now >= expires_at:
+            await db.commit()
+            return {"ok": False, "reason": "expired"}
+
+        dup_cur = await db.execute(
+            "SELECT 1 FROM promo_redemptions WHERE code = ? AND user_id = ? LIMIT 1",
+            (code, user_id),
+        )
+        if await dup_cur.fetchone() is not None:
+            await db.commit()
+            return {"ok": False, "reason": "already_used"}
+
+        if used_count >= max_uses:
+            await db.commit()
+            return {"ok": False, "reason": "exhausted"}
+
+        await db.execute(
+            """
+            INSERT OR IGNORE INTO users(user_id, username, source, created_at)
+            VALUES(?, NULL, 'organic', ?)
+            """,
+            (user_id, now),
+        )
+        await db.execute(
+            """
+            INSERT INTO promo_redemptions(code, user_id, credits, redeemed_at)
+            VALUES(?, ?, ?, ?)
+            """,
+            (code, user_id, credits, now),
+        )
+        await db.execute(
+            "UPDATE promo_codes SET used_count = used_count + 1 WHERE code = ?",
+            (code,),
+        )
+        await db.execute(
+            "UPDATE users SET free_spreads = free_spreads + ? WHERE user_id = ?",
+            (credits, user_id),
+        )
+        bal_cur = await db.execute(
+            "SELECT free_spreads FROM users WHERE user_id = ? LIMIT 1",
+            (user_id,),
+        )
+        bal_row = await bal_cur.fetchone()
+        balance = int(bal_row[0]) if bal_row is not None else credits
+        await db.commit()
+
+    return {
+        "ok": True,
+        "code": code,
+        "credits": credits,
+        "balance": balance,
+    }
+
+
+async def list_promo_codes(limit: int = 20) -> list[dict[str, Any]]:
+    """Return promo codes ordered by active status and creation time descending."""
+    safe_limit = max(1, min(100, int(limit)))
+    async with aiosqlite.connect(DB_PATH) as db:
+        cur = await db.execute(
+            """
+            SELECT code, credits, max_uses, used_count, expires_at, active, note, created_at
+            FROM promo_codes
+            ORDER BY active DESC, created_at DESC
+            LIMIT ?
+            """,
+            (safe_limit,),
+        )
+        rows = await cur.fetchall()
+
+    return [
+        {
+            "code": str(r[0]),
+            "credits": int(r[1]),
+            "max_uses": int(r[2]),
+            "used_count": int(r[3]),
+            "expires_at": int(r[4]) if r[4] is not None else None,
+            "active": bool(r[5]),
+            "note": str(r[6]) if r[6] else None,
+            "created_at": int(r[7]),
+        }
+        for r in rows
+    ]
+
+
+async def deactivate_promo_code(raw_code: str) -> bool:
+    """Deactivate an existing active promo code; return True if deactivated."""
+    code = normalize_promo_code(raw_code)
+    if code is None:
+        return False
+    async with aiosqlite.connect(DB_PATH) as db:
+        cur = await db.execute(
+            "UPDATE promo_codes SET active = 0 WHERE code = ? AND active = 1",
+            (code,),
+        )
+        await db.commit()
+        return (cur.rowcount or 0) > 0

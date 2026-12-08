@@ -37,6 +37,8 @@ READING_PRICE_STARS: int = _int_env("READING_PRICE_STARS", 69, minimum=1)
 YES_NO_PRICE_STARS: int = _int_env("YES_NO_PRICE_STARS", 29, minimum=1)
 CHOICE_PRICE_STARS: int = _int_env("CHOICE_PRICE_STARS", 69, minimum=1)
 LOVE_DEEP_PRICE_STARS: int = _int_env("LOVE_DEEP_PRICE_STARS", 119, minimum=1)
+PACK_3_PRICE_STARS: int = _int_env("PACK_3_PRICE_STARS", 169, minimum=1)
+PACK_10_PRICE_STARS: int = _int_env("PACK_10_PRICE_STARS", 490, minimum=1)
 
 # Retention (Daily opt-in reminders & streak bonus)
 REMINDER_ENABLED: bool = os.getenv("REMINDER_ENABLED", "true").strip().lower() in (
