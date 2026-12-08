@@ -3,6 +3,8 @@ from __future__ import annotations
 
 import json
 import os
+import time
+from datetime import UTC, datetime, timedelta
 from typing import Any
 
 import aiosqlite
@@ -41,6 +43,12 @@ __all__ = [
     "get_bot_setting",
     "set_bot_setting",
     "delete_bot_setting",
+    "get_user_source",
+    "log_analytics_event",
+    "get_referral_stats",
+    "get_source_attribution_stats",
+    "get_funnel_and_retention_stats",
+    "get_daily_sales_series",
 ]
 
 from bot.config import DB_PATH
@@ -61,10 +69,13 @@ async def init_db() -> None:
 
         await db.execute("""
             CREATE TABLE IF NOT EXISTS users(
-                user_id     INTEGER PRIMARY KEY,
-                username    TEXT,
-                referrer_id INTEGER,
-                free_spreads INTEGER DEFAULT 1
+                user_id      INTEGER PRIMARY KEY,
+                username     TEXT,
+                referrer_id  INTEGER,
+                free_spreads INTEGER DEFAULT 1,
+                source       TEXT,
+                language     TEXT,
+                created_at   INTEGER NOT NULL DEFAULT 0
             )
         """)
 
@@ -169,6 +180,53 @@ async def init_db() -> None:
             )
         """)
 
+        # Funnel & conversion events (start, card_of_day, topic_selected, invoice_sent, payment_success)
+        await db.execute("""
+            CREATE TABLE IF NOT EXISTS analytics_events(
+                id         INTEGER PRIMARY KEY AUTOINCREMENT,
+                user_id    INTEGER NOT NULL,
+                event_name TEXT NOT NULL,
+                source     TEXT,
+                meta       TEXT,
+                created_at INTEGER NOT NULL DEFAULT (unixepoch())
+            )
+        """)
+        await db.execute(
+            "CREATE INDEX IF NOT EXISTS idx_events_name_created "
+            "ON analytics_events(event_name, created_at)"
+        )
+        await db.execute(
+            "CREATE INDEX IF NOT EXISTS idx_events_user_created "
+            "ON analytics_events(user_id, created_at)"
+        )
+
+        # Migration: add attribution & cohort columns to pre-existing users table
+        user_cursor = await db.execute("PRAGMA table_info(users)")
+        user_cols = {row[1] for row in await user_cursor.fetchall()}
+        if "source" not in user_cols:
+            await db.execute("ALTER TABLE users ADD COLUMN source TEXT")
+        if "language" not in user_cols:
+            await db.execute("ALTER TABLE users ADD COLUMN language TEXT")
+        if "created_at" not in user_cols:
+            await db.execute("ALTER TABLE users ADD COLUMN created_at INTEGER NOT NULL DEFAULT 0")
+        await db.execute("""
+            UPDATE users
+            SET source = CASE WHEN referrer_id IS NOT NULL THEN 'referral' ELSE 'organic' END
+            WHERE source IS NULL OR source = ''
+        """)
+        await db.execute("""
+            UPDATE users
+            SET created_at = COALESCE(
+                (SELECT MIN(r.created_at) FROM readings r
+                 WHERE r.user_id = users.user_id AND r.created_at > 0),
+                0
+            )
+            WHERE created_at = 0
+        """)
+        await db.execute(
+            "CREATE INDEX IF NOT EXISTS idx_users_source_created ON users(source, created_at)"
+        )
+
         # Migration: add columns introduced in sprint_tarot_1 to pre-existing DBs
         cursor = await db.execute("PRAGMA table_info(readings)")
         col_names = {row[1] for row in await cursor.fetchall()}
@@ -210,26 +268,62 @@ async def add_user(
     user_id: int,
     username: str | None,
     referrer_id: int | None = None,
+    source: str | None = None,
+    language: str | None = None,
 ) -> bool:
-    """Insert user if not exists. Returns True only if a new user was created."""
+    """Insert user if not exists. Returns True only if a new user was created.
+
+    First-touch attribution (`source`, `referrer_id`, `created_at`) is immutable
+    once set; returning users only refresh `username` and `language` when provided.
+    """
     safe_referrer = referrer_id if referrer_id and referrer_id != user_id else None
+    resolved_source = (
+        source.strip()
+        if isinstance(source, str) and source.strip()
+        else ("referral" if safe_referrer is not None else "organic")
+    )
+    resolved_lang = (
+        language.strip().lower() if isinstance(language, str) and language.strip() else None
+    )
+
     async with aiosqlite.connect(DB_PATH) as db:
         cursor = await db.execute(
-            "INSERT OR IGNORE INTO users(user_id, username, referrer_id) VALUES(?,?,?)",
-            (user_id, username, safe_referrer),
+            """
+            INSERT OR IGNORE INTO users(user_id, username, referrer_id, source, language, created_at)
+            VALUES(?, ?, ?, ?, ?, unixepoch())
+            """,
+            (user_id, username, safe_referrer, resolved_source, resolved_lang),
         )
         created = (cursor.rowcount or 0) > 0
+        if not created and (username is not None or resolved_lang is not None):
+            await db.execute(
+                """
+                UPDATE users
+                SET username = COALESCE(?, username),
+                    language = COALESCE(?, language)
+                WHERE user_id = ?
+                """,
+                (username, resolved_lang, user_id),
+            )
         await db.commit()
         return created
 
 
 async def get_user(user_id: int) -> tuple[int, str | None, int | None, int] | None:
     async with aiosqlite.connect(DB_PATH) as db:
-        cursor = await db.execute("SELECT * FROM users WHERE user_id=?", (user_id,))
+        cursor = await db.execute(
+            "SELECT user_id, username, referrer_id, free_spreads FROM users WHERE user_id=?",
+            (user_id,),
+        )
         row = await cursor.fetchone()
         if row is None:
             return None
-        return row  # type: ignore[return-value]
+        return (
+            int(row[0]),
+            str(row[1]) if row[1] is not None else None,
+            int(row[2]) if row[2] is not None else None,
+            int(row[3]),
+        )
 
 
 async def decrement_free_spreads(user_id: int) -> None:
@@ -862,3 +956,324 @@ async def delete_bot_setting(key: str) -> None:
     async with aiosqlite.connect(DB_PATH) as db:
         await db.execute("DELETE FROM bot_settings WHERE key = ?", (key,))
         await db.commit()
+
+
+# ---------------------------------------------------------------------------
+# Traffic Attribution, Funnel Events & Retention Analytics
+# ---------------------------------------------------------------------------
+
+
+async def get_user_source(user_id: int) -> str | None:
+    """Return first-touch attribution source for user_id, or None."""
+    async with aiosqlite.connect(DB_PATH) as db:
+        cursor = await db.execute(
+            "SELECT source FROM users WHERE user_id = ? LIMIT 1",
+            (user_id,),
+        )
+        row = await cursor.fetchone()
+        return str(row[0]) if row is not None and row[0] else None
+
+
+async def log_analytics_event(
+    user_id: int,
+    event_name: str,
+    *,
+    source: str | None = None,
+    meta: str | None = None,
+    created_at: int | None = None,
+) -> None:
+    """Record a funnel event in analytics_events, resolving source from users if omitted."""
+    async with aiosqlite.connect(DB_PATH) as db:
+        await db.execute(
+            """
+            INSERT INTO analytics_events(user_id, event_name, source, meta, created_at)
+            VALUES(
+                ?,
+                ?,
+                COALESCE(?, (SELECT source FROM users WHERE user_id = ? LIMIT 1)),
+                ?,
+                COALESCE(?, unixepoch())
+            )
+            """,
+            (user_id, event_name, source, user_id, meta, created_at),
+        )
+        await db.commit()
+
+
+async def get_referral_stats(referrer_id: int) -> tuple[int, int]:
+    """Return (invited_count, activated_count) for a given referrer."""
+    async with aiosqlite.connect(DB_PATH) as db:
+        cursor = await db.execute(
+            """
+            SELECT COUNT(*), COALESCE(SUM(CASE WHEN activated = 1 THEN 1 ELSE 0 END), 0)
+            FROM referrals
+            WHERE referrer_id = ?
+            """,
+            (referrer_id,),
+        )
+        row = await cursor.fetchone()
+        if row is None:
+            return 0, 0
+        return int(row[0] or 0), int(row[1] or 0)
+
+
+async def get_source_attribution_stats(
+    days: int | None = None,
+    limit: int = 20,
+) -> list[dict[str, Any]]:
+    """Aggregate users, draws, invoices, payers, and Stars revenue by first-touch source."""
+    cutoff = int(time.time()) - days * 86400 if (days is not None and days > 0) else None
+    user_filter = "WHERE u.created_at >= ?" if cutoff is not None else ""
+    params: list[Any] = ([cutoff] if cutoff is not None else []) + [max(1, limit)]
+
+    query = f"""
+        SELECT
+            COALESCE(
+                NULLIF(u.source, ''),
+                CASE WHEN u.referrer_id IS NOT NULL THEN 'referral' ELSE 'organic' END
+            ) AS src,
+            COUNT(*) AS users_cnt,
+            SUM(CASE WHEN COALESCE(r.draws, 0) > 0 THEN 1 ELSE 0 END) AS activated_cnt,
+            SUM(CASE WHEN inv.user_id IS NOT NULL THEN 1 ELSE 0 END) AS invoice_cnt,
+            SUM(
+                CASE WHEN COALESCE(p.tx_count, 0) > 0 OR COALESCE(r.has_paid_reading, 0) = 1
+                THEN 1 ELSE 0 END
+            ) AS paying_cnt,
+            COALESCE(SUM(COALESCE(p.stars_sum, 0)), 0) AS stars_sum
+        FROM users u
+        LEFT JOIN (
+            SELECT
+                user_id,
+                COUNT(*) AS draws,
+                MAX(CASE WHEN paid = 1 THEN 1 ELSE 0 END) AS has_paid_reading
+            FROM readings
+            GROUP BY user_id
+        ) r ON r.user_id = u.user_id
+        LEFT JOIN (
+            SELECT DISTINCT user_id
+            FROM analytics_events
+            WHERE event_name = 'invoice_sent'
+        ) inv ON inv.user_id = u.user_id
+        LEFT JOIN (
+            SELECT
+                user_id,
+                COUNT(*) AS tx_count,
+                COALESCE(SUM(amount_stars), 0) AS stars_sum
+            FROM payments
+            WHERE status IN ('completed', 'compensated', 'processing')
+            GROUP BY user_id
+        ) p ON p.user_id = u.user_id
+        {user_filter}
+        GROUP BY src
+        ORDER BY users_cnt DESC, stars_sum DESC, src ASC
+        LIMIT ?
+    """
+
+    async with aiosqlite.connect(DB_PATH) as db:
+        cursor = await db.execute(query, params)
+        rows = await cursor.fetchall()
+
+    return [
+        {
+            "source": str(row[0]),
+            "users": int(row[1] or 0),
+            "activated_users": int(row[2] or 0),
+            "invoice_users": int(row[3] or 0),
+            "paying_users": int(row[4] or 0),
+            "stars": int(row[5] or 0),
+        }
+        for row in rows
+    ]
+
+
+async def get_funnel_and_retention_stats(days: int | None = 30) -> dict[str, Any]:
+    """Compute product funnel, real D1/D7 calendar retention, and referral totals."""
+    now_ts = int(time.time())
+    cutoff = now_ts - days * 86400 if (days is not None and days > 0) else None
+    p1: tuple[Any, ...] = (cutoff,) if cutoff is not None else ()
+    p2: tuple[Any, ...] = (cutoff, cutoff) if cutoff is not None else ()
+    p3: tuple[Any, ...] = (cutoff, cutoff, cutoff) if cutoff is not None else ()
+
+    u_cond = "WHERE created_at >= ?" if cutoff is not None else ""
+    t_and = "AND created_at >= ?" if cutoff is not None else ""
+    u_ret_and = "AND u.created_at >= ?" if cutoff is not None else ""
+
+    d1_max = now_ts - 86400
+    d7_max = now_ts - 7 * 86400
+
+    async with aiosqlite.connect(DB_PATH) as db:
+        cur = await db.execute(f"SELECT COUNT(*) FROM users {u_cond}", p1)
+        users_total = int(((await cur.fetchone()) or (0,))[0] or 0)
+
+        cur = await db.execute(
+            f"SELECT COUNT(DISTINCT user_id) FROM analytics_events WHERE event_name = 'start' {t_and}",
+            p1,
+        )
+        starts = int(((await cur.fetchone()) or (0,))[0] or 0)
+
+        cur = await db.execute(
+            f"""
+            SELECT COUNT(DISTINCT user_id) FROM (
+                SELECT user_id FROM analytics_events WHERE event_name = 'card_of_day' {t_and}
+                UNION
+                SELECT user_id FROM readings WHERE spread = 'card_of_the_day' {t_and}
+            )
+            """,
+            p2,
+        )
+        card_draws = int(((await cur.fetchone()) or (0,))[0] or 0)
+
+        cur = await db.execute(
+            f"SELECT COUNT(DISTINCT user_id) FROM analytics_events "
+            f"WHERE event_name = 'topic_selected' {t_and}",
+            p1,
+        )
+        topic_selected = int(((await cur.fetchone()) or (0,))[0] or 0)
+
+        cur = await db.execute(
+            f"SELECT COUNT(DISTINCT user_id) FROM analytics_events "
+            f"WHERE event_name = 'invoice_sent' {t_and}",
+            p1,
+        )
+        invoices = int(((await cur.fetchone()) or (0,))[0] or 0)
+
+        cur = await db.execute(
+            f"""
+            SELECT COUNT(DISTINCT user_id) FROM (
+                SELECT user_id FROM analytics_events WHERE event_name = 'payment_success' {t_and}
+                UNION
+                SELECT user_id FROM payments
+                WHERE status IN ('completed', 'compensated', 'processing') {t_and}
+                UNION
+                SELECT user_id FROM readings WHERE paid = 1 {t_and}
+            )
+            """,
+            p3,
+        )
+        paid_users = int(((await cur.fetchone()) or (0,))[0] or 0)
+
+        cur = await db.execute(
+            f"SELECT COALESCE(SUM(amount_stars), 0) FROM payments "
+            f"WHERE status IN ('completed', 'compensated', 'processing') {t_and}",
+            p1,
+        )
+        stars_total = int(((await cur.fetchone()) or (0,))[0] or 0)
+
+        d1_params: tuple[Any, ...] = (d1_max, cutoff) if cutoff is not None else (d1_max,)
+        cur = await db.execute(
+            f"SELECT COUNT(*) FROM users u WHERE u.created_at > 0 AND u.created_at <= ? {u_ret_and}",
+            d1_params,
+        )
+        d1_cohort = int(((await cur.fetchone()) or (0,))[0] or 0)
+
+        cur = await db.execute(
+            f"""
+            SELECT COUNT(DISTINCT u.user_id)
+            FROM users u
+            JOIN readings r ON r.user_id = u.user_id
+            WHERE u.created_at > 0
+              AND u.created_at <= ?
+              {u_ret_and}
+              AND r.created_at > 0
+              AND date(r.created_at, 'unixepoch') = date(u.created_at, 'unixepoch', '+1 day')
+            """,
+            d1_params,
+        )
+        d1_retained = int(((await cur.fetchone()) or (0,))[0] or 0)
+
+        d7_params: tuple[Any, ...] = (d7_max, cutoff) if cutoff is not None else (d7_max,)
+        cur = await db.execute(
+            f"SELECT COUNT(*) FROM users u WHERE u.created_at > 0 AND u.created_at <= ? {u_ret_and}",
+            d7_params,
+        )
+        d7_cohort = int(((await cur.fetchone()) or (0,))[0] or 0)
+
+        cur = await db.execute(
+            f"""
+            SELECT COUNT(DISTINCT u.user_id)
+            FROM users u
+            JOIN readings r ON r.user_id = u.user_id
+            WHERE u.created_at > 0
+              AND u.created_at <= ?
+              {u_ret_and}
+              AND r.created_at > 0
+              AND date(r.created_at, 'unixepoch') BETWEEN
+                  date(u.created_at, 'unixepoch', '+7 days') AND
+                  date(u.created_at, 'unixepoch', '+13 days')
+            """,
+            d7_params,
+        )
+        d7_retained = int(((await cur.fetchone()) or (0,))[0] or 0)
+
+        cur = await db.execute(
+            """
+            SELECT COUNT(*), COALESCE(SUM(CASE WHEN activated = 1 THEN 1 ELSE 0 END), 0)
+            FROM referrals
+            """
+        )
+        ref_row = await cur.fetchone()
+        referrals_total = int(ref_row[0] or 0) if ref_row else 0
+        referrals_activated = int(ref_row[1] or 0) if ref_row else 0
+
+    return {
+        "days": days,
+        "users_total": users_total,
+        "starts": starts,
+        "card_draws": card_draws,
+        "topic_selected": topic_selected,
+        "invoices": invoices,
+        "paid_users": paid_users,
+        "stars_total": stars_total,
+        "d1_cohort": d1_cohort,
+        "d1_retained": d1_retained,
+        "d7_cohort": d7_cohort,
+        "d7_retained": d7_retained,
+        "referrals_total": referrals_total,
+        "referrals_activated": referrals_activated,
+    }
+
+
+async def get_daily_sales_series(days: int = 7) -> list[tuple[str, int]]:
+    """Return chronological list of `(MM-DD, paid_count)` for the last `days` UTC dates."""
+    safe_days = max(1, days)
+    today = datetime.now(UTC).date()
+    date_list = [today - timedelta(days=i) for i in range(safe_days - 1, -1, -1)]
+    start_ts = int(datetime.combine(date_list[0], datetime.min.time(), tzinfo=UTC).timestamp())
+
+    counts: dict[str, int] = {}
+    async with aiosqlite.connect(DB_PATH) as db:
+        try:
+            cur = await db.execute(
+                """
+                SELECT date(created_at, 'unixepoch') AS day, COUNT(*) AS cnt
+                FROM payments
+                WHERE status IN ('completed', 'compensated', 'processing')
+                  AND created_at >= ?
+                GROUP BY day
+                """,
+                (start_ts,),
+            )
+            for day_str, cnt in await cur.fetchall():
+                if day_str:
+                    counts[str(day_str)] = int(cnt or 0)
+        except Exception:
+            counts = {}
+
+        if not counts:
+            try:
+                cur = await db.execute(
+                    """
+                    SELECT date(created_at, 'unixepoch') AS day, COUNT(*) AS cnt
+                    FROM readings
+                    WHERE paid = 1 AND created_at >= ?
+                    GROUP BY day
+                    """,
+                    (start_ts,),
+                )
+                for day_str, cnt in await cur.fetchall():
+                    if day_str:
+                        counts[str(day_str)] = int(cnt or 0)
+            except Exception:
+                counts = {}
+
+    return [(d.strftime("%m-%d"), counts.get(d.strftime("%Y-%m-%d"), 0)) for d in date_list]
