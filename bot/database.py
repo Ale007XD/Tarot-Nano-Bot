@@ -38,6 +38,9 @@ __all__ = [
     "save_pending_question",
     "get_pending_question",
     "clear_pending_question",
+    "get_bot_setting",
+    "set_bot_setting",
+    "delete_bot_setting",
 ]
 
 from bot.config import DB_PATH
@@ -153,6 +156,15 @@ async def init_db() -> None:
                 user_id    INTEGER PRIMARY KEY,
                 topic      TEXT,
                 question   TEXT,
+                updated_at INTEGER NOT NULL DEFAULT (unixepoch())
+            )
+        """)
+
+        # Key-value persisted runtime settings (e.g. Stars pricing overrides)
+        await db.execute("""
+            CREATE TABLE IF NOT EXISTS bot_settings(
+                key        TEXT PRIMARY KEY,
+                value      TEXT NOT NULL,
                 updated_at INTEGER NOT NULL DEFAULT (unixepoch())
             )
         """)
@@ -813,4 +825,40 @@ async def clear_pending_question(user_id: int) -> None:
     """Delete pending topic/question record for user_id."""
     async with aiosqlite.connect(DB_PATH) as db:
         await db.execute("DELETE FROM pending_questions WHERE user_id = ?", (user_id,))
+        await db.commit()
+
+
+# ---------------------------------------------------------------------------
+# Bot Settings (generic key-value runtime overrides)
+# ---------------------------------------------------------------------------
+
+
+async def get_bot_setting(key: str) -> str | None:
+    """Return persisted setting string by key, or None."""
+    async with aiosqlite.connect(DB_PATH) as db:
+        cursor = await db.execute("SELECT value FROM bot_settings WHERE key = ? LIMIT 1", (key,))
+        row = await cursor.fetchone()
+        return str(row[0]) if row is not None and row[0] is not None else None
+
+
+async def set_bot_setting(key: str, value: str) -> None:
+    """Upsert a persisted setting value."""
+    async with aiosqlite.connect(DB_PATH) as db:
+        await db.execute(
+            """
+            INSERT INTO bot_settings(key, value, updated_at)
+            VALUES(?, ?, unixepoch())
+            ON CONFLICT(key) DO UPDATE SET
+                value = excluded.value,
+                updated_at = unixepoch()
+            """,
+            (key, value),
+        )
+        await db.commit()
+
+
+async def delete_bot_setting(key: str) -> None:
+    """Delete a persisted setting by key."""
+    async with aiosqlite.connect(DB_PATH) as db:
+        await db.execute("DELETE FROM bot_settings WHERE key = ?", (key,))
         await db.commit()

@@ -66,8 +66,10 @@ async def main() -> None:
 
     await init_db()
     from bot.services.llm_client import llm_client
+    from bot.services.pricing import load_prices_from_db
 
     await llm_client.load_from_db()
+    await load_prices_from_db()
 
     me = await bot.get_me()
     if me.username:

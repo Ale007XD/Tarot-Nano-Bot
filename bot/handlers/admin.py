@@ -34,6 +34,16 @@ from bot.keyboards import (
 )
 from bot.observatory.trace_analyzer import TraceAnalyzer
 from bot.services.llm_client import llm_client, mask_api_key, resolve_provider_name
+from bot.services.pricing import (
+    DEFAULT_SKU,
+    MAX_PRICE_STARS,
+    MIN_PRICE_STARS,
+    get_default_price,
+    get_price_stars,
+    has_price_override,
+    reset_price_stars,
+    set_price_stars,
+)
 
 
 def _is_admin(event: Message | CallbackQuery) -> bool:
@@ -58,6 +68,8 @@ async def admin_help(message: Message) -> None:
         "🔑 /setkey <provider> <key> — Загрузить API-ключ\n"
         "🧠 /setmodel <provider> <model> — Установить модель\n"
         "🔢 /setpriority <provider> <N> — Приоритет провайдера\n\n"
+        "🏷 /price — Текущая цена расклада в Stars\n"
+        "🏷 /setprice <stars|reset> — Изменить цену расклада без рестарта\n"
         "📈 /stats — Статистика рантайма\n"
         "👥 /users — Топ пользователей по раскладам\n"
         "🔗 /traces — Последние 20 трейсов с хэшами\n"
@@ -85,7 +97,23 @@ async def admin_stats(message: Message) -> None:
         ) as cursor:
             row_paid = await cursor.fetchone()
         paid_readings = row_paid["paid_readings"] if row_paid else 0
-        total_stars = paid_readings * 69
+
+        ledger_stars = 0
+        try:
+            async with db.execute(
+                "SELECT COALESCE(SUM(amount_stars), 0) AS stars_sum"
+                " FROM payments WHERE status IN ('completed', 'compensated', 'processing')"
+            ) as cursor:
+                row_stars = await cursor.fetchone()
+            ledger_stars = int(row_stars["stars_sum"] or 0) if row_stars else 0
+        except Exception:
+            ledger_stars = 0
+
+        total_stars = (
+            ledger_stars
+            if ledger_stars > 0
+            else (paid_readings * get_price_stars() if paid_readings > 0 else 0)
+        )
 
         analyzer = TraceAnalyzer(db)
         metrics = await analyzer.calculate_retention_and_conversion()
@@ -353,6 +381,81 @@ async def admin_refund(message: Message, command: CommandObject) -> None:
 
     await message.answer(
         f"✅ Возврат Stars выполнен.\nuser_id: {target_user_id}\ncharge_id: {charge_id}",
+        parse_mode=None,
+    )
+
+
+@router.message(Command("price"))
+async def admin_price(message: Message) -> None:
+    current = get_price_stars(DEFAULT_SKU)
+    default = get_default_price(DEFAULT_SKU)
+    source = (
+        "SQLite (переопределена через /setprice)"
+        if has_price_override(DEFAULT_SKU)
+        else ".env (по умолчанию)"
+    )
+    text = (
+        "🏷 Текущая цена полного расклада\n\n"
+        f"• Активная цена: {current} Stars\n"
+        f"• Источник: {source}\n"
+        f"• Базовая из .env: {default} Stars\n\n"
+        "Изменить без рестарта:\n"
+        "/setprice <число> — установить новую цену\n"
+        "/setprice reset — вернуть цену из .env"
+    )
+    await message.answer(text, parse_mode=None)
+
+
+@router.message(Command("setprice"))
+async def admin_setprice(message: Message, command: CommandObject) -> None:
+    parts = (command.args or "").split()
+    if len(parts) not in (1, 2):
+        await message.answer(
+            "❗ Формат: /setprice <Stars> или /setprice reset\n"
+            f"Допустимый диапазон: {MIN_PRICE_STARS}–{MAX_PRICE_STARS} Stars.",
+            parse_mode=None,
+        )
+        return
+
+    if len(parts) == 1:
+        sku = DEFAULT_SKU
+        val_raw = parts[0].strip().lower()
+    else:
+        sku = parts[0].strip().lower()
+        val_raw = parts[1].strip().lower()
+
+    if sku != DEFAULT_SKU:
+        await message.answer(f"❌ Неизвестный SKU: {sku}. Доступен: {DEFAULT_SKU}", parse_mode=None)
+        return
+
+    if val_raw == "reset":
+        restored = await reset_price_stars(sku=sku)
+        await message.answer(
+            f"✅ Цена расклада ({sku}) сброшена к значению из .env: {restored} Stars.",
+            parse_mode=None,
+        )
+        return
+
+    try:
+        amount = int(val_raw)
+    except ValueError:
+        await message.answer(
+            "❗ Укажите целое число Stars (например `/setprice 49`) или `reset`.",
+            parse_mode=None,
+        )
+        return
+
+    if not (MIN_PRICE_STARS <= amount <= MAX_PRICE_STARS):
+        await message.answer(
+            f"❗ Цена должна быть от {MIN_PRICE_STARS} до {MAX_PRICE_STARS} Stars.",
+            parse_mode=None,
+        )
+        return
+
+    updated = await set_price_stars(amount, sku=sku)
+    await message.answer(
+        f"✅ Цена полного расклада ({sku}) обновлена: {updated} Stars.\n"
+        "Новые инвойсы и кнопка оплаты уже используют эту цену (сохранено в БД).",
         parse_mode=None,
     )
 

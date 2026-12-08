@@ -20,6 +20,21 @@ LLM_MODEL: str = os.getenv("LLM_MODEL", "openrouter/google/gemini-2.0-flash-001"
 # Tarot determinism salt — change to rotate card assignments across all users
 TAROT_SALT: str = os.getenv("TAROT_SALT", "TAROT_GOVERNANCE_SALT_2026")
 
+
+def _int_env(name: str, default: int, *, minimum: int = 1) -> int:
+    raw = os.getenv(name, "").strip()
+    if not raw:
+        return default
+    try:
+        value = int(raw)
+    except ValueError:
+        return default
+    return value if value >= minimum else default
+
+
+# Pricing (Telegram Stars) — can be overridden live via SQLite + /setprice
+READING_PRICE_STARS: int = _int_env("READING_PRICE_STARS", 69, minimum=1)
+
 # DB
 default_db = "/app/data/tarot.db" if os.path.isdir("/app/data") else "data/tarot.db"
 DB_PATH: str = os.getenv("DB_PATH", default_db)
