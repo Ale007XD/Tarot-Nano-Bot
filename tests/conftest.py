@@ -14,7 +14,7 @@ from bot.services.llm_client import MultiProviderLLMClient, llm_client
 
 def make_litellm_response(
     content: str = "Mocked tarot interpretation.",
-    model: str = "openrouter/mistralai/mistral-7b-instruct",
+    model: str = "openrouter/google/gemini-2.0-flash-001",
     prompt_tokens: int = 25,
     completion_tokens: int = 50,
     cost_usd: float | None = 0.0001,

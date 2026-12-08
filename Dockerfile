@@ -13,6 +13,6 @@ RUN pip install --no-cache-dir -r requirements.txt
 
 COPY . .
 
-RUN touch tarot.db bot.log
+RUN mkdir -p /app/data && touch bot.log
 
 CMD ["python", "-m", "bot.main"]

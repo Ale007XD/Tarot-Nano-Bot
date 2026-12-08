@@ -43,14 +43,13 @@ PROVIDER_TEMPLATES: dict[str, dict[str, Any]] = {
         "health_url": "https://openrouter.ai/api/v1/auth/key",
         "health_auth": "bearer",
         "priority": 1,
-        "default_model": "mistralai/mistral-7b-instruct",
+        "default_model": "google/gemini-2.0-flash-001",
         "models": [
             "google/gemini-2.0-flash-001",
             "qwen/qwen-2.5-72b-instruct",
             "deepseek/deepseek-chat-v3-0324:free",
             "meta-llama/llama-3.3-70b-instruct:free",
             "openai/gpt-4o-mini",
-            "mistralai/mistral-7b-instruct",
         ],
     },
     "groq": {
