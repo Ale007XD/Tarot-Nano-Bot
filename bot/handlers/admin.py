@@ -15,7 +15,15 @@ from aiogram.fsm.state import State, StatesGroup
 from aiogram.types import CallbackQuery, FSInputFile, InlineKeyboardMarkup, Message
 
 from bot.config import ADMIN_ID
-from bot.database import DB_PATH, get_recent_traces, get_top_users, increment_free_spreads
+from bot.database import (
+    DB_PATH,
+    get_payment_by_charge_id,
+    get_recent_payments,
+    get_recent_traces,
+    get_top_users,
+    increment_free_spreads,
+    update_payment_status,
+)
 from bot.keyboards import (
     admin_cancel_input_kb,
     admin_llm_home_kb,
@@ -53,6 +61,8 @@ async def admin_help(message: Message) -> None:
         "📈 /stats — Статистика рантайма\n"
         "👥 /users — Топ пользователей по раскладам\n"
         "🔗 /traces — Последние 20 трейсов с хэшами\n"
+        "💳 /payments — Последние платежи Stars (ID для возврата)\n"
+        "↩️ /refund <user_id> <charge_id> — Возврат Telegram Stars\n"
         "📢 /broadcast [текст] — Рассылка всем юзерам\n"
         "🎁 /give [ID] [кол-во] — Выдать бесплатные попытки\n"
         "📂 /getdb — Скачать базу данных\n"
@@ -248,6 +258,103 @@ async def admin_traces(message: Message) -> None:
         lines.append(f"uid:{user_id} | {spread} | {ts[:16]} | {hash_display}")
 
     await message.answer("\n".join(lines), parse_mode=None)
+
+
+@router.message(Command("payments"))
+async def admin_payments(message: Message) -> None:
+    rows = await get_recent_payments(limit=15)
+    if not rows:
+        await message.answer("💳 Платежей Stars пока нет.", parse_mode=None)
+        return
+
+    lines = ["💳 Последние платежи Telegram Stars\n"]
+    for row in rows:
+        lines.append(
+            f"uid:{row['user_id']} | {row['amount_stars']}★ | {row['status']} | "
+            f"{row['sku']} | {row['telegram_payment_charge_id']}"
+        )
+    lines.append("")
+    lines.append("Для возврата: /refund <user_id> <charge_id>")
+    await message.answer("\n".join(lines), parse_mode=None)
+
+
+@router.message(Command("refund"))
+async def admin_refund(message: Message, command: CommandObject) -> None:
+    parts = (command.args or "").split()
+    if len(parts) != 2:
+        await message.answer(
+            "❗ Формат: /refund <user_id> <telegram_payment_charge_id>",
+            parse_mode=None,
+        )
+        return
+
+    try:
+        target_user_id = int(parts[0])
+    except ValueError:
+        target_user_id = 0
+
+    charge_id = parts[1].strip()
+    if target_user_id <= 0 or not charge_id:
+        await message.answer(
+            "❗ Формат: /refund <user_id> <telegram_payment_charge_id>",
+            parse_mode=None,
+        )
+        return
+
+    if not message.bot:
+        return
+
+    try:
+        existing = await get_payment_by_charge_id(charge_id)
+    except Exception:
+        existing = None
+
+    if existing is not None:
+        if existing["status"] == "refunded":
+            await message.answer(
+                f"⚠️ Платёж {charge_id} уже помечен как refunded в БД.",
+                parse_mode=None,
+            )
+            return
+        if int(existing["user_id"]) != target_user_id:
+            await message.answer(
+                f"❌ user_id ({target_user_id}) не совпадает с владельцем платежа в БД "
+                f"({existing['user_id']}).",
+                parse_mode=None,
+            )
+            return
+
+    try:
+        ok = await message.bot.refund_star_payment(
+            user_id=target_user_id,
+            telegram_payment_charge_id=charge_id,
+        )
+    except Exception as e:
+        await message.answer(f"❌ Ошибка возврата Stars: {e}", parse_mode=None)
+        return
+
+    if not ok:
+        await message.answer("❌ Telegram вернул отказ при возврате Stars.", parse_mode=None)
+        return
+
+    try:
+        await update_payment_status(charge_id, "refunded")
+    except Exception:
+        pass
+
+    try:
+        await message.bot.send_message(
+            target_user_id,
+            f"↩️ Возврат Telegram Stars оформлен.\nID платежа: {charge_id}",
+            parse_mode=None,
+        )
+    except Exception:
+        pass
+
+    await message.answer(
+        f"✅ Возврат Stars выполнен.\nuser_id: {target_user_id}\ncharge_id: {charge_id}",
+        parse_mode=None,
+    )
 
 
 # Alias for backward compatibility with tests
