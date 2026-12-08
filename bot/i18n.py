@@ -34,14 +34,41 @@ _TEXTS: dict[str, dict[str, str]] = {
         "err_reading_unavailable": "⚠️ Reading unavailable. Please try again later.",
         "err_reading_extract": "⚠️ Could not extract reading from trace.",
         "err_reading_failed": "⚠️ Failed to start reading. Please try again later.",
-        "err_payment_parse": "🚨 Payment parsing error. Please contact support.",
+        "err_payment_parse": "🚨 Payment parsing error. Please contact /paysupport.",
         "err_payment_no_pending": (
-            "⚠️ Payment received, but no active reading found. Please contact support."
+            "⚠️ Payment received, but no active reading found. Please contact /paysupport."
         ),
         "err_payment_resume": ("🚨 Error resuming reading after payment. Please contact support."),
         "err_payment_incomplete": (
             "⚠️ Payment received, but reading did not complete. Please contact support."
         ),
+        "err_payment_compensated": (
+            "⚠️ Payment received, but a temporary generation error occurred.\n\n"
+            "🎁 We automatically credited +1 free full reading to your balance — "
+            "run /full_reading to get your reading without paying again.\n\n"
+            "Payment ID: {charge_id}\n"
+            "Support & refunds: /paysupport"
+        ),
+        "err_payment_failed_with_id": (
+            "⚠️ Payment received, but the reading could not complete due to a technical error.\n\n"
+            "Payment ID: {charge_id}\n"
+            "Please contact support via /paysupport."
+        ),
+        # paysupport
+        "paysupport_header": (
+            "⭐ Destiny Oracle — Telegram Stars Payment Support\n\n"
+            "• Readings are digital services delivered immediately after payment.\n"
+            "• If a generation error occurs after paying, +1 full reading is credited "
+            "automatically to your balance (/full_reading).\n"
+            "• For help or a Stars refund, include your User ID and Payment ID below."
+        ),
+        "paysupport_contact_line": "Support contact: {contact}",
+        "paysupport_contact_fallback": (
+            "Support contact: please message the bot owner via the bot's profile "
+            "with your User ID and Payment ID."
+        ),
+        "paysupport_no_payments": "Recent Stars payments: none found yet.",
+        "paysupport_recent_title": "Your recent Stars payments:",
         # history
         "history_empty": (
             "🔮 *Your reading history is empty.*\n\nDraw your first card to begin your journey!"
@@ -108,9 +135,9 @@ _TEXTS: dict[str, dict[str, str]] = {
         "err_reading_unavailable": "⚠️ Расклад недоступен. Попробуйте позже.",
         "err_reading_extract": "⚠️ Не удалось извлечь расклад из трейса.",
         "err_reading_failed": "⚠️ Ошибка при запуске расклада. Попробуйте позже.",
-        "err_payment_parse": "🚨 Ошибка разбора платежа. Обратитесь в поддержку.",
+        "err_payment_parse": "🚨 Ошибка разбора платежа. Обратитесь в /paysupport.",
         "err_payment_no_pending": (
-            "⚠️ Оплата получена, но активный расклад не найден. Обратитесь в поддержку."
+            "⚠️ Оплата получена, но активный расклад не найден. Обратитесь в /paysupport."
         ),
         "err_payment_resume": (
             "🚨 Ошибка при продолжении расклада после оплаты. Обратитесь в поддержку."
@@ -118,6 +145,33 @@ _TEXTS: dict[str, dict[str, str]] = {
         "err_payment_incomplete": (
             "⚠️ Оплата получена, но расклад не завершился корректно. Обратитесь в поддержку."
         ),
+        "err_payment_compensated": (
+            "⚠️ Оплата получена, но при генерации расклада произошёл временный сбой.\n\n"
+            "🎁 Мы автоматически начислили +1 бесплатный полный расклад на ваш баланс — "
+            "нажмите /full_reading, чтобы получить расклад без повторной оплаты.\n\n"
+            "ID платежа: {charge_id}\n"
+            "Поддержка и возврат: /paysupport"
+        ),
+        "err_payment_failed_with_id": (
+            "⚠️ Оплата получена, но расклад не удалось завершить из-за технической ошибки.\n\n"
+            "ID платежа: {charge_id}\n"
+            "Пожалуйста, обратитесь в поддержку: /paysupport."
+        ),
+        # paysupport
+        "paysupport_header": (
+            "⭐ Destiny Oracle — Поддержка по оплате Telegram Stars\n\n"
+            "• Расклады — цифровой сервис, который предоставляется сразу после оплаты.\n"
+            "• При техническом сбое после оплаты +1 расклад автоматически начисляется "
+            "на баланс (/full_reading).\n"
+            "• Для помощи или возврата Stars укажите ваш User ID и ID платежа ниже."
+        ),
+        "paysupport_contact_line": "Контакт поддержки: {contact}",
+        "paysupport_contact_fallback": (
+            "Контакт поддержки: напишите владельцу бота через описание профиля бота, "
+            "указав ваш User ID и ID платежа."
+        ),
+        "paysupport_no_payments": "Недавние платежи Stars: пока не найдены.",
+        "paysupport_recent_title": "Ваши последние платежи Stars:",
         # history
         "history_empty": (
             "🔮 *Ваша история раскладов пуста.*\n\nВытяните первую карту, чтобы начать!"

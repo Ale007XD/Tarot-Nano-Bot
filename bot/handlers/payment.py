@@ -1,4 +1,4 @@
-"""Payment handler — Telegram Stars pre-checkout + successful_payment → FSM run."""
+"""Payment handler — Telegram Stars pre-checkout, successful_payment, ledger & /paysupport."""
 
 from __future__ import annotations
 
@@ -7,11 +7,21 @@ from typing import Any
 
 from aiogram import F, Router
 from aiogram.exceptions import TelegramBadRequest
+from aiogram.filters import Command
 from aiogram.types import Message, PreCheckoutQuery
 from pydantic import BaseModel, Field
 
+from bot import config as bot_config
 from bot.config import LLM_MODEL
-from bot.database import delete_pending_execution, save_reading
+from bot.database import (
+    add_user,
+    delete_pending_execution,
+    get_user_payments,
+    increment_free_spreads,
+    record_payment_if_new,
+    save_reading,
+    update_payment_status,
+)
 from bot.handlers.tarot import _safe_answer_media_group
 from bot.i18n import lang_from_user, t
 from bot.keyboards import share_after_payment_kb
@@ -26,7 +36,9 @@ async def _safe_answer(message: Message, text: str, **kwargs: Any) -> Any:
         return await message.answer(text, **kwargs)
     except TelegramBadRequest as e:
         if "can't parse entities" in str(e).lower():
-            return await message.answer(text, parse_mode=None, **kwargs)
+            fallback_kwargs = dict(kwargs)
+            fallback_kwargs["parse_mode"] = None
+            return await message.answer(text, **fallback_kwargs)
         raise
 
 
@@ -34,12 +46,124 @@ class OrderPayload(BaseModel):
     user_id: int
     execution_id: str
     amount: int = Field(gt=0)
+    sku: str = "full_reading"
+
+
+async def _safe_record_payment(
+    *,
+    telegram_payment_charge_id: str,
+    user_id: int,
+    amount_stars: int,
+    sku: str,
+    currency: str,
+    execution_id: str | None,
+    status: str,
+) -> bool | None:
+    try:
+        return await record_payment_if_new(
+            telegram_payment_charge_id=telegram_payment_charge_id,
+            user_id=user_id,
+            amount_stars=amount_stars,
+            sku=sku,
+            currency=currency,
+            execution_id=execution_id,
+            status=status,
+        )
+    except Exception as e:
+        logging.debug(f"[Payment] ledger insert skipped: {e}")
+        return None
+
+
+async def _safe_update_payment_status(
+    charge_id: str,
+    status: str,
+    execution_id: str | None = None,
+) -> None:
+    if not charge_id:
+        return
+    try:
+        await update_payment_status(charge_id, status, execution_id=execution_id)
+    except Exception as e:
+        logging.debug(f"[Payment] ledger update skipped: {e}")
+
+
+async def _safe_compensate_user(user_id: int, username: str | None) -> bool:
+    try:
+        await add_user(user_id, username)
+        await increment_free_spreads(user_id, 1)
+        return True
+    except Exception as e:
+        logging.error(f"[Payment] auto-compensation failed for user={user_id}: {e}")
+        return False
+
+
+@router.message(Command("paysupport"))
+async def cmd_paysupport(message: Message) -> None:
+    if not message.from_user:
+        return
+
+    user_id = message.from_user.id
+    lang = lang_from_user(message.from_user)
+
+    contact = str(getattr(bot_config, "SUPPORT_CONTACT", "") or "").strip()
+    contact_line = (
+        t("paysupport_contact_line", lang, contact=contact)
+        if contact
+        else t("paysupport_contact_fallback", lang)
+    )
+
+    try:
+        payments = await get_user_payments(user_id, limit=3)
+    except Exception as e:
+        logging.debug(f"[Payment] paysupport ledger lookup skipped: {e}")
+        payments = []
+
+    lines = [
+        t("paysupport_header", lang),
+        "",
+        f"User ID: {user_id}",
+        contact_line,
+        "",
+    ]
+    if payments:
+        lines.append(t("paysupport_recent_title", lang))
+        for item in payments:
+            lines.append(
+                f"• {item['amount_stars']}★ | {item['status']} | "
+                f"ID: {item['telegram_payment_charge_id']}"
+            )
+    else:
+        lines.append(t("paysupport_no_payments", lang))
+
+    await _safe_answer(message, "\n".join(lines), parse_mode=None)
 
 
 @router.pre_checkout_query()
 async def process_pre_checkout_query(pre_checkout_query: PreCheckoutQuery) -> None:
     try:
-        OrderPayload.model_validate_json(pre_checkout_query.invoice_payload)
+        payload = OrderPayload.model_validate_json(pre_checkout_query.invoice_payload)
+
+        from_user = getattr(pre_checkout_query, "from_user", None)
+        pq_user_id = getattr(from_user, "id", None)
+        if (
+            isinstance(pq_user_id, int)
+            and not isinstance(pq_user_id, bool)
+            and pq_user_id != payload.user_id
+        ):
+            raise ValueError(f"user_id mismatch: {pq_user_id} != {payload.user_id}")
+
+        pq_amount = getattr(pre_checkout_query, "total_amount", None)
+        if (
+            isinstance(pq_amount, int)
+            and not isinstance(pq_amount, bool)
+            and pq_amount != payload.amount
+        ):
+            raise ValueError(f"amount mismatch: {pq_amount} != {payload.amount}")
+
+        pq_currency = getattr(pre_checkout_query, "currency", None)
+        if isinstance(pq_currency, str) and pq_currency != "XTR":
+            raise ValueError(f"unsupported currency: {pq_currency}")
+
         await pre_checkout_query.answer(ok=True)
     except Exception as e:
         logging.error(f"[Payment] PreCheckoutQuery validation failure: {e}")
@@ -57,13 +181,52 @@ async def process_successful_payment(message: Message) -> None:
 
     lang = lang_from_user(message.from_user)
     user_id = message.from_user.id
+    raw_uname = getattr(message.from_user, "username", None)
+    username = raw_uname if isinstance(raw_uname, str) else None
 
     try:
-        OrderPayload.model_validate_json(successful_payment.invoice_payload)
+        payload = OrderPayload.model_validate_json(successful_payment.invoice_payload)
     except Exception as e:
         logging.error(f"[Payment] Payload parse failure: {e}")
-        await _safe_answer(message, t("err_payment_parse", lang))
+        await _safe_answer(message, t("err_payment_parse", lang), parse_mode=None)
         return
+
+    if payload.user_id != user_id:
+        logging.error(
+            f"[Payment] Payload user_id mismatch: payload={payload.user_id}, sender={user_id}"
+        )
+        await _safe_answer(message, t("err_payment_parse", lang), parse_mode=None)
+        return
+
+    raw_charge = getattr(successful_payment, "telegram_payment_charge_id", None)
+    charge_id = raw_charge.strip() if isinstance(raw_charge, str) else ""
+
+    raw_amount = getattr(successful_payment, "total_amount", None)
+    if isinstance(raw_amount, int) and not isinstance(raw_amount, bool) and raw_amount > 0:
+        if raw_amount != payload.amount:
+            logging.warning(
+                f"[Payment] Amount mismatch after charge: paid={raw_amount}, payload={payload.amount}"
+            )
+        amount_stars = raw_amount
+    else:
+        amount_stars = payload.amount
+
+    raw_currency = getattr(successful_payment, "currency", None)
+    currency = raw_currency if isinstance(raw_currency, str) and raw_currency else "XTR"
+
+    if charge_id:
+        recorded = await _safe_record_payment(
+            telegram_payment_charge_id=charge_id,
+            user_id=user_id,
+            amount_stars=amount_stars,
+            sku=payload.sku,
+            currency=currency,
+            execution_id=payload.execution_id,
+            status="processing",
+        )
+        if recorded is False:
+            logging.info(f"[Payment] Duplicate charge_id ignored: {charge_id}")
+            return
 
     await delete_pending_execution(user_id)
 
@@ -76,13 +239,19 @@ async def process_successful_payment(message: Message) -> None:
         )
     except Exception as e:
         logging.error(f"[Payment] run_full_reading after payment failed: {e}")
-        await _safe_answer(message, t("err_payment_resume", lang))
+        compensated = await _safe_compensate_user(user_id, username)
+        await _safe_update_payment_status(charge_id, "compensated" if compensated else "failed")
+        err_key = "err_payment_compensated" if compensated else "err_payment_failed_with_id"
+        await _safe_answer(message, t(err_key, lang, charge_id=charge_id or "n/a"), parse_mode=None)
         return
 
     status = str(getattr(resumed, "status", "")).upper()
     if not status.endswith("SUCCESS"):
         logging.error(f"[Payment] run ended with status={status}")
-        await _safe_answer(message, t("err_payment_incomplete", lang))
+        compensated = await _safe_compensate_user(user_id, username)
+        await _safe_update_payment_status(charge_id, "compensated" if compensated else "failed")
+        err_key = "err_payment_compensated" if compensated else "err_payment_failed_with_id"
+        await _safe_answer(message, t(err_key, lang, charge_id=charge_id or "n/a"), parse_mode=None)
         return
 
     cards_text = ""
@@ -116,6 +285,11 @@ async def process_successful_payment(message: Message) -> None:
         paid=1,
         execution_id=resumed_id or None,
         trace_hash=trace_hash,
+    )
+    await _safe_update_payment_status(
+        charge_id,
+        "completed",
+        execution_id=resumed_id or payload.execution_id,
     )
 
     image_paths = [CARDS_DIR / f for f in card_files]

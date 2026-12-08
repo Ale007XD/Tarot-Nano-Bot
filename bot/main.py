@@ -25,6 +25,7 @@ _USER_COMMANDS_RU = [
     BotCommand(command="verify", description="✅ Проверить расклад по хэшу"),
     BotCommand(command="trace", description="🔬 Посмотреть FSM-трейс расклада"),
     BotCommand(command="invite", description="🎁 Пригласить друга"),
+    BotCommand(command="paysupport", description="⭐ Поддержка по оплате"),
 ]
 
 _USER_COMMANDS_EN = [
@@ -36,6 +37,7 @@ _USER_COMMANDS_EN = [
     BotCommand(command="verify", description="✅ Verify reading by hash"),
     BotCommand(command="trace", description="🔬 View FSM trace for a reading"),
     BotCommand(command="invite", description="🎁 Invite a friend"),
+    BotCommand(command="paysupport", description="⭐ Payment support"),
 ]
 
 _POLLING_BACKOFF = BackoffConfig(min_delay=5.5, max_delay=30.0, factor=1.5, jitter=0.2)
