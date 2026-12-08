@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import asyncio
-from datetime import datetime, timedelta
+from datetime import UTC, datetime, timedelta
 from typing import Any
 
 import aiosqlite
@@ -17,6 +17,8 @@ from aiogram.types import CallbackQuery, FSInputFile, InlineKeyboardMarkup, Mess
 from bot.config import ADMIN_ID
 from bot.database import (
     DB_PATH,
+    create_promo_code,
+    deactivate_promo_code,
     get_daily_sales_series,
     get_funnel_and_retention_stats,
     get_payment_by_charge_id,
@@ -26,6 +28,7 @@ from bot.database import (
     get_source_attribution_stats,
     get_top_users,
     increment_free_spreads,
+    list_promo_codes,
     update_payment_status,
 )
 from bot.keyboards import (
@@ -51,6 +54,13 @@ from bot.services.pricing import (
     reset_price_stars,
     set_price_stars,
 )
+from bot.services.promos import (
+    MAX_PROMO_CREDITS,
+    MAX_PROMO_DAYS,
+    MAX_PROMO_USES,
+    MIN_PROMO_CREDITS,
+    MIN_PROMO_USES,
+)
 
 
 def _is_admin(event: Message | CallbackQuery) -> bool:
@@ -75,8 +85,11 @@ async def admin_help(message: Message) -> None:
         "🔑 /setkey <provider> <key> — Загрузить API-ключ\n"
         "🧠 /setmodel <provider> <model> — Установить модель\n"
         "🔢 /setpriority <provider> <N> — Приоритет провайдера\n\n"
-        "🏷 /price — Текущая цена расклада в Stars\n"
-        "🏷 /setprice <stars|reset> — Изменить цену расклада без рестарта\n"
+        "🏷 /price — Текущие цены раскладов и пакетов (Stars)\n"
+        "🏷 /setprice <sku> <stars|reset> — Изменить цену без рестарта\n"
+        "🎟 /newpromo <КОД> <расклады> <лимит> [дней] — Создать промокод\n"
+        "🎟 /promos — Список промокодов и активаций\n"
+        "⛔ /delpromo <КОД> — Отключить промокод\n"
         "📈 /stats — Статистика рантайма\n"
         "🎯 /sources [дни] — Атрибуция и выручка по источникам\n"
         "📊 /funnel [дни|all] — Воронка, D1/D7 Retention и рефералка\n"
@@ -1162,3 +1175,117 @@ async def handle_custom_model_input(message: Message, state: FSMContext) -> None
         parse_mode=None,
         reply_markup=kb,
     )
+
+
+@router.message(Command("newpromo"))
+async def admin_newpromo(message: Message, command: CommandObject | None = None) -> None:
+    raw_args = command.args if (command is not None and command.args is not None) else ""
+    parts = raw_args.split()
+    if len(parts) not in (3, 4):
+        await message.answer(
+            "❗ Формат: /newpromo <КОД> <расклады> <лимит> [дней]\n"
+            "Пример: /newpromo TAROT5 2 100 30\n"
+            f"Допустимо: +{MIN_PROMO_CREDITS}..{MAX_PROMO_CREDITS} раскл., "
+            f"лимит {MIN_PROMO_USES}..{MAX_PROMO_USES}, дней 1..{MAX_PROMO_DAYS}.",
+            parse_mode=None,
+        )
+        return
+
+    try:
+        credits = int(parts[1])
+        max_uses = int(parts[2])
+        expires_days = int(parts[3]) if len(parts) == 4 else None
+    except ValueError:
+        await message.answer(
+            "❗ <расклады>, <лимит> и [дней] должны быть целыми числами.",
+            parse_mode=None,
+        )
+        return
+
+    created_by = message.from_user.id if message.from_user else None
+    res = await create_promo_code(
+        parts[0],
+        credits,
+        max_uses,
+        expires_days=expires_days,
+        created_by=created_by,
+    )
+    if not res.get("ok"):
+        reason = str(res.get("reason", ""))
+        err_msgs = {
+            "exists": f"❌ Промокод {res.get('code', '')} уже существует.",
+            "invalid_code": "❌ Код должен содержать 3–32 символа (A–Z, 0–9, _, -).",
+            "invalid_credits": (
+                f"❌ Кол-во раскладов должно быть от {MIN_PROMO_CREDITS} до {MAX_PROMO_CREDITS}."
+            ),
+            "invalid_max_uses": (
+                f"❌ Лимит активаций должен быть от {MIN_PROMO_USES} до {MAX_PROMO_USES}."
+            ),
+            "invalid_days": f"❌ Срок действия должен быть от 1 до {MAX_PROMO_DAYS} дней.",
+        }
+        await message.answer(
+            err_msgs.get(reason, "❌ Не удалось создать промокод."),
+            parse_mode=None,
+        )
+        return
+
+    code = str(res["code"])
+    exp_ts = res.get("expires_at")
+    expiry_text = (
+        datetime.fromtimestamp(int(exp_ts), tz=UTC).strftime("%d.%m.%Y UTC")
+        if exp_ts is not None
+        else "бессрочно"
+    )
+    await message.answer(
+        f"✅ Промокод {code} создан!\n"
+        f"• Бонус: +{credits} раскл.\n"
+        f"• Лимит активаций: {max_uses}\n"
+        f"• Срок: {expiry_text}\n\n"
+        f"Команда для пользователя:\n/promo {code}",
+        parse_mode=None,
+    )
+
+
+@router.message(Command("promos"))
+async def admin_promos(message: Message) -> None:
+    promos = await list_promo_codes(limit=20)
+    if not promos:
+        await message.answer(
+            "🎟 Промокоды ещё не созданы.\nСоздать: /newpromo <КОД> <расклады> <лимит> [дней]",
+            parse_mode=None,
+        )
+        return
+
+    now_ts = int(datetime.now(UTC).timestamp())
+    lines = ["🎟 Промокоды (последние 20)", ""]
+    for p in promos:
+        expired = p["expires_at"] is not None and now_ts >= int(p["expires_at"])
+        exhausted = int(p["used_count"]) >= int(p["max_uses"])
+        icon = "⏰" if expired else ("⛔" if (not p["active"] or exhausted) else "✅")
+        exp_part = (
+            f" · до {datetime.fromtimestamp(int(p['expires_at']), tz=UTC).strftime('%d.%m.%Y')}"
+            if p["expires_at"] is not None
+            else ""
+        )
+        lines.append(
+            f"{icon} {p['code']}: +{p['credits']} раскл. · "
+            f"{p['used_count']}/{p['max_uses']}{exp_part}"
+        )
+
+    await message.answer("\n".join(lines), parse_mode=None)
+
+
+@router.message(Command("delpromo"))
+async def admin_delpromo(message: Message, command: CommandObject | None = None) -> None:
+    raw_args = command.args if (command is not None and command.args is not None) else ""
+    parts = raw_args.split()
+    if len(parts) != 1:
+        await message.answer("❗ Формат: /delpromo <КОД>", parse_mode=None)
+        return
+
+    ok = await deactivate_promo_code(parts[0])
+    if ok:
+        clean_code = parts[0].strip().lstrip("#").upper()
+        await message.answer(f"⛔ Промокод {clean_code} отключён.", parse_mode=None)
+    else:
+        await message.answer("❌ Активный промокод с таким кодом не найден.", parse_mode=None)

@@ -14,7 +14,18 @@ from aiogram.utils.backoff import BackoffConfig
 
 from bot.config import REMINDER_ENABLED, TELEGRAM_TOKEN
 from bot.database import init_db
-from bot.handlers import admin, history, payment, referral, reminder, share, showcase, start, tarot
+from bot.handlers import (
+    admin,
+    history,
+    payment,
+    referral,
+    reminder,
+    share,
+    shop,
+    showcase,
+    start,
+    tarot,
+)
 from bot.keyboards import set_bot_username
 from bot.services.reminder_scheduler import reminder_loop
 
@@ -23,6 +34,8 @@ _USER_COMMANDS_RU = [
     BotCommand(command="draw", description="🃏 Карта дня"),
     BotCommand(command="full_reading", description="🔮 Полный расклад"),
     BotCommand(command="spreads", description="🃏 Выбрать формат расклада"),
+    BotCommand(command="packs", description="📦 Пакеты раскладов"),
+    BotCommand(command="promo", description="🎟 Ввести промокод"),
     BotCommand(command="reminder", description="🔔 Напоминание и серия"),
     BotCommand(command="history", description="📜 История раскладов"),
     BotCommand(command="invite", description="🎁 Пригласить друга (+1 расклад)"),
@@ -35,6 +48,8 @@ _USER_COMMANDS_EN = [
     BotCommand(command="draw", description="🃏 Card of the day"),
     BotCommand(command="full_reading", description="🔮 Full reading"),
     BotCommand(command="spreads", description="🃏 Choose spread format"),
+    BotCommand(command="packs", description="📦 Reading packs"),
+    BotCommand(command="promo", description="🎟 Redeem promo code"),
     BotCommand(command="reminder", description="🔔 Daily reminder & streak"),
     BotCommand(command="history", description="📜 Reading history"),
     BotCommand(command="invite", description="🎁 Invite a friend (+1 reading)"),
@@ -63,6 +78,7 @@ async def main() -> None:
     dp.include_router(showcase.router)
     dp.include_router(share.router)
     dp.include_router(reminder.router)
+    dp.include_router(shop.router)
     dp.include_router(tarot.router)
     dp.include_router(payment.router)
     dp.include_router(referral.router)

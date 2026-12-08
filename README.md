@@ -6,18 +6,37 @@ Telegram-бот для таро-раскладов с детерминирова
 
 ## ✨ Ключевые возможности
 
-- **Мультипровайдерный LLM-клиент (`LiteLLM`)**:
-  - Поддержка 4 провайдеров из коробки: **OpenRouter**, **Groq**, **OpenAI**, **Google Gemini**.
-  - Автоматический фоллбэк по приоритетам при сбоях, таймаутах, лимитах (`429`) и ошибках авторизации (`401`/`403`).
-  - Умная обработка `429 Rate Limit` (ожидание коротких `try again in ...` до 15 сек или мгновенное переключение на следующий провайдер).
-  - Фоновый и ручной **Health Check** каждого провайдера, статусы `healthy` / `degraded` / `down` и авто-восстановление.
-- **Горячее управление ключами и моделями из Telegram**:
-  - Админ меняет API-ключи, активные модели (из пресетов или произвольный `model_id`), приоритеты фоллбэка и вкл/выкл провайдеров без перезапуска бота.
-  - Все настройки сохраняются в SQLite (`llm_providers`), а сообщения с секретными ключами автоматически удаляются из чата.
-- **Детерминированный FSM-рантайм (`llm-nano-vm`)**:
-  - **Карта дня (`/draw`)**: детерминированный выбор `SHA-256(user_id:date:salt) % 78` + управляемая LLM-интерпретация.
-  - **Полный расклад (`Прошлое • Настоящее • Будущее`)**: проверка баланса бесплатных попыток → расклад из 3 карт или инвойс **69 Telegram Stars** → выдача расклада и бонус `+1` попытка за шеринг.
-  - Прозрачная верификация каждого расклада по хэшу трейса (`/my_traces`, `/verify <hash>`, `/trace <hash>`).
+### Таро-расклады, пакеты и монетизация
+- **Карта дня (`/draw`)**:
+  - Детерминированный выбор `SHA-256(user_id:date:salt) % 78` + кэш результата на день и язык (`card_of_day_cache`).
+  - Честная paywall-кнопка: показывает оставшиеся бесплатные расклады или актуальную цену в Stars.
+- **4 формата раскладов (`/spreads`, `/full_reading`)**:
+  - ⚡ **Да / Нет** (`yes_no`, 1 карта, `29★` или с бесплатного баланса)
+  - 🔮 **Прошлое • Настоящее • Будущее** (`past_present_future`, SKU `full_reading`, 3 карты, `69★` или с бесплатного баланса)
+  - ⚖️ **Выбор А или Б** (`choice_ab`, 3 карты, `69★` или с бесплатного баланса)
+  - ❤️ **Глубокий разбор любви** (`love_deep`, 5 карт, `119★`, только за Stars)
+  - Выбор темы в 1 тап (`❤️ Любовь`, `💼 Карьера`, `⚖️ Выбор`, `🔮 Общий`) или персональный вопрос (FSM + санитизация от prompt-инъекций).
+- **Пакеты раскладов (`/packs`) и промокоды (`/promo`)**:
+  - Пакеты кредитов **3 расклада (`pack_3`, `169★`)** и **10 раскладов (`pack_10`, `490★`)**: баланс не сгорает и подходит для `yes_no`, `past_present_future` и `choice_ab`.
+  - Активация партнёрских и рекламных промокодов `/promo <КОД>` (1 активация на пользователя, защита от повторного использования и перерасхода).
+- **Telegram Stars (`XTR`) комплаенс и надёжность**:
+  - Полный леджер платежей `payments` с проверкой `user_id` / `amount` / `currency` и идемпотентностью по `telegram_payment_charge_id`.
+  - Автоматическая компенсация `+1` расклада при сбое LLM после оплаты, команда поддержки `/paysupport` и возврат Stars через `/refund <user_id> <charge_id>`.
+
+### Удержание и рефералка
+- **Ежедневные opt-in напоминания (`/reminder`) и streak-механика**:
+  - Подписка строго по желанию пользователя через `/reminder` или кнопку под «Картой дня».
+  - Выбор времени (пресеты или `/reminder ЧЧ:ММ`) и часового пояса (`UTC`, `UTC+3` и др.).
+  - Умный планировщик: не дублирует отправку в течение дня, пропускает уведомление, если карта уже вытянута сегодня, и автоматически отключает напоминание при блокировке бота.
+  - За каждые `STREAK_REWARD_DAYS` (по умолчанию `7`) дней подряд начисляется `+1` бесплатный расклад.
+- **Честная реферальная программа (`/invite`)**:
+  - Защита от самореферала и накрутки: бонус `+1` пригласившему выдаётся только после первой реальной «Карты дня» приглашённого друга.
+
+### LLM, аналитика и детерминизм
+- **Мультипровайдерный LLM-клиент (`LiteLLM`)**: **OpenRouter**, **Groq**, **OpenAI**, **Google Gemini** с приоритетным фоллбэком, обработкой `429 Rate Limit`, автопроверкой здоровья (`healthy` / `degraded` / `down`) и горячим управлением из Telegram (`/llm`, `/setkey`, `/setmodel`, `/setpriority`).
+- **Атрибуция трафика и продуктовая воронка**: разбор диплинков `/start ref_<id>`, `/start src_<tag>`, `/start utm_<tag>`, когорты `D1`/`D7` retention и отчёты `/sources`, `/funnel`, `/link`, `/stats`.
+- **Динамические цены**: базовые цены задаются в `.env`, а меняются мгновенно без рестарта через SQLite (`/price`, `/setprice`).
+- **Прозрачная верификация колоды**: `/my_traces`, `/verify <hash>`, `/trace <hash>`, `/fairness`.
 
 ---
 
@@ -26,40 +45,79 @@ Telegram-бот для таро-раскладов с детерминирова
 ```text
 Tarot-Nano-Bot/
 ├── bot/
-│   ├── config.py                # Загрузка .env и дефолтных параметров
-│   ├── database.py              # SQLite (WAL): users, readings, referrals, pending_executions, llm_providers
-│   ├── i18n.py                  # Локализация интерфейса (RU / EN)
-│   ├── keyboards.py             # Пользовательские и админские Inline-клавиатуры
-│   ├── main.py                  # Точка входа aiogram + инициализация БД и LLM-клиента
-│   ├── vm_runner.py             # Фабрика ExecutionVM и запуск FSM-программ
+│   ├── config.py                    # Загрузка .env и дефолтных параметров
+│   ├── database.py                  # SQLite (WAL): users, readings, payments, promos, streaks, reminders, analytics
+│   ├── i18n.py                      # Локализация интерфейса (RU / EN)
+│   ├── keyboards.py                 # Пользовательские и админские Inline-клавиатуры
+│   ├── main.py                      # Точка входа aiogram + slash-меню + reminder_loop
+│   ├── vm_runner.py                 # Фабрика ExecutionVM и запуск FSM-программ
 │   ├── handlers/
-│   │   ├── admin.py             # Админка, аналитика и управление LLM/ключами/моделями
-│   │   ├── tarot.py             # Карта дня и полный расклад
-│   │   ├── payment.py           # Оплата Telegram Stars (XTR)
-│   │   ├── history.py           # История раскладов
-│   │   ├── showcase.py          # Верификация FSM-трейсов (/my_traces, /verify, /trace)
-│   │   ├── referral.py          # Реферальная программа
-│   │   ├── share.py             # Бонус за шеринг расклада
-│   │   └── start.py             # Приветствие и реферальный старт
-│   ├── programs/                # Декларативные FSM-программы nano-vm
+│   │   ├── admin.py                 # Админка, аналитика, цены, промокоды, возвраты, LLM-пульт
+│   │   ├── tarot.py                 # Карта дня, 4 формата раскладов, темы и вопросы (FSM)
+│   │   ├── shop.py                  # Магазин пакетов раскладов (/packs) и промокоды (/promo)
+│   │   ├── reminder.py              # Opt-in напоминания (/reminder) и streak-панель
+│   │   ├── payment.py               # Оплата Telegram Stars (XTR), бандлы и /paysupport
+│   │   ├── history.py               # История раскладов (/history)
+│   │   ├── showcase.py              # Верификация FSM-трейсов и честность (/fairness, /verify, /trace)
+│   │   ├── referral.py              # Реферальная ссылка и статистика (/invite)
+│   │   ├── share.py                 # Обработка legacy share callback
+│   │   └── start.py                 # Приветствие и first-touch атрибуция /start
+│   ├── programs/                    # Декларативные FSM-программы nano-vm (card_of_the_day, full_reading, spread_reading)
 │   ├── services/
-│   │   ├── llm_client.py        # MultiProviderLLMClient + MultiProviderLLMAdapter (LiteLLM)
-│   │   ├── llm_service.py       # Сервисная обёртка генерации расклада
-│   │   └── payment_service.py   # Выставление счетов в Telegram Stars
-│   ├── tools/                   # Детерминированные инструменты колоды, баланса и сохранения
-│   └── observatory/             # Аналитика конверсии и состояний рантайма
-├── assets/cards/                # Изображения 78 карт Райдера–Уэйта (опционально)
-├── tests/                       # Набор unit и интеграционных тестов (pytest + моки LLM)
-└── .env.example                 # Шаблон переменных окружения
+│   │   ├── llm_client.py            # MultiProviderLLMClient + MultiProviderLLMAdapter (LiteLLM)
+│   │   ├── llm_service.py           # Сервисная обёртка генерации расклада
+│   │   ├── spreads.py               # Каталог форматов раскладов и промпт-правила позиций
+│   │   ├── bundles.py               # Каталог пакетов кредитов (pack_3, pack_10) и расчёт выгоды
+│   │   ├── promos.py                # Нормализация и валидация промокодов
+│   │   ├── pricing.py               # Живые цены Stars (.env + SQLite bot_settings)
+│   │   ├── payment_service.py       # Инвойсы Telegram Stars (одиночные расклады и пакеты)
+│   │   ├── attribution.py           # Парсер /start payload и генератор UTM/src-ссылок
+│   │   ├── retention.py             # Чистая математика streak-серий, таймзон и окон уведомлений
+│   │   ├── reminder_scheduler.py    # Фоновый планировщик opt-in напоминаний
+│   │   ├── tarot_prompts.py         # Темы раскладов и санитизация вопросов пользователя
+│   │   └── tarot_engine.py          # Загрузка карт из локальных ассетов
+│   ├── tools/                       # Детерминированные инструменты колоды, баланса и сохранения
+│   └── observatory/                 # Аналитика конверсии и состояний рантайма
+├── assets/cards/                    # Изображения 78 карт Райдера–Уэйта
+├── tests/                           # Unit- и интеграционные тесты (pytest + моки LLM)
+├── .github/workflows/               # CI (ruff + mypy --strict + pytest) и деплой
+├── Dockerfile                       # Контейнерный образ
+├── docker-compose.yml               # Docker Compose (том ./data:/app/data + healthcheck)
+├── healthcheck.py                   # Read-only проверка доступности SQLite для Docker
+└── .env.example                     # Шаблон переменных окружения
 ```
+
+---
+
+## ⚙️ Переменные окружения (`.env`)
+
+Скопируйте шаблон `cp .env.example .env`:
+
+| Переменная | Назначение | По умолчанию |
+| --- | --- | --- |
+| `TELEGRAM_TOKEN` | Токен бота от `@BotFather` | — (обязательно) |
+| `ADMIN_ID` | Числовой Telegram ID администратора (`@userinfobot`) | `0` |
+| `SUPPORT_CONTACT` | Контакт поддержки в `/paysupport` (например `@support`) | пусто |
+| `OPENROUTER_API_KEY`, `GROQ_API_KEY`, `OPENAI_API_KEY`, `GEMINI_API_KEY` | Ключи LLM-провайдеров (можно загрузить позже через `/llm` или `/setkey`) | пусто |
+| `LLM_MODEL` | Стартовая модель для seed-конфигурации | `openrouter/google/gemini-2.0-flash-001` |
+| `LLM_TEMPERATURE`, `LLM_MAX_TOKENS`, `LLM_TIMEOUT` | Параметры генерации LLM | `0.7` / `1024` / `45.0` |
+| `DB_PATH` | Путь к SQLite БД (в Docker — внутри примонтированной папки `/app/data`) | `/app/data/tarot.db` (если есть `/app/data`) или `data/tarot.db` |
+| `TAROT_SALT` | Криптографическая соль детерминированной «Карты дня» | `TAROT_GOVERNANCE_SALT_2026` |
+| `READING_PRICE_STARS` | Цена расклада «Прошлое • Настоящее • Будущее» (`full_reading`) | `69` |
+| `YES_NO_PRICE_STARS` | Цена расклада «Да / Нет» (`yes_no`) | `29` |
+| `CHOICE_PRICE_STARS` | Цена расклада «Выбор А или Б» (`choice_ab`) | `69` |
+| `LOVE_DEEP_PRICE_STARS` | Цена расклада «Глубокий разбор любви» (`love_deep`) | `119` |
+| `PACK_3_PRICE_STARS` | Цена пакета на 3 расклада (`pack_3`) | `169` |
+| `PACK_10_PRICE_STARS` | Цена пакета на 10 раскладов (`pack_10`) | `490` |
+| `REMINDER_ENABLED` | Включить фоновый планировщик ежедневных напоминаний | `true` |
+| `REMINDER_POLL_SECONDS` | Интервал опроса расписания напоминаний (сек, минимум `10`) | `60` |
+| `STREAK_REWARD_DAYS` | Через сколько дней серии подряд выдаётся `+1` бесплатный расклад | `7` |
 
 ---
 
 ## 🚀 Быстрый старт и развёртывание
 
-### 1. Подготовка окружения
-
-Требуется **Python 3.11+** (рекомендуется 3.12+).
+### 1. Локальный запуск (Python 3.12+)
 
 ```bash
 git clone <repo_url> Tarot-Nano-Bot
@@ -69,35 +127,23 @@ python3 -m venv .venv
 source .venv/bin/activate
 
 pip install -U pip
-# Если в репозитории используется pyproject.toml / requirements.txt:
-pip install -e ".[dev]"  # либо pip install -r requirements.txt
-```
-
-Минимальный список runtime-зависимостей (если ставится вручную):
-```bash
-pip install aiogram aiosqlite python-dotenv pydantic httpx litellm llm-nano-vm
-```
-
-### 2. Настройка `.env`
-
-```bash
+pip install -r requirements.txt
 cp .env.example .env
-```
-
-Заполните обязательные поля в `.env`:
-- `TELEGRAM_TOKEN` — токен бота от `@BotFather`.
-- `ADMIN_ID` — ваш числовой Telegram ID (можно узнать через `@userinfobot`).
-- API-ключи (`OPENROUTER_API_KEY`, `GROQ_API_KEY`, `OPENAI_API_KEY`, `GEMINI_API_KEY`) можно указать сразу в `.env` **или** загрузить позже прямо через интерфейс бота командой `/llm` / `/setkey`.
-
-### 3. Запуск локально
-
-```bash
+# Заполните TELEGRAM_TOKEN и ADMIN_ID в .env
 python -m bot.main
 ```
 
-### 4. Production-деплой через `systemd` (Linux VPS)
+### 2. Деплой в Docker / Docker Compose (рекомендуется)
 
-Создайте unit-файл `/etc/systemd/system/tarot-bot.service`:
+> **Важно для SQLite WAL:** монтируйте именно **папку** (`./data:/app/data` при `DB_PATH=/app/data/tarot.db`), чтобы не потерять файлы `tarot.db-wal` и `tarot.db-shm` с ключами провайдеров, настройками цен и промокодами.
+
+```bash
+mkdir -p data
+cp .env.example .env
+docker compose up -d --build
+```
+
+### 3. Production-деплой через `systemd` (Linux VPS)
 
 ```ini
 [Unit]
@@ -120,69 +166,52 @@ StandardError=append:/opt/Tarot-Nano-Bot/bot.log
 WantedBy=multi-user.target
 ```
 
-Активируйте и запустите сервис:
-
 ```bash
 sudo systemctl daemon-reload
 sudo systemctl enable --now tarot-bot
 sudo systemctl status tarot-bot
 ```
 
-> Запись вывода в `bot.log` позволяет скачивать последние 500 строк логов прямо в Telegram командой `/getlogs`.
-
-### 5. Деплой в Docker
-
-> **Важно для SQLite WAL и ключей провайдеров:** монтируйте **папку** (например `./data:/app/data` и `DB_PATH=/app/data/tarot.db`), а не одиночный файл `tarot.db`. SQLite в режиме WAL создаёт рядом файлы `tarot.db-wal` и `tarot.db-shm`, а загруженные админом ключи и модели хранятся в таблице `llm_providers` внутри этой БД.
-
-```bash
-mkdir -p data
-docker run -d \
-  --name tarot-bot \
-  --restart unless-stopped \
-  --env-file .env \
-  -e DB_PATH=/app/data/tarot.db \
-  -v "$(pwd)/data:/app/data" \
-  tarot-nano-bot:latest
-```
-
 ---
 
-## 🤖 Управление LLM и ключами (для администратора)
+## 📱 Команды бота
 
-Откройте диалог с ботом с аккаунта `ADMIN_ID`:
+### Для пользователей
+- `/start` — главное меню и онбординг
+- `/draw` — 🃏 Карта дня
+- `/full_reading [вопрос]` — 🔮 Полный расклад из 3 карт (тема или вопрос)
+- `/spreads` — 🃏 Каталог всех форматов раскладов (Да/Нет, Выбор А/Б, Любовь 5 карт)
+- `/packs` — 📦 Пакеты раскладов за Stars (`3` и `10` шт. со скидкой)
+- `/promo <КОД>` — 🎟 Активация промокода на бесплатные расклады
+- `/reminder [ЧЧ:ММ|on|off]` — 🔔 Настройка ежедневных напоминаний и просмотр streak-серии
+- `/history` — 📜 История раскладов
+- `/invite` — 🎁 Реферальная ссылка и статистика приглашений
+- `/fairness` — 🔐 Объяснение детерминированной колоды
+- `/paysupport` — ⭐ Поддержка по платежам Telegram Stars
 
-### Интерактивное меню
-- `/admin` — главная админ-панель с кнопкой **«🤖 Управление LLM и ключами»**.
-- `/llm` (или `/providers`) — дашборд всех 4 провайдеров (**OpenRouter**, **Groq**, **OpenAI**, **Google Gemini**):
-  - **🔑 Загрузить / сменить API-ключ** — отправьте ключ сообщением; бот автоматически удалит сообщение с секретом из чата, проверит ключ и сохранит его в SQLite.
-  - **🧠 Выбрать модель** — выберите модель из списка пресетов или нажмите **«✏️ Ввести свою модель вручную»** (поддерживается любой валидный ID модели провайдера, например `deepseek/deepseek-r1:free`, `llama-3.3-70b-versatile`, `gpt-4.1-mini`, `gemini-2.5-pro`).
-  - **⬆️ / ⬇️ Приоритет** — изменение порядка обхода провайдеров при фоллбэке (`#1` — основной).
-  - **⏸ / ▶️ Включить / Выключить** — временное отключение провайдера без удаления ключа.
-  - **🩺 Проверить** — мгновенный health-check выбранного или всех провайдеров.
+Дополнительные команды верификации трейсов (скрыты из пользовательского slash-меню): `/my_traces`, `/verify <hash>`, `/trace <hash>`.
 
-### Быстрые команды
-- `/setkey <openrouter|groq|openai|gemini> <API_KEY>` — установить ключ одной командой (сообщение автоудаляется).
-- `/setmodel <openrouter|groq|openai|gemini> <model_id>` — сменить активную модель провайдера.
-- `/setpriority <openrouter|groq|openai|gemini> <N>` — задать позицию провайдера в очереди фоллбэка (`1..4`).
-
-### Прочие команды администратора
-- `/stats` — статистика пользователей, оплат Stars и конверсии FSM-состояний.
-- `/users` — топ пользователей по числу раскладов и оплат.
-- `/traces` — последние 20 раскладов с хэшами трейсов.
-- `/give <user_id> <кол-во>` — начислить бесплатные расклады пользователю.
-- `/broadcast <текст>` — рассылка сообщения всем пользователям.
-- `/getdb` — выгрузить файл SQLite базы данных.
-- `/getlogs` — выгрузить последние 500 строк `bot.log`.
+### Для администратора (`ADMIN_ID`)
+- `/admin` — панель управления и список всех админ-команд
+- `/llm` (`/providers`), `/setkey`, `/setmodel`, `/setpriority` — горячее управление 4 LLM-провайдерами и ключами (сообщения с ключами автоудаляются)
+- `/price` — просмотр текущих цен всех SKU (`.env` vs SQLite override)
+- `/setprice <число>` или `/setprice <sku> <число|reset>` — мгновенная смена цены для `full_reading`, `yes_no`, `choice_ab`, `love_deep`, `pack_3`, `pack_10`
+- `/newpromo <КОД> <расклады> <лимит> [дней]` — создание промокода
+- `/promos` — список промокодов и счётчиков активаций
+- `/delpromo <КОД>` — отключение промокода
+- `/stats` — выручка, конверсия, активные напоминания/серии и график продаж
+- `/sources [дни]`, `/funnel [дни|all]`, `/link <метка>` — атрибуция по каналам, когорты D1/D7 и UTM-генератор
+- `/users`, `/traces`, `/payments`, `/refund <user_id> <charge_id>`, `/give <user_id> <кол-во>`, `/broadcast <текст>`, `/getdb`, `/getlogs`
 
 ---
 
 ## 🧪 Тестирование и проверки качества
 
-Все LLM-вызовы и HTTP-проверки здоровья в тестах полностью замоканы (внешние API-ключи не требуются):
+Все LLM-вызовы и проверки здоровья в тестах полностью замоканы (внешние API-ключи не требуются):
 
 ```bash
-pytest -v
 ruff check .
 ruff format --check .
-mypy bot/ tests/
+mypy --ignore-missing-imports --strict bot/
+PYTHONPATH=. pytest -v
 ```

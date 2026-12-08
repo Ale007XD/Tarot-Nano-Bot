@@ -1,5 +1,15 @@
 """Хендлеры бота"""
 
-from . import history, payment, referral, reminder, share, showcase, start, tarot
+from . import history, payment, referral, reminder, share, shop, showcase, start, tarot
 
-__all__ = ["start", "tarot", "payment", "referral", "reminder", "history", "showcase", "share"]
+__all__ = [
+    "start",
+    "tarot",
+    "payment",
+    "referral",
+    "reminder",
+    "shop",
+    "history",
+    "showcase",
+    "share",
+]
