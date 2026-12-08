@@ -38,6 +38,16 @@ YES_NO_PRICE_STARS: int = _int_env("YES_NO_PRICE_STARS", 29, minimum=1)
 CHOICE_PRICE_STARS: int = _int_env("CHOICE_PRICE_STARS", 69, minimum=1)
 LOVE_DEEP_PRICE_STARS: int = _int_env("LOVE_DEEP_PRICE_STARS", 119, minimum=1)
 
+# Retention (Daily opt-in reminders & streak bonus)
+REMINDER_ENABLED: bool = os.getenv("REMINDER_ENABLED", "true").strip().lower() in (
+    "1",
+    "true",
+    "yes",
+    "on",
+)
+REMINDER_POLL_SECONDS: int = _int_env("REMINDER_POLL_SECONDS", 60, minimum=10)
+STREAK_REWARD_DAYS: int = _int_env("STREAK_REWARD_DAYS", 7, minimum=2)
+
 # DB
 default_db = "/app/data/tarot.db" if os.path.isdir("/app/data") else "data/tarot.db"
 DB_PATH: str = os.getenv("DB_PATH", default_db)

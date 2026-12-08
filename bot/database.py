@@ -4,7 +4,7 @@ from __future__ import annotations
 import json
 import os
 import time
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, date, datetime, timedelta
 from typing import Any
 
 import aiosqlite
@@ -50,9 +50,25 @@ __all__ = [
     "get_source_attribution_stats",
     "get_funnel_and_retention_stats",
     "get_daily_sales_series",
+    "record_daily_draw_streak",
+    "get_user_streak",
+    "get_user_reminder",
+    "upsert_user_reminder",
+    "get_enabled_reminders",
+    "has_drawn_card_on_dates",
+    "mark_reminder_sent",
+    "get_retention_stats",
 ]
 
+from bot import config as bot_config
 from bot.config import DB_PATH
+from bot.services.retention import (
+    DEFAULT_REMINDER_HOUR,
+    DEFAULT_REMINDER_MINUTE,
+    clamp_tz_offset,
+    compute_streak_transition,
+    default_tz_for_lang,
+)
 
 # ---------------------------------------------------------------------------
 # Schema init
@@ -265,6 +281,36 @@ async def init_db() -> None:
         )
         await db.execute(
             "CREATE UNIQUE INDEX IF NOT EXISTS idx_referrals_invited ON referrals(invited_id)"
+        )
+
+        # Daily Card of the Day streak state & milestone rewards
+        await db.execute("""
+            CREATE TABLE IF NOT EXISTS user_streaks(
+                user_id            INTEGER PRIMARY KEY,
+                current_streak     INTEGER NOT NULL DEFAULT 0,
+                longest_streak     INTEGER NOT NULL DEFAULT 0,
+                last_draw_date     TEXT,
+                total_draw_days    INTEGER NOT NULL DEFAULT 0,
+                last_reward_streak INTEGER NOT NULL DEFAULT 0,
+                updated_at         INTEGER NOT NULL DEFAULT (unixepoch())
+            )
+        """)
+
+        # Opt-in daily Card of the Day reminder settings
+        await db.execute("""
+            CREATE TABLE IF NOT EXISTS user_reminders(
+                user_id        INTEGER PRIMARY KEY,
+                enabled        INTEGER NOT NULL DEFAULT 0,
+                hour_local     INTEGER NOT NULL DEFAULT 9,
+                minute_local   INTEGER NOT NULL DEFAULT 0,
+                tz_offset_min  INTEGER NOT NULL DEFAULT 180,
+                language       TEXT NOT NULL DEFAULT 'en',
+                last_sent_date TEXT,
+                updated_at     INTEGER NOT NULL DEFAULT (unixepoch())
+            )
+        """)
+        await db.execute(
+            "CREATE INDEX IF NOT EXISTS idx_reminders_enabled ON user_reminders(enabled)"
         )
 
         await db.commit()
@@ -1308,3 +1354,359 @@ async def get_daily_sales_series(days: int = 7) -> list[tuple[str, int]]:
                 counts = {}
 
     return [(d.strftime("%m-%d"), counts.get(d.strftime("%Y-%m-%d"), 0)) for d in date_list]
+
+
+# ---------------------------------------------------------------------------
+# Retention: Daily Card of the Day Streaks & Opt-in Reminders
+# ---------------------------------------------------------------------------
+
+
+async def record_daily_draw_streak(
+    user_id: int,
+    draw_date: str,
+    reward_interval: int | None = None,
+) -> dict[str, int | bool | str]:
+    """Atomically record a daily draw streak step and credit +1 free spread at milestones."""
+    cfg_days = getattr(bot_config, "STREAK_REWARD_DAYS", 7)
+    raw_interval = reward_interval if reward_interval is not None else cfg_days
+    try:
+        interval = max(2, int(raw_interval))
+    except (TypeError, ValueError):
+        interval = 7
+
+    async with aiosqlite.connect(DB_PATH) as db:
+        await db.execute("BEGIN IMMEDIATE")
+        cur = await db.execute(
+            """
+            SELECT current_streak, longest_streak, last_draw_date, total_draw_days, last_reward_streak
+            FROM user_streaks
+            WHERE user_id = ?
+            LIMIT 1
+            """,
+            (user_id,),
+        )
+        row = await cur.fetchone()
+        if row is None:
+            prev_current = 0
+            prev_longest = 0
+            prev_last_date: str | None = None
+            prev_total_days = 0
+            prev_last_reward = 0
+        else:
+            prev_current = int(row[0] or 0)
+            prev_longest = int(row[1] or 0)
+            prev_last_date = str(row[2]) if row[2] else None
+            prev_total_days = int(row[3] or 0)
+            prev_last_reward = int(row[4] or 0)
+
+        update = compute_streak_transition(
+            prev_current=prev_current,
+            prev_longest=prev_longest,
+            prev_last_date=prev_last_date,
+            prev_total_days=prev_total_days,
+            prev_last_reward=prev_last_reward,
+            draw_date=draw_date,
+            reward_interval=interval,
+        )
+
+        if update.advanced:
+            await db.execute(
+                """
+                INSERT INTO user_streaks(
+                    user_id,
+                    current_streak,
+                    longest_streak,
+                    last_draw_date,
+                    total_draw_days,
+                    last_reward_streak,
+                    updated_at
+                )
+                VALUES(?, ?, ?, ?, ?, ?, unixepoch())
+                ON CONFLICT(user_id) DO UPDATE SET
+                    current_streak = excluded.current_streak,
+                    longest_streak = excluded.longest_streak,
+                    last_draw_date = excluded.last_draw_date,
+                    total_draw_days = excluded.total_draw_days,
+                    last_reward_streak = excluded.last_reward_streak,
+                    updated_at = unixepoch()
+                """,
+                (
+                    user_id,
+                    update.current_streak,
+                    update.longest_streak,
+                    update.last_draw_date,
+                    update.total_draw_days,
+                    update.last_reward_streak,
+                ),
+            )
+            if update.reward_granted:
+                await db.execute(
+                    "UPDATE users SET free_spreads = free_spreads + 1 WHERE user_id = ?",
+                    (user_id,),
+                )
+        await db.commit()
+
+    return {
+        "current_streak": update.current_streak,
+        "longest_streak": update.longest_streak,
+        "total_draw_days": update.total_draw_days,
+        "last_draw_date": update.last_draw_date,
+        "advanced": update.advanced,
+        "reward_granted": update.reward_granted,
+        "next_reward_in": update.next_reward_in,
+        "reward_interval": interval,
+    }
+
+
+async def get_user_streak(user_id: int) -> dict[str, int | str | None]:
+    """Return persisted streak counters for user_id (zeroed if no draws yet)."""
+    async with aiosqlite.connect(DB_PATH) as db:
+        cur = await db.execute(
+            """
+            SELECT current_streak, longest_streak, last_draw_date, total_draw_days
+            FROM user_streaks
+            WHERE user_id = ?
+            LIMIT 1
+            """,
+            (user_id,),
+        )
+        row = await cur.fetchone()
+    if row is None:
+        return {
+            "current_streak": 0,
+            "longest_streak": 0,
+            "last_draw_date": None,
+            "total_draw_days": 0,
+        }
+    return {
+        "current_streak": int(row[0] or 0),
+        "longest_streak": int(row[1] or 0),
+        "last_draw_date": str(row[2]) if row[2] else None,
+        "total_draw_days": int(row[3] or 0),
+    }
+
+
+async def get_user_reminder(user_id: int) -> dict[str, Any] | None:
+    """Return user's opt-in reminder configuration dict, or None if never configured."""
+    async with aiosqlite.connect(DB_PATH) as db:
+        cur = await db.execute(
+            """
+            SELECT user_id, enabled, hour_local, minute_local, tz_offset_min, language, last_sent_date
+            FROM user_reminders
+            WHERE user_id = ?
+            LIMIT 1
+            """,
+            (user_id,),
+        )
+        row = await cur.fetchone()
+    if row is None:
+        return None
+    return {
+        "user_id": int(row[0]),
+        "enabled": bool(row[1]),
+        "hour_local": int(row[2]),
+        "minute_local": int(row[3]),
+        "tz_offset_min": int(row[4]),
+        "language": str(row[5] or "en"),
+        "last_sent_date": str(row[6]) if row[6] else None,
+    }
+
+
+async def upsert_user_reminder(
+    user_id: int,
+    *,
+    enabled: bool | None = None,
+    hour_local: int | None = None,
+    minute_local: int | None = None,
+    tz_offset_min: int | None = None,
+    language: str | None = None,
+) -> dict[str, Any]:
+    """Create or update user's opt-in reminder settings, preserving omitted fields."""
+    async with aiosqlite.connect(DB_PATH) as db:
+        cur = await db.execute(
+            """
+            SELECT enabled, hour_local, minute_local, tz_offset_min, language, last_sent_date
+            FROM user_reminders
+            WHERE user_id = ?
+            LIMIT 1
+            """,
+            (user_id,),
+        )
+        existing = await cur.fetchone()
+
+        if language is not None and language.strip():
+            norm_lang = "ru" if language.strip().lower().startswith("ru") else "en"
+        elif existing is not None and existing[4]:
+            norm_lang = "ru" if str(existing[4]).strip().lower().startswith("ru") else "en"
+        else:
+            u_cur = await db.execute(
+                "SELECT language FROM users WHERE user_id = ? LIMIT 1",
+                (user_id,),
+            )
+            u_row = await u_cur.fetchone()
+            raw_u_lang = str(u_row[0]) if (u_row is not None and u_row[0]) else "en"
+            norm_lang = "ru" if raw_u_lang.strip().lower().startswith("ru") else "en"
+
+        final_enabled = (
+            bool(enabled)
+            if enabled is not None
+            else (bool(existing[0]) if existing is not None else False)
+        )
+        raw_h = (
+            hour_local
+            if hour_local is not None
+            else (int(existing[1]) if existing is not None else DEFAULT_REMINDER_HOUR)
+        )
+        raw_m = (
+            minute_local
+            if minute_local is not None
+            else (int(existing[2]) if existing is not None else DEFAULT_REMINDER_MINUTE)
+        )
+        raw_tz = (
+            tz_offset_min
+            if tz_offset_min is not None
+            else (int(existing[3]) if existing is not None else default_tz_for_lang(norm_lang))
+        )
+
+        final_h = max(0, min(23, int(raw_h)))
+        final_m = max(0, min(59, int(raw_m)))
+        final_tz = clamp_tz_offset(int(raw_tz))
+        last_sent_date = str(existing[5]) if (existing is not None and existing[5]) else None
+
+        await db.execute(
+            """
+            INSERT INTO user_reminders(
+                user_id,
+                enabled,
+                hour_local,
+                minute_local,
+                tz_offset_min,
+                language,
+                updated_at
+            )
+            VALUES(?, ?, ?, ?, ?, ?, unixepoch())
+            ON CONFLICT(user_id) DO UPDATE SET
+                enabled = excluded.enabled,
+                hour_local = excluded.hour_local,
+                minute_local = excluded.minute_local,
+                tz_offset_min = excluded.tz_offset_min,
+                language = excluded.language,
+                updated_at = unixepoch()
+            """,
+            (user_id, 1 if final_enabled else 0, final_h, final_m, final_tz, norm_lang),
+        )
+        await db.commit()
+
+    return {
+        "user_id": user_id,
+        "enabled": final_enabled,
+        "hour_local": final_h,
+        "minute_local": final_m,
+        "tz_offset_min": final_tz,
+        "language": norm_lang,
+        "last_sent_date": last_sent_date,
+    }
+
+
+async def get_enabled_reminders() -> list[dict[str, Any]]:
+    """Return all enabled reminder rows enriched with language and streak metadata."""
+    async with aiosqlite.connect(DB_PATH) as db:
+        cur = await db.execute(
+            """
+            SELECT
+                r.user_id,
+                r.hour_local,
+                r.minute_local,
+                r.tz_offset_min,
+                COALESCE(NULLIF(r.language, ''), u.language, 'en') AS lang,
+                r.last_sent_date,
+                COALESCE(s.current_streak, 0) AS current_streak,
+                s.last_draw_date
+            FROM user_reminders r
+            LEFT JOIN user_streaks s ON s.user_id = r.user_id
+            LEFT JOIN users u ON u.user_id = r.user_id
+            WHERE r.enabled = 1
+            ORDER BY r.user_id ASC
+            """
+        )
+        rows = await cur.fetchall()
+
+    results: list[dict[str, Any]] = []
+    for row in rows:
+        raw_lang = str(row[4] or "en").strip().lower()
+        results.append(
+            {
+                "user_id": int(row[0]),
+                "hour_local": int(row[1]),
+                "minute_local": int(row[2]),
+                "tz_offset_min": int(row[3]),
+                "language": "ru" if raw_lang.startswith("ru") else "en",
+                "last_sent_date": str(row[5]) if row[5] else None,
+                "current_streak": int(row[6] or 0),
+                "last_draw_date": str(row[7]) if row[7] else None,
+            }
+        )
+    return results
+
+
+async def has_drawn_card_on_dates(user_id: int, dates: set[str]) -> bool:
+    """Return True if user already drew Card of the Day on any ISO date in dates."""
+    clean_dates = sorted({d.strip() for d in dates if isinstance(d, str) and d.strip()})
+    if not clean_dates:
+        return False
+
+    placeholders = ", ".join("?" for _ in clean_dates)
+    params: tuple[Any, ...] = (user_id, *clean_dates)
+    async with aiosqlite.connect(DB_PATH) as db:
+        cur = await db.execute(
+            f"SELECT 1 FROM card_of_day_cache WHERE user_id = ? AND execution_date IN ({placeholders}) LIMIT 1",
+            params,
+        )
+        if await cur.fetchone() is not None:
+            return True
+
+        cur = await db.execute(
+            f"SELECT 1 FROM user_streaks WHERE user_id = ? AND last_draw_date IN ({placeholders}) LIMIT 1",
+            params,
+        )
+        return await cur.fetchone() is not None
+
+
+async def mark_reminder_sent(user_id: int, local_date: str) -> None:
+    """Record last_sent_date on user's reminder row to enforce once-per-day delivery."""
+    async with aiosqlite.connect(DB_PATH) as db:
+        await db.execute(
+            "UPDATE user_reminders SET last_sent_date = ?, updated_at = unixepoch() WHERE user_id = ?",
+            (local_date, user_id),
+        )
+        await db.commit()
+
+
+async def get_retention_stats(reference_date: str | None = None) -> dict[str, int]:
+    """Return aggregate counts of enabled reminders, active streaks, and max streak."""
+    ref_date = reference_date or datetime.now(UTC).date().isoformat()
+    yesterday = (date.fromisoformat(ref_date) - timedelta(days=1)).isoformat()
+
+    async with aiosqlite.connect(DB_PATH) as db:
+        cur = await db.execute("SELECT COUNT(*) FROM user_reminders WHERE enabled = 1")
+        active_reminders = int(((await cur.fetchone()) or (0,))[0] or 0)
+
+        cur = await db.execute(
+            """
+            SELECT COUNT(*)
+            FROM user_streaks
+            WHERE current_streak > 0
+              AND last_draw_date >= ?
+            """,
+            (yesterday,),
+        )
+        active_streaks = int(((await cur.fetchone()) or (0,))[0] or 0)
+
+        cur = await db.execute("SELECT COALESCE(MAX(longest_streak), 0) FROM user_streaks")
+        max_streak = int(((await cur.fetchone()) or (0,))[0] or 0)
+
+    return {
+        "active_reminders": active_reminders,
+        "active_streaks": active_streaks,
+        "max_streak": max_streak,
+    }
