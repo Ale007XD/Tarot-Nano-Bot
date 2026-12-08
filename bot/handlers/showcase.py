@@ -14,17 +14,13 @@ from aiogram.types import Message
 
 from bot.database import get_reading_by_trace_hash, get_user_readings
 from bot.i18n import lang_from_user
+from bot.services.spreads import spread_card_count, spread_display_name
 
 router = Router()
 
-_SPREAD_NAMES: dict[str, dict[str, str]] = {
-    "card_of_the_day": {"ru": "Карта дня", "en": "Card of the Day"},
-    "past_present_future": {"ru": "Прошлое–Настоящее–Будущее", "en": "Past–Present–Future"},
-}
-
 
 def _spread_name(spread: str, lang: str) -> str:
-    return _SPREAD_NAMES.get(spread, {}).get(lang, spread)
+    return spread_display_name(spread, lang)
 
 
 def _fmt_date(ts: object) -> str:
@@ -246,13 +242,22 @@ async def cmd_trace(message: Message, command: CommandObject) -> None:
             ("notify_user", "Результат доставлен" if lang == "ru" else "Result delivered"),
         ]
     else:
+        n_cards = spread_card_count(spread)
+        cards_word_ru = (
+            "карта вытянута"
+            if n_cards == 1
+            else "карты вытянуты"
+            if n_cards < 5
+            else "карт вытянуты"
+        )
+        cards_word_en = "card drawn" if n_cards == 1 else "cards drawn"
         steps = [
             ("check_balance", "Баланс проверен" if lang == "ru" else "Balance verified"),
             (
                 "draw_spread",
-                "3 карты вытянуты из 78-карточной колоды (зафиксировано в FSM-трейсе)"
+                f"{n_cards} {cards_word_ru} из 78-карточной колоды (зафиксировано в FSM-трейсе)"
                 if lang == "ru"
-                else "3 cards drawn from 78-card deck (recorded in governed FSM trace)",
+                else f"{n_cards} {cards_word_en} from 78-card deck (recorded in governed FSM trace)",
             ),
             (
                 "llm_interpret",

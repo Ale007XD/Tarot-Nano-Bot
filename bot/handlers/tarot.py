@@ -32,8 +32,16 @@ from bot.database import (
     save_reading,
 )
 from bot.i18n import lang_from_user, t
-from bot.keyboards import paywall_kb, share_kb, topic_custom_cancel_kb, topic_picker_kb
+from bot.keyboards import (
+    paywall_kb,
+    share_kb,
+    spread_picker_kb,
+    spread_question_kb,
+    topic_custom_cancel_kb,
+    topic_picker_kb,
+)
 from bot.services.pricing import get_price_stars
+from bot.services.spreads import SPREAD_CLASSIC, get_spread, is_valid_spread
 from bot.services.tarot_prompts import extract_inline_question, sanitize_question, topic_label
 from bot.tools.tarot_tools import CARDS_DIR
 from bot.vm_runner import get_trace_hash, run_card_of_day, run_full_reading
@@ -71,9 +79,13 @@ async def _safe_save_pending_question(
     user_id: int,
     topic: str | None,
     question: str | None,
+    spread_type: str = SPREAD_CLASSIC,
 ) -> None:
     try:
-        await save_pending_question(user_id, topic, question)
+        if spread_type == SPREAD_CLASSIC:
+            await save_pending_question(user_id, topic, question)
+        else:
+            await save_pending_question(user_id, topic, question, spread_type=spread_type)
     except Exception as e:
         logging.debug(f"[tarot] save_pending_question skipped: {e}")
 
@@ -140,6 +152,27 @@ async def _safe_answer_media_group(
             await _maybe_await(message.answer_media_group(media=plain_media))
         else:
             raise
+
+
+async def _send_spread_cards_media(
+    target_message: Message,
+    image_paths: list[Path],
+    caption: str,
+) -> None:
+    if len(image_paths) == 1 and image_paths[0].exists():
+        await _safe_answer_photo(
+            target_message,
+            photo=FSInputFile(image_paths[0]),
+            caption=caption,
+        )
+    elif len(image_paths) >= 2 and all(p.exists() for p in image_paths):
+        await _safe_answer_media_group(
+            target_message,
+            image_paths=image_paths,
+            caption=caption,
+        )
+    elif image_paths:
+        logging.warning(f"[tarot] spread images missing: {image_paths}")
 
 
 async def _safe_callback_answer(callback: CallbackQuery) -> None:
@@ -370,7 +403,9 @@ async def _execute_full_reading(
     username: str | None = None,
     topic: str | None = None,
     question: str | None = None,
+    spread_type: str = SPREAD_CLASSIC,
 ) -> None:
+    spec = get_spread(spread_type)
     user = await get_user(user_id)
     if user is None and ensure_registered:
         try:
@@ -380,12 +415,23 @@ async def _execute_full_reading(
             logging.warning(f"[tarot] auto add_user skipped/failed: {e}")
 
     free_spreads = int(user[3]) if user else 0
+    effective_free = free_spreads if spec.allow_free else 0
 
     try:
-        if topic is not None or question is not None:
+        if spec.key != SPREAD_CLASSIC:
             trace = await run_full_reading(
                 user_id=user_id,
-                free_spreads=free_spreads,
+                free_spreads=effective_free,
+                model=LLM_MODEL,
+                language=lang,
+                question=question,
+                topic=topic,
+                spread_type=spec.key,
+            )
+        elif topic is not None or question is not None:
+            trace = await run_full_reading(
+                user_id=user_id,
+                free_spreads=effective_free,
                 model=LLM_MODEL,
                 language=lang,
                 question=question,
@@ -394,7 +440,7 @@ async def _execute_full_reading(
         else:
             trace = await run_full_reading(
                 user_id=user_id,
-                free_spreads=free_spreads,
+                free_spreads=effective_free,
                 model=LLM_MODEL,
                 language=lang,
             )
@@ -415,14 +461,23 @@ async def _execute_full_reading(
     if _SUSPENDED in status or _payment_required:
         execution_id = str(getattr(trace, "trace_id", ""))
         await save_pending_execution(user_id, execution_id, trace.model_dump_json())
-        if topic is not None or question is not None:
-            await _safe_save_pending_question(user_id, topic, question)
+        if topic is not None or question is not None or spec.key != SPREAD_CLASSIC:
+            await _safe_save_pending_question(user_id, topic, question, spread_type=spec.key)
         else:
             await _safe_clear_pending_question(user_id)
         from bot.services.payment_service import create_reading_invoice
 
-        await create_reading_invoice(bot, user_id, execution_id=execution_id, lang=lang)
-        await _safe_log_event(user_id, "invoice_sent", meta=f"{get_price_stars()}:full_reading")
+        if spec.sku == "full_reading":
+            await create_reading_invoice(bot, user_id, execution_id=execution_id, lang=lang)
+        else:
+            await create_reading_invoice(
+                bot, user_id, execution_id=execution_id, lang=lang, sku=spec.sku
+            )
+        await _safe_log_event(
+            user_id,
+            "invoice_sent",
+            meta=f"{get_price_stars(spec.sku)}:{spec.sku}",
+        )
 
     elif status.endswith(_SUCCESS):
         result = _extract_full_reading(trace)
@@ -436,7 +491,7 @@ async def _execute_full_reading(
 
         await save_reading(
             user_id=user_id,
-            spread="past_present_future",
+            spread=spec.key,
             cards=cards_text,
             interpretation=interpretation,
             paid=0,
@@ -445,23 +500,26 @@ async def _execute_full_reading(
         )
         await _safe_clear_pending_question(user_id)
 
-        if free_spreads > 0:
+        if effective_free > 0:
             try:
                 await decrement_free_spreads(user_id)
             except Exception as e:
                 logging.warning(f"[tarot] decrement_free_spreads skipped/failed: {e}")
 
-        image_paths = [CARDS_DIR / f for f in card_files]
-        if len(image_paths) == 3 and all(p.exists() for p in image_paths):
-            await _safe_answer_media_group(
-                target_message,
-                image_paths=image_paths,
-                caption=t("full_reading_title", lang),
-            )
+        if spec.key == SPREAD_CLASSIC:
+            title_line = t("full_reading_title", lang)
         else:
-            logging.warning(f"[tarot] spread images missing: {image_paths}")
+            spread_title = spec.title_ru if lang == "ru" else spec.title_en
+            title_line = t("spread_free_title", lang, emoji=spec.emoji, title=spread_title)
 
-        msg_parts = [t("full_reading_title", lang)]
+        image_paths = [CARDS_DIR / f for f in card_files]
+        await _send_spread_cards_media(
+            target_message,
+            image_paths=image_paths,
+            caption=title_line,
+        )
+
+        msg_parts = [title_line]
         context_line = _format_reading_context_line(lang, topic, question)
         if context_line:
             msg_parts.append(context_line)
@@ -626,6 +684,7 @@ async def handle_topic_selection(callback: CallbackQuery, state: FSMContext | No
     if topic_key == "custom":
         if state is not None:
             await state.set_state(TarotReadingStates.waiting_for_question)
+            await state.update_data(spread_type=SPREAD_CLASSIC)
         await _safe_answer(
             target_msg,
             t("topic_custom_prompt", lang),
@@ -656,24 +715,172 @@ async def handle_topic_selection(callback: CallbackQuery, state: FSMContext | No
     await _safe_callback_answer(callback)
 
 
+@router.message(Command("spreads"))
+async def cmd_spreads(message: Message, state: FSMContext | None = None) -> None:
+    if not message.from_user:
+        return
+    if state is not None:
+        await state.clear()
+
+    user_id = message.from_user.id
+    lang = lang_from_user(message.from_user)
+    raw_uname = getattr(message.from_user, "username", None)
+    username = raw_uname if isinstance(raw_uname, str) else None
+    try:
+        if await get_user(user_id) is None:
+            await add_user(user_id, username, language=lang)
+    except Exception as e:
+        logging.debug(f"[tarot] cmd_spreads add_user skipped: {e}")
+
+    free_spreads = await _safe_get_free_spreads(user_id)
+    await _safe_answer(
+        message,
+        t("spreads_menu_title", lang),
+        reply_markup=spread_picker_kb(lang, free_spreads=free_spreads),
+        parse_mode=None,
+    )
+
+
+@router.callback_query(lambda c: bool(c.data and c.data.startswith("spread:")))
+async def handle_spread_selection(callback: CallbackQuery, state: FSMContext | None = None) -> None:
+    if not callback.from_user or not callback.message or not callback.bot or not callback.data:
+        return
+    if not isinstance(callback.message, Message):
+        target_msg = cast("Message", callback.message)
+    else:
+        target_msg = callback.message
+
+    user_id = callback.from_user.id
+    lang = lang_from_user(callback.from_user)
+    spread_key = callback.data.split(":", 1)[1]
+
+    if spread_key == "menu":
+        if state is not None:
+            await state.clear()
+        free_spreads = await _safe_get_free_spreads(user_id)
+        await _safe_answer(
+            target_msg,
+            t("spreads_menu_title", lang),
+            reply_markup=spread_picker_kb(lang, free_spreads=free_spreads),
+            parse_mode=None,
+        )
+        await _safe_callback_answer(callback)
+        return
+
+    if spread_key == SPREAD_CLASSIC:
+        if state is not None:
+            await state.clear()
+        await _safe_answer(
+            target_msg,
+            t("topic_picker_title", lang),
+            reply_markup=topic_picker_kb(lang),
+            parse_mode=None,
+        )
+        await _safe_callback_answer(callback)
+        return
+
+    if not is_valid_spread(spread_key):
+        await _safe_callback_answer(callback)
+        return
+
+    if state is not None:
+        await state.set_state(TarotReadingStates.waiting_for_question)
+        await state.update_data(spread_type=spread_key)
+        spec = get_spread(spread_key)
+        prompt_text = spec.question_prompt_ru if lang == "ru" else spec.question_prompt_en
+        await _safe_answer(
+            target_msg,
+            prompt_text,
+            reply_markup=spread_question_kb(spread_key, lang),
+            parse_mode=None,
+        )
+        await _safe_callback_answer(callback)
+        return
+
+    raw_uname = getattr(callback.from_user, "username", None)
+    username = raw_uname if isinstance(raw_uname, str) else None
+    await _safe_callback_answer(callback)
+    await _execute_full_reading(
+        target_msg,
+        bot=callback.bot,
+        user_id=user_id,
+        lang=lang,
+        ensure_registered=True,
+        username=username,
+        spread_type=spread_key,
+    )
+
+
+@router.callback_query(lambda c: bool(c.data and c.data.startswith("spread_go:")))
+async def handle_spread_skip_question(
+    callback: CallbackQuery, state: FSMContext | None = None
+) -> None:
+    if not callback.from_user or not callback.message or not callback.bot or not callback.data:
+        return
+    if not isinstance(callback.message, Message):
+        target_msg = cast("Message", callback.message)
+    else:
+        target_msg = callback.message
+
+    if state is not None:
+        await state.clear()
+
+    spread_key = callback.data.split(":", 1)[1]
+    if not is_valid_spread(spread_key):
+        await _safe_callback_answer(callback)
+        return
+
+    lang = lang_from_user(callback.from_user)
+    await _safe_callback_answer(callback)
+    await _safe_log_event(callback.from_user.id, "topic_selected", meta=spread_key)
+    raw_uname = getattr(callback.from_user, "username", None)
+    username = raw_uname if isinstance(raw_uname, str) else None
+    await _execute_full_reading(
+        target_msg,
+        bot=callback.bot,
+        user_id=callback.from_user.id,
+        lang=lang,
+        ensure_registered=True,
+        username=username,
+        spread_type=spread_key,
+    )
+
+
 @router.message(TarotReadingStates.waiting_for_question, F.text, ~F.text.startswith("/"))
 async def handle_custom_question_input(message: Message, state: FSMContext) -> None:
     if not message.from_user or not message.bot:
         return
 
     lang = lang_from_user(message.from_user)
+    state_data = await state.get_data()
+    raw_spread = state_data.get("spread_type")
+    spread_key = (
+        raw_spread
+        if isinstance(raw_spread, str) and is_valid_spread(raw_spread)
+        else SPREAD_CLASSIC
+    )
+
     cleaned = sanitize_question(message.text)
     if not cleaned:
+        retry_kb = (
+            spread_question_kb(spread_key, lang)
+            if spread_key != SPREAD_CLASSIC
+            else topic_custom_cancel_kb(lang)
+        )
         await _safe_answer(
             message,
             t("topic_custom_empty", lang),
-            reply_markup=topic_custom_cancel_kb(lang),
+            reply_markup=retry_kb,
             parse_mode=None,
         )
         return
 
     await state.clear()
-    await _safe_log_event(message.from_user.id, "topic_selected", meta="custom")
+    await _safe_log_event(
+        message.from_user.id,
+        "topic_selected",
+        meta=spread_key if spread_key != SPREAD_CLASSIC else "custom",
+    )
     raw_uname = getattr(message.from_user, "username", None)
     username = raw_uname if isinstance(raw_uname, str) else None
     await _execute_full_reading(
@@ -685,4 +892,5 @@ async def handle_custom_question_input(message: Message, state: FSMContext) -> N
         username=username,
         topic="custom",
         question=cleaned,
+        spread_type=spread_key,
     )

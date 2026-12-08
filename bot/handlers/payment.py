@@ -18,6 +18,7 @@ from bot.database import (
     clear_pending_question,
     delete_pending_execution,
     get_pending_question,
+    get_pending_reading_context,
     get_user_payments,
     increment_free_spreads,
     log_analytics_event,
@@ -25,9 +26,10 @@ from bot.database import (
     save_reading,
     update_payment_status,
 )
-from bot.handlers.tarot import _safe_answer_media_group
+from bot.handlers.tarot import _send_spread_cards_media
 from bot.i18n import lang_from_user, t
 from bot.keyboards import share_after_payment_kb
+from bot.services.spreads import SPREAD_CLASSIC, get_spread_by_sku
 from bot.services.tarot_prompts import topic_label
 from bot.tools.tarot_tools import CARDS_DIR
 from bot.vm_runner import get_trace_hash, run_full_reading
@@ -101,12 +103,18 @@ async def _safe_compensate_user(user_id: int, username: str | None) -> bool:
         return False
 
 
-async def _safe_get_pending_question(user_id: int) -> tuple[str | None, str | None] | None:
+async def _safe_get_pending_reading_context(
+    user_id: int,
+) -> tuple[str | None, str | None, str] | None:
     try:
-        return await get_pending_question(user_id)
-    except Exception as e:
-        logging.debug(f"[Payment] get_pending_question skipped: {e}")
-        return None
+        return await get_pending_reading_context(user_id)
+    except Exception:
+        try:
+            q = await get_pending_question(user_id)
+            return (q[0], q[1], SPREAD_CLASSIC) if q is not None else None
+        except Exception as e:
+            logging.debug(f"[Payment] get_pending_question skipped: {e}")
+            return None
 
 
 async def _safe_clear_pending_question(user_id: int) -> None:
@@ -260,11 +268,27 @@ async def process_successful_payment(message: Message) -> None:
             return
 
     await delete_pending_execution(user_id)
-    pending_q = await _safe_get_pending_question(user_id)
-    pending_topic, pending_question = pending_q if pending_q is not None else (None, None)
+    pending_ctx = await _safe_get_pending_reading_context(user_id)
+    pending_topic, pending_question, pending_spread = (
+        pending_ctx if pending_ctx is not None else (None, None, SPREAD_CLASSIC)
+    )
+    spec = get_spread_by_sku(payload.sku)
+    if pending_spread != spec.key:
+        pending_topic = None
+        pending_question = None
 
     try:
-        if pending_topic is not None or pending_question is not None:
+        if spec.key != SPREAD_CLASSIC:
+            resumed = await run_full_reading(
+                user_id=user_id,
+                free_spreads=1,
+                model=LLM_MODEL,
+                language=lang,
+                question=pending_question,
+                topic=pending_topic,
+                spread_type=spec.key,
+            )
+        elif pending_topic is not None or pending_question is not None:
             resumed = await run_full_reading(
                 user_id=user_id,
                 free_spreads=1,
@@ -322,7 +346,7 @@ async def process_successful_payment(message: Message) -> None:
 
     await save_reading(
         user_id=user_id,
-        spread="past_present_future",
+        spread=spec.key,
         cards=cards_text,
         interpretation=interpretation,
         paid=1,
@@ -337,15 +361,16 @@ async def process_successful_payment(message: Message) -> None:
     await _safe_log_event(user_id, "payment_success", meta=f"{amount_stars}:{payload.sku}")
     await _safe_clear_pending_question(user_id)
 
-    image_paths = [CARDS_DIR / f for f in card_files]
-    if len(image_paths) == 3 and all(p.exists() for p in image_paths):
-        await _safe_answer_media_group(
-            message,
-            image_paths=image_paths,
-            caption=t("full_reading_paid_title", lang),
-        )
+    if spec.key == SPREAD_CLASSIC:
+        title_line = t("full_reading_paid_title", lang)
+    else:
+        spread_title = spec.title_ru if lang == "ru" else spec.title_en
+        title_line = t("spread_paid_title", lang, emoji=spec.emoji, title=spread_title)
 
-    msg_parts = [t("full_reading_paid_title", lang)]
+    image_paths = [CARDS_DIR / f for f in card_files]
+    await _send_spread_cards_media(message, image_paths=image_paths, caption=title_line)
+
+    msg_parts = [title_line]
     if pending_question:
         msg_parts.append(t("reading_question_header", lang, question=pending_question))
     elif pending_topic and pending_topic != "general":

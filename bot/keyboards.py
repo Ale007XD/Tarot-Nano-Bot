@@ -4,6 +4,7 @@ from aiogram.types import InlineKeyboardButton, InlineKeyboardMarkup
 
 from bot.i18n import t
 from bot.services.pricing import get_price_stars
+from bot.services.spreads import SPREAD_ORDER, get_spread
 
 _BOT_USERNAME: str = "tarotnanovmbot"
 
@@ -55,7 +56,51 @@ def paywall_kb(
         price = price_stars if (price_stars is not None and price_stars > 0) else get_price_stars()
         label = t("btn_buy_price", lang, price=str(price))
     return InlineKeyboardMarkup(
-        inline_keyboard=[[InlineKeyboardButton(text=label, callback_data="buy")]]
+        inline_keyboard=[
+            [InlineKeyboardButton(text=label, callback_data="buy")],
+            [InlineKeyboardButton(text=t("btn_all_spreads", lang), callback_data="spread:menu")],
+        ]
+    )
+
+
+def spread_picker_kb(lang: str = "en", free_spreads: int = 0) -> InlineKeyboardMarkup:
+    """Menu keyboard displaying all available Tarot spread formats and live pricing."""
+    is_ru = (lang or "").strip().lower().startswith("ru")
+    rows: list[list[InlineKeyboardButton]] = []
+    for spread_key in SPREAD_ORDER:
+        spec = get_spread(spread_key)
+        title = spec.title_ru if is_ru else spec.title_en
+        if spec.allow_free and free_spreads > 0:
+            price_tag = "🎁 Бесплатно" if is_ru else "🎁 Free"
+        else:
+            price = get_price_stars(spec.sku)
+            price_tag = f"⭐ {price}★"
+        rows.append(
+            [
+                InlineKeyboardButton(
+                    text=f"{spec.emoji} {title} — {price_tag}",
+                    callback_data=f"spread:{spec.key}",
+                )
+            ]
+        )
+    return InlineKeyboardMarkup(inline_keyboard=rows)
+
+
+def spread_question_kb(spread_type: str, lang: str = "en") -> InlineKeyboardMarkup:
+    """Prompt controls while awaiting an optional question for a chosen spread format."""
+    return InlineKeyboardMarkup(
+        inline_keyboard=[
+            [
+                InlineKeyboardButton(
+                    text=t("btn_spread_skip", lang),
+                    callback_data=f"spread_go:{spread_type}",
+                ),
+                InlineKeyboardButton(
+                    text=t("btn_topic_cancel", lang),
+                    callback_data="topic:cancel",
+                ),
+            ]
+        ]
     )
 
 
@@ -132,6 +177,9 @@ def topic_picker_kb(lang: str = "en") -> InlineKeyboardMarkup:
                 InlineKeyboardButton(
                     text=t("btn_topic_custom", lang), callback_data="topic:custom"
                 ),
+            ],
+            [
+                InlineKeyboardButton(text=t("btn_all_spreads", lang), callback_data="spread:menu"),
             ],
         ]
     )

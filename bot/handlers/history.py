@@ -5,17 +5,13 @@ from aiogram.filters import Command
 
 from bot.database import get_user_readings
 from bot.i18n import lang_from_user, t
+from bot.services.spreads import spread_display_name
 
 router = Router()
 
-_SPREAD_NAMES: dict[str, dict[str, str]] = {
-    "card_of_the_day": {"ru": "Карта дня", "en": "Card of the Day"},
-    "past_present_future": {"ru": "Прошлое–Настоящее–Будущее", "en": "Past–Present–Future"},
-}
-
 
 def _spread_name(spread: str, lang: str) -> str:
-    return _SPREAD_NAMES.get(spread, {}).get(lang, spread)
+    return spread_display_name(spread, lang)
 
 
 @router.message(Command("history"))
