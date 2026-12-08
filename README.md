@@ -27,7 +27,11 @@ Telegram-бот для таро-раскладов с детерминирова
   - Полный леджер платежей `payments` с проверкой `user_id` / `amount` / `currency` и идемпотентностью по `telegram_payment_charge_id`.
   - Автоматическая компенсация `+1` расклада при сбое LLM после оплаты, команда поддержки `/paysupport` и возврат Stars через `/refund <user_id> <charge_id>`.
 
-### Удержание и рефералка
+### Удержание, UX и виральный рост
+- **Переключатель языка (`/lang`)**:
+  - Ручной выбор `RU` / `EN` сохраняется в `users.language` + `users.language_manual`, имеет приоритет над языком клиента Telegram (`from_user.language_code`), синхронизирует язык напоминаний и кэшируется при старте бота.
+- **Карточка для сторис 9:16 (`1080×1920` PNG)**:
+  - Кнопка `📸 Карточка для сторис` под «Картой дня» генерирует брендированную вертикальную картинку (Pillow + `fonts-dejavu-core`) с артом карты (включая поворот на 180° для `(Reversed)`), фразой дня, водяным знаком бота и реферальной кнопкой шэринга.
 - **Ежедневные opt-in напоминания (`/reminder`) и streak-механика**:
   - Подписка строго по желанию пользователя через `/reminder` или кнопку под «Картой дня».
   - Выбор времени (пресеты или `/reminder ЧЧ:ММ`) и часового пояса (`UTC`, `UTC+3` и др.).
@@ -63,11 +67,12 @@ Tarot-Nano-Bot/
 │   │   ├── feedback.py              # Inline-оценки качества раскладов (👍 / 👎)
 │   │   ├── shop.py                  # Магазин пакетов раскладов (/packs) и промокоды (/promo)
 │   │   ├── reminder.py              # Opt-in напоминания (/reminder) и streak-панель
+│   │   ├── lang.py                  # Переключатель языка интерфейса (/lang RU / EN)
 │   │   ├── payment.py               # Оплата Telegram Stars (XTR), бандлы, уточнения и /paysupport
 │   │   ├── history.py               # История раскладов (/history)
 │   │   ├── showcase.py              # Верификация FSM-трейсов и честность (/fairness, /verify, /trace)
 │   │   ├── referral.py              # Реферальная ссылка и статистика (/invite)
-│   │   ├── share.py                 # Обработка legacy share callback
+│   │   ├── share.py                 # Генерация PNG-карточки для сторис (story:cotd) и legacy share callback
 │   │   └── start.py                 # Приветствие и first-touch атрибуция /start
 │   ├── programs/                    # Декларативные FSM-программы nano-vm (card_of_the_day, full_reading, spread_reading)
 │   ├── services/
@@ -82,6 +87,7 @@ Tarot-Nano-Bot/
 │   │   ├── attribution.py           # Парсер /start payload и генератор UTM/src-ссылок
 │   │   ├── retention.py             # Чистая математика streak-серий, таймзон и окон уведомлений
 │   │   ├── reminder_scheduler.py    # Фоновый планировщик opt-in напоминаний
+│   │   ├── story_card.py            # Рендер 9:16 PNG-карточки «Карта дня» для сторис (Pillow)
 │   │   ├── rate_limit.py            # Per-user in-flight lock и sliding-window rate-limit
 │   │   ├── ops.py                   # WAL-снапшоты SQLite (/getdb) и RotatingFileHandler (bot.log)
 │   │   ├── broadcast.py             # Фоновые сегментированные рассылки с backoff 429 и отменой
@@ -203,8 +209,9 @@ sudo systemctl status tarot-bot
 - `/packs` — 📦 Пакеты раскладов за Stars (`3` и `10` шт. со скидкой)
 - `/promo <КОД>` — 🎟 Активация промокода на бесплатные расклады
 - `/reminder [ЧЧ:ММ|on|off]` — 🔔 Настройка ежедневных напоминаний и просмотр streak-серии
+- `/lang [ru|en]` — 🌐 Переключение языка интерфейса (RU / EN) с приоритетом над языком Telegram
 - `/history` — 📜 История раскладов
-- `/invite` — 🎁 Реферальная ссылка и статистика приглашений
+- `/invite` — 🎁 Реферальная ссылка, кнопка сторис и статистика приглашений
 - `/fairness` — 🔐 Объяснение детерминированной колоды
 - `/paysupport` — ⭐ Поддержка по платежам Telegram Stars
 

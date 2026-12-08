@@ -72,10 +72,15 @@ __all__ = [
     "get_user_feedback_for_reading",
     "get_feedback_stats",
     "get_broadcast_recipients",
+    "set_user_language",
+    "get_user_language",
+    "load_user_languages_from_db",
+    "get_latest_cached_card_of_day",
 ]
 
 from bot import config as bot_config
 from bot.config import DB_PATH
+from bot.i18n import load_user_lang_cache, normalize_lang_code, set_cached_user_lang
 from bot.services.attribution import sanitize_ref_source
 from bot.services.promos import (
     MAX_PROMO_CREDITS,
@@ -109,14 +114,15 @@ async def init_db() -> None:
 
         await db.execute("""
             CREATE TABLE IF NOT EXISTS users(
-                user_id      INTEGER PRIMARY KEY,
-                username     TEXT,
-                referrer_id  INTEGER,
-                free_spreads INTEGER DEFAULT 1,
-                source       TEXT,
-                language     TEXT,
-                created_at   INTEGER NOT NULL DEFAULT 0,
-                ref_source   TEXT DEFAULT NULL
+                user_id         INTEGER PRIMARY KEY,
+                username        TEXT,
+                referrer_id     INTEGER,
+                free_spreads    INTEGER DEFAULT 1,
+                source          TEXT,
+                language        TEXT,
+                created_at      INTEGER NOT NULL DEFAULT 0,
+                ref_source      TEXT DEFAULT NULL,
+                language_manual INTEGER NOT NULL DEFAULT 0
             )
         """)
 
@@ -253,6 +259,10 @@ async def init_db() -> None:
             await db.execute("ALTER TABLE users ADD COLUMN created_at INTEGER NOT NULL DEFAULT 0")
         if "ref_source" not in user_cols:
             await db.execute("ALTER TABLE users ADD COLUMN ref_source TEXT DEFAULT NULL")
+        if "language_manual" not in user_cols:
+            await db.execute(
+                "ALTER TABLE users ADD COLUMN language_manual INTEGER NOT NULL DEFAULT 0"
+            )
         await db.execute("""
             UPDATE users
             SET source = CASE WHEN referrer_id IS NOT NULL THEN 'referral' ELSE 'organic' END
@@ -456,7 +466,10 @@ async def add_user(
                 """
                 UPDATE users
                 SET username = COALESCE(?, username),
-                    language = COALESCE(?, language)
+                    language = CASE
+                        WHEN COALESCE(language_manual, 0) = 1 THEN language
+                        ELSE COALESCE(?, language)
+                    END
                 WHERE user_id = ?
                 """,
                 (username, resolved_lang, user_id),
@@ -2307,3 +2320,111 @@ async def get_broadcast_recipients(segment: str = "all") -> list[int]:
         cur = await db.execute(query_map[seg])
         rows = await cur.fetchall()
     return [int(row[0]) for row in rows]
+
+
+async def set_user_language(user_id: int, language: str, *, manual: bool = True) -> str:
+    """Persist user language preference (and manual override flag), syncing cache and reminders."""
+    normalized = normalize_lang_code(language)
+    if normalized is None:
+        raise ValueError(f"Unsupported language code: {language!r}")
+    manual_flag = 1 if manual else 0
+
+    async with aiosqlite.connect(DB_PATH) as db:
+        await db.execute(
+            """
+            INSERT INTO users(user_id, language, language_manual, created_at)
+            VALUES(?, ?, ?, unixepoch())
+            ON CONFLICT(user_id) DO UPDATE SET
+                language = excluded.language,
+                language_manual = excluded.language_manual
+            """,
+            (user_id, normalized, manual_flag),
+        )
+        await db.execute(
+            """
+            UPDATE user_reminders
+            SET language = ?, updated_at = unixepoch()
+            WHERE user_id = ?
+            """,
+            (normalized, user_id),
+        )
+        await db.commit()
+
+    if manual_flag:
+        set_cached_user_lang(user_id, normalized)
+    else:
+        set_cached_user_lang(user_id, None)
+    return normalized
+
+
+async def get_user_language(user_id: int) -> tuple[str | None, bool]:
+    """Return (normalized_language, is_manual) for user_id from DB."""
+    async with aiosqlite.connect(DB_PATH) as db:
+        cur = await db.execute(
+            "SELECT language, COALESCE(language_manual, 0) FROM users WHERE user_id = ? LIMIT 1",
+            (user_id,),
+        )
+        row = await cur.fetchone()
+    if row is None:
+        return (None, False)
+    lang = normalize_lang_code(str(row[0])) if row[0] else None
+    return (lang, bool(row[1]))
+
+
+async def load_user_languages_from_db() -> int:
+    """Hydrate in-memory manual language override cache from users table at startup."""
+    async with aiosqlite.connect(DB_PATH) as db:
+        cur = await db.execute(
+            """
+            SELECT user_id, language
+            FROM users
+            WHERE COALESCE(language_manual, 0) = 1
+              AND language IS NOT NULL
+            """
+        )
+        rows = await cur.fetchall()
+    mapping = {int(row[0]): str(row[1]) for row in rows if row[1]}
+    return load_user_lang_cache(mapping)
+
+
+async def get_latest_cached_card_of_day(
+    user_id: int,
+    execution_date: str,
+    preferred_language: str | None = None,
+) -> tuple[str, str, str | None, str | None, str] | None:
+    """Return (card_name, interpretation, card_file, trace_hash, cache_lang) for today's COTD.
+
+    Checks preferred_language first (if given), then falls back to the latest entry for
+    (user_id, execution_date) so switching /lang after drawing still finds today's card.
+    """
+    pref = normalize_lang_code(preferred_language) if preferred_language else None
+    async with aiosqlite.connect(DB_PATH) as db:
+        row = None
+        if pref is not None:
+            cur = await db.execute(
+                """
+                SELECT card_name, interpretation, card_file, trace_hash, language
+                FROM card_of_day_cache
+                WHERE user_id = ? AND execution_date = ? AND language = ?
+                LIMIT 1
+                """,
+                (user_id, execution_date, pref),
+            )
+            row = await cur.fetchone()
+        if row is None:
+            cur = await db.execute(
+                """
+                SELECT card_name, interpretation, card_file, trace_hash, language
+                FROM card_of_day_cache
+                WHERE user_id = ? AND execution_date = ?
+                ORDER BY created_at DESC
+                LIMIT 1
+                """,
+                (user_id, execution_date),
+            )
+            row = await cur.fetchone()
+    if row is None:
+        return None
+    card_file = str(row[2]) if row[2] else None
+    trace_hash = str(row[3]) if row[3] else None
+    return (str(row[0]), str(row[1]), card_file, trace_hash, str(row[4]))

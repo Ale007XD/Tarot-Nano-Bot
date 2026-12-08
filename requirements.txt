@@ -4,3 +4,4 @@ python-dotenv
 httpx
 openai
 llm-nano-vm[litellm]>=0.8.6,<0.8.10
+pillow>=10.0

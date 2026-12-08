@@ -4,6 +4,7 @@ from . import (
     feedback,
     followup,
     history,
+    lang,
     payment,
     referral,
     reminder,
@@ -16,6 +17,7 @@ from . import (
 
 __all__ = [
     "start",
+    "lang",
     "tarot",
     "payment",
     "referral",

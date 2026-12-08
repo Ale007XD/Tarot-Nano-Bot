@@ -9,6 +9,7 @@ import pytest_asyncio
 
 import bot.database as db_module
 from bot.database import init_db
+from bot.i18n import clear_user_lang_cache
 from bot.services.llm_client import MultiProviderLLMClient, llm_client
 from bot.services.rate_limit import llm_guard
 
@@ -45,6 +46,14 @@ def _reset_llm_guard() -> Iterator[None]:
     llm_guard.reset()
     yield
     llm_guard.reset()
+
+
+@pytest.fixture(autouse=True)
+def _reset_user_lang_cache() -> Iterator[None]:
+    """Ensure manual /lang in-memory cache does not leak between tests."""
+    clear_user_lang_cache()
+    yield
+    clear_user_lang_cache()
 
 
 @pytest_asyncio.fixture

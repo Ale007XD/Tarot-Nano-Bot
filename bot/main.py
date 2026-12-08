@@ -13,12 +13,13 @@ from aiogram.types import BotCommand, BotCommandScopeAllPrivateChats
 from aiogram.utils.backoff import BackoffConfig
 
 from bot.config import REMINDER_ENABLED, TELEGRAM_TOKEN
-from bot.database import init_db
+from bot.database import init_db, load_user_languages_from_db
 from bot.handlers import (
     admin,
     feedback,
     followup,
     history,
+    lang,
     payment,
     referral,
     reminder,
@@ -41,6 +42,7 @@ _USER_COMMANDS_RU = [
     BotCommand(command="packs", description="📦 Пакеты раскладов"),
     BotCommand(command="promo", description="🎟 Ввести промокод"),
     BotCommand(command="reminder", description="🔔 Напоминание и серия"),
+    BotCommand(command="lang", description="🌐 Язык (RU / EN)"),
     BotCommand(command="history", description="📜 История раскладов"),
     BotCommand(command="invite", description="🎁 Пригласить друга (+1 расклад)"),
     BotCommand(command="fairness", description="🔐 Честная колода"),
@@ -55,6 +57,7 @@ _USER_COMMANDS_EN = [
     BotCommand(command="packs", description="📦 Reading packs"),
     BotCommand(command="promo", description="🎟 Redeem promo code"),
     BotCommand(command="reminder", description="🔔 Daily reminder & streak"),
+    BotCommand(command="lang", description="🌐 Language (RU / EN)"),
     BotCommand(command="history", description="📜 Reading history"),
     BotCommand(command="invite", description="🎁 Invite a friend (+1 reading)"),
     BotCommand(command="fairness", description="🔐 Fair deck & verification"),
@@ -79,6 +82,7 @@ async def main() -> None:
 
     dp.include_router(admin.router)
     dp.include_router(start.router)
+    dp.include_router(lang.router)
     dp.include_router(history.router)
     dp.include_router(showcase.router)
     dp.include_router(share.router)
@@ -91,6 +95,8 @@ async def main() -> None:
     dp.include_router(referral.router)
 
     await init_db()
+    loaded_langs = await load_user_languages_from_db()
+    logging.info("Loaded %d manual user language override(s)", loaded_langs)
     from bot.services.llm_client import llm_client
     from bot.services.pricing import load_prices_from_db
 

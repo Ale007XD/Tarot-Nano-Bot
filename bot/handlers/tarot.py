@@ -352,13 +352,19 @@ async def _send_card_of_day_response(
             lang,
             free_spreads=free_spreads,
             show_reminder_cta=show_reminder_cta,
+            show_story_cta=True,
             reading_id=reading_id,
             user_rating=user_rating,
         )
     elif show_reminder_cta:
-        kb = paywall_kb(lang, free_spreads=free_spreads, show_reminder_cta=True)
+        kb = paywall_kb(
+            lang,
+            free_spreads=free_spreads,
+            show_reminder_cta=True,
+            show_story_cta=True,
+        )
     else:
-        kb = paywall_kb(lang, free_spreads=free_spreads)
+        kb = paywall_kb(lang, free_spreads=free_spreads, show_story_cta=True)
 
     image_path = CARDS_DIR / card_file if card_file else None
     if image_path and image_path.exists() and len(caption) <= 1024:

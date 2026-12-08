@@ -121,6 +121,7 @@ def paywall_kb(
     price_stars: int | None = None,
     *,
     show_reminder_cta: bool = False,
+    show_story_cta: bool = False,
     reading_id: int | None = None,
     user_rating: int | None = None,
 ) -> InlineKeyboardMarkup:
@@ -133,6 +134,10 @@ def paywall_kb(
         [InlineKeyboardButton(text=label, callback_data="buy")],
         [InlineKeyboardButton(text=t("btn_all_spreads", lang), callback_data="spread:menu")],
     ]
+    if show_story_cta:
+        rows.append(
+            [InlineKeyboardButton(text=t("btn_story_card", lang), callback_data="story:cotd")]
+        )
     if show_reminder_cta:
         rows.append(
             [InlineKeyboardButton(text=t("btn_reminder_cta", lang), callback_data="rem:menu")]
@@ -585,6 +590,50 @@ def admin_broadcast_cancel_active_kb() -> InlineKeyboardMarkup:
                 InlineKeyboardButton(
                     text="🛑 Остановить рассылку",
                     callback_data="adm_bc:abort",
+                )
+            ]
+        ]
+    )
+
+
+def language_picker_kb(current_lang: str = "en") -> InlineKeyboardMarkup:
+    """Inline RU / EN language selector with checkmark on the active language."""
+    norm = "ru" if (current_lang or "").strip().lower().startswith("ru") else "en"
+    ru_label = f"✓ {t('btn_lang_ru', norm)}" if norm == "ru" else t("btn_lang_ru", norm)
+    en_label = f"✓ {t('btn_lang_en', norm)}" if norm == "en" else t("btn_lang_en", norm)
+    return InlineKeyboardMarkup(
+        inline_keyboard=[
+            [
+                InlineKeyboardButton(text=ru_label, callback_data="lang:set:ru"),
+                InlineKeyboardButton(text=en_label, callback_data="lang:set:en"),
+            ]
+        ]
+    )
+
+
+def story_card_share_kb(
+    lang: str = "en",
+    *,
+    ref_user_id: int | None = None,
+    bot_username: str | None = None,
+) -> InlineKeyboardMarkup:
+    """Referral share button attached below the generated 9:16 Card of the Day Story PNG."""
+    norm = "ru" if (lang or "").strip().lower().startswith("ru") else "en"
+    share_text = (
+        "Моя Карта дня из Destiny Oracle 🔮 Вытяни свою карту:"
+        if norm == "ru"
+        else "My Card of the Day from Destiny Oracle 🔮 Draw yours:"
+    )
+    return InlineKeyboardMarkup(
+        inline_keyboard=[
+            [
+                InlineKeyboardButton(
+                    text=t("btn_story_share", norm),
+                    url=_share_url(
+                        share_text,
+                        bot_username=bot_username,
+                        ref_user_id=ref_user_id,
+                    ),
                 )
             ]
         ]

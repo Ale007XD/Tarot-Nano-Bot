@@ -234,6 +234,26 @@ _TEXTS: dict[str, dict[str, str]] = {
             "⏳ Your reading is already being prepared — please wait a few seconds."
         ),
         "err_rate_limited": "⏳ Too many reading requests. Please try again in {seconds}s.",
+        # language switcher & story cards (Sprint 13)
+        "lang_menu_title": (
+            "🌐 *Choose your language*\n\n"
+            "Current language: {current}\n"
+            "Your choice applies across all spreads, cards, and daily reminders."
+        ),
+        "lang_saved": "✅ Language switched to *English*. It will stay active across restarts.",
+        "lang_invalid": "Unsupported language selection.",
+        "btn_lang_ru": "🇷🇺 Русский",
+        "btn_lang_en": "🇬🇧 English",
+        "btn_story_card": "📸 Story Card (9:16)",
+        "btn_story_share": "📲 Invite a friend for a reading",
+        "story_card_caption": (
+            "📸 *Your Card of the Day story is ready!*\n\n"
+            "Save and share it on Instagram / Telegram Stories ✨"
+        ),
+        "story_card_need_draw": (
+            "🔮 Draw your Card of the Day first (/draw), then tap Story Card to generate the image."
+        ),
+        "story_card_error": "Could not build the Story Card right now. Please try again.",
     },
     "ru": {
         # start
@@ -468,11 +488,80 @@ _TEXTS: dict[str, dict[str, str]] = {
         "fb_not_found": "Расклад не найден.",
         "err_request_in_progress": "⏳ Ваш расклад уже готовится — пожалуйста, подождите несколько секунд.",
         "err_rate_limited": "⏳ Слишком много запросов на расклад. Попробуйте снова через {seconds} сек.",
+        # language switcher & story cards (Sprint 13)
+        "lang_menu_title": (
+            "🌐 *Выбор языка интерфейса*\n\n"
+            "Текущий язык: {current}\n"
+            "Выбранный язык сохраняется для всех раскладов, карт и ежедневных напоминаний."
+        ),
+        "lang_saved": (
+            "✅ Язык переключён на *Русский*. Настройка сохранится даже после перезапуска бота."
+        ),
+        "lang_invalid": "Неподдерживаемый выбор языка.",
+        "btn_lang_ru": "🇷🇺 Русский",
+        "btn_lang_en": "🇬🇧 English",
+        "btn_story_card": "📸 Карточка для сторис",
+        "btn_story_share": "📲 Поделиться с другом",
+        "story_card_caption": (
+            "📸 *Карточка дня для сторис готова!*\n\n"
+            "Сохраняйте и делитесь в Instagram / Telegram Stories ✨"
+        ),
+        "story_card_need_draw": (
+            "🔮 Сначала вытяните Карту дня (/draw), "
+            "и сразу после этого можно создать картинку для сторис."
+        ),
+        "story_card_error": "Не удалось собрать карточку для сторис. Попробуйте ещё раз чуть позже.",
     },
 }
 
 _DEFAULT_LANG = "en"
 _SUPPORTED = set(_TEXTS.keys())
+SUPPORTED_LANGUAGES: tuple[str, ...] = ("ru", "en")
+
+# Process-local cache of persisted manual language overrides: user_id -> "ru" | "en".
+# Hydrated on startup via database.load_user_languages_from_db() and updated live by /lang.
+_USER_LANG_CACHE: dict[int, str] = {}
+
+
+def normalize_lang_code(code: str | None) -> str | None:
+    """Normalize a language code ('ru', 'en-US', etc.) to 'ru' or 'en', or None."""
+    if not code:
+        return None
+    short = code.strip()[:2].lower()
+    return short if short in _SUPPORTED else None
+
+
+def set_cached_user_lang(user_id: int, lang: str | None) -> None:
+    """Set or clear an explicit manual language override in the in-memory cache."""
+    if user_id <= 0:
+        return
+    normalized = normalize_lang_code(lang)
+    if normalized is None:
+        _USER_LANG_CACHE.pop(user_id, None)
+    else:
+        _USER_LANG_CACHE[user_id] = normalized
+
+
+def get_cached_user_lang(user_id: int) -> str | None:
+    """Return cached manual language override for user_id, or None."""
+    return _USER_LANG_CACHE.get(user_id)
+
+
+def load_user_lang_cache(mapping: dict[int, str]) -> int:
+    """Replace the in-memory manual language cache from persisted DB rows."""
+    _USER_LANG_CACHE.clear()
+    loaded = 0
+    for uid, code in mapping.items():
+        normalized = normalize_lang_code(code)
+        if uid > 0 and normalized is not None:
+            _USER_LANG_CACHE[int(uid)] = normalized
+            loaded += 1
+    return loaded
+
+
+def clear_user_lang_cache() -> None:
+    """Clear all entries from the in-memory manual language cache (used in tests)."""
+    _USER_LANG_CACHE.clear()
 
 
 def t(key: str, lang: str | None = None, **kwargs: str) -> str:
@@ -485,6 +574,13 @@ def t(key: str, lang: str | None = None, **kwargs: str) -> str:
 
 
 def lang_from_user(user: object) -> str:
-    """Extract language code from aiogram User object."""
-    code = getattr(user, "language_code", None) or _DEFAULT_LANG
-    return code[:2].lower()
+    """Extract effective language code for an aiogram User, honoring /lang overrides first."""
+    raw_id: object = getattr(user, "id", None)
+    if isinstance(raw_id, int) and not isinstance(raw_id, bool) and raw_id > 0:
+        override = _USER_LANG_CACHE.get(raw_id)
+        if override is not None:
+            return override
+    raw_code: object = getattr(user, "language_code", None)
+    if isinstance(raw_code, str) and raw_code.strip():
+        return raw_code.strip()[:2].lower()
+    return _DEFAULT_LANG
