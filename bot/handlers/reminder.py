@@ -117,7 +117,7 @@ async def cmd_reminder(message: Message, command: CommandObject | None = None) -
         logging.debug(f"[reminder] add_user skipped: {e}")
 
     raw_args = command.args if (command is not None and command.args is not None) else ""
-    if not raw_args and isinstance(getattr(message, "text", None), str):
+    if not raw_args and isinstance(message.text, str):
         parts = message.text.strip().split(maxsplit=1)
         raw_args = parts[1] if len(parts) > 1 else ""
     arg = raw_args.strip().lower()
