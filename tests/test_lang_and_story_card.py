@@ -135,7 +135,8 @@ async def test_lang_command_callbacks_priority_and_persistence(isolated_db: str)
 
     async with aiosqlite.connect(isolated_db) as db:
         cur = await db.execute(
-            "SELECT meta FROM analytics_events WHERE user_id = ? AND event = 'language_changed'",
+            "SELECT meta FROM analytics_events "
+            "WHERE user_id = ? AND event_name = 'language_changed'",
             (1301,),
         )
         ev_rows = await cur.fetchall()
@@ -323,8 +324,9 @@ async def test_story_card_callback_handler_and_cache_fallback(isolated_db: str) 
 
     async with aiosqlite.connect(isolated_db) as db:
         cur = await db.execute(
-            "SELECT event, meta FROM analytics_events WHERE user_id = ? AND event = 'story_card_generated'",
+            "SELECT event_name, meta FROM analytics_events "
+            "WHERE user_id = ? AND event_name = 'story_card_generated'",
             (1305,),
         )
         rows = await cur.fetchall()
-    assert rows == [("story_card_generated", "cups01.jpg:ru")]
+    assert [(row[0], row[1]) for row in rows] == [("story_card_generated", "cups01.jpg:ru")]
