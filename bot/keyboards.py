@@ -3,7 +3,7 @@ from __future__ import annotations
 from aiogram.types import InlineKeyboardButton, InlineKeyboardMarkup
 
 from bot.i18n import t
-from bot.services.attribution import build_view_link
+from bot.services.attribution import build_gift_link, build_pair_link, build_view_link
 from bot.services.bundles import BUNDLE_ORDER, get_bundle, savings_percent
 from bot.services.pricing import get_price_stars
 from bot.services.spreads import SPREAD_ORDER, get_spread
@@ -119,18 +119,24 @@ def followup_question_kb(
     reading_id: int,
     lang: str = "en",
     price_stars: int | None = None,
+    *,
+    free_followups: int = 0,
 ) -> InlineKeyboardMarkup:
     """Prompt controls while awaiting an optional clarifying follow-up question."""
-    price = (
-        price_stars
-        if (price_stars is not None and price_stars > 0)
-        else get_price_stars("followup")
-    )
+    if free_followups > 0:
+        skip_text = t("btn_followup_free_skip", lang)
+    else:
+        price = (
+            price_stars
+            if (price_stars is not None and price_stars > 0)
+            else get_price_stars("followup")
+        )
+        skip_text = t("btn_followup_skip", lang, price=str(price))
     return InlineKeyboardMarkup(
         inline_keyboard=[
             [
                 InlineKeyboardButton(
-                    text=t("btn_followup_skip", lang, price=str(price)),
+                    text=skip_text,
                     callback_data=f"fu:go:{reading_id}",
                 ),
                 InlineKeyboardButton(
@@ -149,6 +155,7 @@ def paywall_kb(
     *,
     show_reminder_cta: bool = False,
     show_story_cta: bool = False,
+    show_weekly_cta: bool = False,
     reading_id: int | None = None,
     user_rating: int | None = None,
 ) -> InlineKeyboardMarkup:
@@ -164,6 +171,10 @@ def paywall_kb(
     if show_story_cta:
         rows.append(
             [InlineKeyboardButton(text=t("btn_story_card", lang), callback_data="story:cotd")]
+        )
+    if show_weekly_cta:
+        rows.append(
+            [InlineKeyboardButton(text=t("btn_weekly_wrapped", lang), callback_data="weekly:open")]
         )
     if show_reminder_cta:
         rows.append(
@@ -251,6 +262,8 @@ def spread_picker_kb(lang: str = "en", free_spreads: int = 0) -> InlineKeyboardM
     rows.append(
         [InlineKeyboardButton(text=t("btn_arcana_2027", lang), callback_data="arcana2027:start")]
     )
+    rows.append([InlineKeyboardButton(text=t("btn_pair_menu", lang), callback_data="pair:start")])
+    rows.append([InlineKeyboardButton(text=t("btn_gift_menu", lang), callback_data="gift:start")])
     rows.append([InlineKeyboardButton(text=t("btn_packs_menu", lang), callback_data="shop:packs")])
     return InlineKeyboardMarkup(inline_keyboard=rows)
 
@@ -772,5 +785,311 @@ def public_view_kb(lang: str = "en") -> InlineKeyboardMarkup:
                     text=t("btn_arcana_2027", lang), callback_data="arcana2027:start"
                 )
             ],
+        ]
+    )
+
+
+def _direct_share_url(text: str, target_url: str) -> str:
+    import urllib.parse
+
+    return (
+        f"https://t.me/share/url?url={urllib.parse.quote(target_url, safe='')}"
+        f"&text={urllib.parse.quote(text)}"
+    )
+
+
+def pair_mode_kb(lang: str = "en") -> InlineKeyboardMarkup:
+    """Mode selector for Dual-Player Pair Reading ('Mirror of Bond')."""
+    return InlineKeyboardMarkup(
+        inline_keyboard=[
+            [InlineKeyboardButton(text=t("btn_pair_love", lang), callback_data="pair:mode:love")],
+            [
+                InlineKeyboardButton(
+                    text=t("btn_pair_friends", lang), callback_data="pair:mode:friends"
+                )
+            ],
+            [InlineKeyboardButton(text=t("btn_pair_work", lang), callback_data="pair:mode:work")],
+            [InlineKeyboardButton(text=t("btn_topic_cancel", lang), callback_data="pair:cancel")],
+        ]
+    )
+
+
+def pair_topic_kb(mode: str, lang: str = "en") -> InlineKeyboardMarkup:
+    """Prompt controls while waiting for creator's optional shared question/context."""
+    return InlineKeyboardMarkup(
+        inline_keyboard=[
+            [
+                InlineKeyboardButton(
+                    text=t("btn_pair_skip", lang), callback_data=f"pair:go:{mode}"
+                ),
+                InlineKeyboardButton(text=t("btn_topic_cancel", lang), callback_data="pair:cancel"),
+            ]
+        ]
+    )
+
+
+def pair_invite_kb(
+    lang: str = "en",
+    token: str = "",
+    *,
+    bot_username: str | None = None,
+) -> InlineKeyboardMarkup:
+    """Share button sending Partner 2 a Telegram deep link (?start=pair_<token>)."""
+    is_ru = (lang or "").strip().lower().startswith("ru")
+    uname = bot_username or _BOT_USERNAME
+    link = build_pair_link(uname, token) or f"https://t.me/{uname}"
+    share_text = (
+        "Я вытянул(а) свою половину парного Таро-расклада в Destiny Oracle 💞 "
+        "Вытяни свои 2 карты и посмотри общий разбор:"
+        if is_ru
+        else (
+            "I drew my half of a Dual-Player Tarot Reading in Destiny Oracle 💞 "
+            "Draw your 2 cards to reveal our shared mirror:"
+        )
+    )
+    return InlineKeyboardMarkup(
+        inline_keyboard=[
+            [
+                InlineKeyboardButton(
+                    text=t("btn_pair_share", lang),
+                    url=_direct_share_url(share_text, link),
+                )
+            ]
+        ]
+    )
+
+
+def pair_join_kb(lang: str = "en", token: str = "") -> InlineKeyboardMarkup:
+    """Join button shown to Partner 2 opening ?start=pair_<token>."""
+    return InlineKeyboardMarkup(
+        inline_keyboard=[
+            [
+                InlineKeyboardButton(
+                    text=t("btn_pair_join", lang), callback_data=f"pair:join:{token}"
+                )
+            ]
+        ]
+    )
+
+
+def pair_result_kb(
+    lang: str = "en",
+    token: str = "",
+    *,
+    deep_unlocked: bool = False,
+    price_stars: int | None = None,
+) -> InlineKeyboardMarkup:
+    """Keyboard under completed Dual-Player Pair Reading (upsell deep 99★ unlock)."""
+    rows: list[list[InlineKeyboardButton]] = []
+    if not deep_unlocked:
+        price = (
+            price_stars
+            if (price_stars is not None and price_stars > 0)
+            else get_price_stars("pair_deep")
+        )
+        rows.append(
+            [
+                InlineKeyboardButton(
+                    text=t("btn_pair_deep_buy", lang, price=str(price)),
+                    callback_data=f"pair:deep:{token}",
+                )
+            ]
+        )
+    rows.append([InlineKeyboardButton(text=t("btn_draw", lang), callback_data="draw")])
+    rows.append(
+        [InlineKeyboardButton(text=t("btn_all_spreads", lang), callback_data="spread:menu")]
+    )
+    return InlineKeyboardMarkup(inline_keyboard=rows)
+
+
+def gift_occasion_kb(lang: str = "en") -> InlineKeyboardMarkup:
+    """Occasion picker for sending a Tarot support card or certificate to a friend."""
+    return InlineKeyboardMarkup(
+        inline_keyboard=[
+            [
+                InlineKeyboardButton(
+                    text=t("btn_gift_support", lang), callback_data="gift:occ:support"
+                )
+            ],
+            [InlineKeyboardButton(text=t("btn_gift_exam", lang), callback_data="gift:occ:exam")],
+            [
+                InlineKeyboardButton(
+                    text=t("btn_gift_new_year", lang), callback_data="gift:occ:new_year"
+                )
+            ],
+            [InlineKeyboardButton(text=t("btn_gift_smile", lang), callback_data="gift:occ:smile")],
+            [InlineKeyboardButton(text=t("btn_topic_cancel", lang), callback_data="gift:cancel")],
+        ]
+    )
+
+
+def gift_recipient_kb(occasion: str, lang: str = "en") -> InlineKeyboardMarkup:
+    """Controls while waiting for friend's name."""
+    return InlineKeyboardMarkup(
+        inline_keyboard=[
+            [
+                InlineKeyboardButton(
+                    text=t("btn_gift_skip_name", lang), callback_data=f"gift:skip:{occasion}"
+                ),
+                InlineKeyboardButton(text=t("btn_topic_cancel", lang), callback_data="gift:cancel"),
+            ]
+        ]
+    )
+
+
+def gift_share_kb(
+    lang: str = "en",
+    token: str = "",
+    *,
+    occasion: str = "support",
+    is_paid: bool = False,
+    price_stars: int | None = None,
+    bot_username: str | None = None,
+) -> InlineKeyboardMarkup:
+    """Share button (?start=gift_<token>) + optional 69★ full-reading certificate upsell."""
+    is_ru = (lang or "").strip().lower().startswith("ru")
+    uname = bot_username or _BOT_USERNAME
+    link = build_gift_link(uname, token) or f"https://t.me/{uname}"
+    share_text = (
+        "🎁 Тебе пришла персональная Таро-открытка с тёплым посланием в Destiny Oracle — открой:"
+        if is_ru
+        else "🎁 Someone drew a personal Tarot support card for you in Destiny Oracle — open it:"
+    )
+    rows: list[list[InlineKeyboardButton]] = [
+        [
+            InlineKeyboardButton(
+                text=t("btn_gift_share", lang),
+                url=_direct_share_url(share_text, link),
+            )
+        ]
+    ]
+    if not is_paid:
+        price = (
+            price_stars
+            if (price_stars is not None and price_stars > 0)
+            else get_price_stars("gift_spread")
+        )
+        rows.append(
+            [
+                InlineKeyboardButton(
+                    text=t("btn_gift_buy_cert", lang, price=str(price)),
+                    callback_data=f"gift:buy:{occasion}",
+                )
+            ]
+        )
+    return InlineKeyboardMarkup(inline_keyboard=rows)
+
+
+def gift_received_kb(lang: str = "en") -> InlineKeyboardMarkup:
+    """Action keyboard shown after recipient opens a friend's gifted Tarot card."""
+    return InlineKeyboardMarkup(
+        inline_keyboard=[
+            [InlineKeyboardButton(text=t("btn_draw", lang), callback_data="draw")],
+            [InlineKeyboardButton(text=t("btn_all_spreads", lang), callback_data="spread:menu")],
+            [InlineKeyboardButton(text=t("btn_gift_menu", lang), callback_data="gift:start")],
+        ]
+    )
+
+
+def evening_checkin_kb(lang: str = "en", execution_date: str = "") -> InlineKeyboardMarkup:
+    """1-tap evening check-in buttons (Spot On / Partly / Off Track)."""
+    return InlineKeyboardMarkup(
+        inline_keyboard=[
+            [
+                InlineKeyboardButton(
+                    text=t("btn_checkin_hit", lang),
+                    callback_data=f"checkin:{execution_date}:hit",
+                ),
+                InlineKeyboardButton(
+                    text=t("btn_checkin_partial", lang),
+                    callback_data=f"checkin:{execution_date}:partial",
+                ),
+                InlineKeyboardButton(
+                    text=t("btn_checkin_miss", lang),
+                    callback_data=f"checkin:{execution_date}:miss",
+                ),
+            ]
+        ]
+    )
+
+
+def checkin_after_kb(lang: str = "en", *, show_story: bool = False) -> InlineKeyboardMarkup:
+    """Next-step CTA after submitting evening check-in reflection."""
+    rows: list[list[InlineKeyboardButton]] = []
+    if show_story:
+        rows.append(
+            [InlineKeyboardButton(text=t("btn_story_card", lang), callback_data="story:cotd")]
+        )
+    rows.append(
+        [InlineKeyboardButton(text=t("btn_all_spreads", lang), callback_data="spread:menu")]
+    )
+    return InlineKeyboardMarkup(inline_keyboard=rows)
+
+
+def reengage_push_kb(lang: str = "en") -> InlineKeyboardMarkup:
+    """CTA keyboard under 48h re-engagement message."""
+    return InlineKeyboardMarkup(
+        inline_keyboard=[
+            [InlineKeyboardButton(text=t("btn_reengage_open", lang), callback_data="draw")],
+            [InlineKeyboardButton(text=t("btn_weekly_wrapped", lang), callback_data="weekly:open")],
+        ]
+    )
+
+
+def weekly_wrapped_kb(
+    lang: str = "en",
+    *,
+    ref_user_id: int | None = None,
+    bot_username: str | None = None,
+) -> InlineKeyboardMarkup:
+    """Share + next-step CTA below 7-Day Weekly Tarot Wrapped PNG poster."""
+    is_ru = (lang or "").strip().lower().startswith("ru")
+    share_text = (
+        "Мой Таро-итог недели (7 карт) в Destiny Oracle 🌀 Проверь свой архетип недели:"
+        if is_ru
+        else "My 7-Day Tarot Wrapped archetype in Destiny Oracle 🌀 Reveal yours:"
+    )
+    return InlineKeyboardMarkup(
+        inline_keyboard=[
+            [
+                InlineKeyboardButton(
+                    text=t("btn_weekly_share", lang),
+                    url=_share_url(
+                        share_text,
+                        bot_username=bot_username,
+                        ref_user_id=ref_user_id,
+                    ),
+                )
+            ],
+            [InlineKeyboardButton(text=t("btn_all_spreads", lang), callback_data="spread:menu")],
+        ]
+    )
+
+
+def teaser_paywall_kb(
+    lang: str = "en",
+    *,
+    ref_user_id: int | None = None,
+    bot_username: str | None = None,
+) -> InlineKeyboardMarkup:
+    """Referral CTA below Value-First 3-card preview above the Stars invoice."""
+    is_ru = (lang or "").strip().lower().startswith("ru")
+    invite_text = (
+        "Вытяни свою бесплатную Карту дня в Destiny Oracle — честная колода и точные разборы 🔮"
+        if is_ru
+        else "Draw your free Card of the Day in Destiny Oracle — fair deck & clear spreads 🔮"
+    )
+    return InlineKeyboardMarkup(
+        inline_keyboard=[
+            [
+                InlineKeyboardButton(
+                    text=t("btn_teaser_invite", lang),
+                    url=_share_url(
+                        invite_text,
+                        bot_username=bot_username,
+                        ref_user_id=ref_user_id,
+                    ),
+                )
+            ]
         ]
     )

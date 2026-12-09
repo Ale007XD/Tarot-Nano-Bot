@@ -17,6 +17,7 @@ from aiogram.types import CallbackQuery, FSInputFile, Message
 from aiogram.types.media_union import MediaUnion
 from aiogram.utils.media_group import MediaGroupBuilder
 
+from bot import config as bot_config
 from bot.config import LLM_MODEL, TAROT_SALT
 from bot.database import (
     activate_referral,
@@ -41,6 +42,7 @@ from bot.keyboards import (
     share_kb,
     spread_picker_kb,
     spread_question_kb,
+    teaser_paywall_kb,
     topic_custom_cancel_kb,
     topic_picker_kb,
 )
@@ -49,6 +51,7 @@ from bot.services.rate_limit import llm_guard
 from bot.services.retention import days_until_next_reward
 from bot.services.spreads import SPREAD_CLASSIC, get_spread, is_valid_spread
 from bot.services.tarot_prompts import extract_inline_question, sanitize_question, topic_label
+from bot.services.teaser import draw_teaser_preview
 from bot.tools.tarot_tools import CARDS_DIR
 from bot.vm_runner import get_trace_hash, run_card_of_day, run_full_reading
 
@@ -241,28 +244,29 @@ async def _maybe_activate_referral(
     target_message: Message,
     user_id: int,
     lang: str,
-) -> None:
-    """Credit referrer once the invited friend draws their first Card of the Day."""
+) -> bool:
+    """Credit referrer (+1 spread) and friend (+1 clarifier) once friend draws first COTD."""
     try:
         referrer_id = await activate_referral(user_id)
     except Exception as e:
         logging.debug(f"[tarot] referral activation skipped: {e}")
-        return
+        return False
 
     if referrer_id is None:
-        return
+        return False
 
     await _safe_log_event(user_id, "referral_activated", meta=str(referrer_id))
 
     bot_obj = getattr(target_message, "bot", None)
     send_fn = getattr(bot_obj, "send_message", None)
     if bot_obj is None or not callable(send_fn):
-        return
+        return True
 
     try:
         await _maybe_await(send_fn(referrer_id, t("referral_reward_notify", lang), parse_mode=None))
     except Exception as e:
         logging.debug(f"[tarot] could not notify referrer {referrer_id}: {e}")
+    return True
 
 
 async def _safe_get_free_spreads(user_id: int) -> int:
@@ -320,6 +324,8 @@ def _format_streak_line(streak_info: dict[str, Any] | None, lang: str) -> str:
     interval = int(streak_info.get("reward_interval") or 7)
     left = int(streak_info.get("next_reward_in") or days_until_next_reward(streak, interval))
     parts = [t("streak_progress", lang, streak=str(streak), left=str(left))]
+    if streak_info.get("day3_bonus_granted"):
+        parts.append(t("streak_day3_bonus", lang))
     if streak_info.get("reward_granted"):
         parts.append(t("streak_reward_unlocked", lang, streak=str(streak)))
     return "\n".join(parts)
@@ -336,6 +342,8 @@ async def _send_card_of_day_response(
     show_reminder_cta: bool = False,
     reading_id: int | None = None,
     user_rating: int | None = None,
+    referral_bonus_line: str = "",
+    show_weekly_cta: bool = False,
 ) -> None:
     upsell = (
         t("card_of_day_upsell_free", lang, count=str(free_spreads))
@@ -345,6 +353,8 @@ async def _send_card_of_day_response(
     body_parts = [t("card_of_day_title", lang), f"*{card_name}*", interpretation]
     if streak_line:
         body_parts.append(streak_line)
+    if referral_bonus_line:
+        body_parts.append(referral_bonus_line)
     body_parts.append(upsell)
     caption = "\n\n".join(body_parts)
     if reading_id is not None and reading_id > 0:
@@ -353,15 +363,17 @@ async def _send_card_of_day_response(
             free_spreads=free_spreads,
             show_reminder_cta=show_reminder_cta,
             show_story_cta=True,
+            show_weekly_cta=show_weekly_cta,
             reading_id=reading_id,
             user_rating=user_rating,
         )
-    elif show_reminder_cta:
+    elif show_reminder_cta or show_weekly_cta:
         kb = paywall_kb(
             lang,
             free_spreads=free_spreads,
-            show_reminder_cta=True,
+            show_reminder_cta=show_reminder_cta,
             show_story_cta=True,
+            show_weekly_cta=show_weekly_cta,
         )
     else:
         kb = paywall_kb(lang, free_spreads=free_spreads, show_story_cta=True)
@@ -414,6 +426,8 @@ async def _execute_card_of_day_inner(
         card_name, interpretation, card_file, _ = cached
         await _safe_log_event(user_id, "card_of_day", meta="cache")
         streak_info = await _safe_record_streak(user_id, execution_date)
+        if streak_info and streak_info.get("day3_bonus_granted"):
+            await _safe_log_event(user_id, "streak_day3_bonus", meta="3")
         if streak_info and streak_info.get("reward_granted"):
             await _safe_log_event(
                 user_id,
@@ -424,6 +438,13 @@ async def _execute_card_of_day_inner(
         rem_enabled = await _safe_is_reminder_enabled(user_id)
         cached_reading_id = await _safe_get_latest_reading_id(user_id, "card_of_the_day")
         cached_rating = await _safe_get_user_feedback(user_id, cached_reading_id)
+        show_weekly = bool(
+            streak_info
+            and (
+                int(streak_info.get("current_streak") or 0) >= 7
+                or bool(streak_info.get("reward_granted"))
+            )
+        )
         await _send_card_of_day_response(
             target_message,
             lang=lang,
@@ -435,6 +456,7 @@ async def _execute_card_of_day_inner(
             show_reminder_cta=(rem_enabled is False),
             reading_id=cached_reading_id,
             user_rating=cached_rating,
+            show_weekly_cta=show_weekly,
         )
         return
 
@@ -501,8 +523,10 @@ async def _execute_card_of_day_inner(
     except Exception as e:
         logging.debug(f"[tarot] card_of_day cache save skipped: {e}")
 
-    await _maybe_activate_referral(target_message, user_id=user_id, lang=lang)
+    ref_activated = await _maybe_activate_referral(target_message, user_id=user_id, lang=lang)
     streak_info = await _safe_record_streak(user_id, execution_date)
+    if streak_info and streak_info.get("day3_bonus_granted"):
+        await _safe_log_event(user_id, "streak_day3_bonus", meta="3")
     if streak_info and streak_info.get("reward_granted"):
         await _safe_log_event(
             user_id,
@@ -511,6 +535,13 @@ async def _execute_card_of_day_inner(
         )
     free_spreads = await _safe_get_free_spreads(user_id)
     rem_enabled = await _safe_is_reminder_enabled(user_id)
+    show_weekly = bool(
+        streak_info
+        and (
+            int(streak_info.get("current_streak") or 0) >= 7
+            or bool(streak_info.get("reward_granted"))
+        )
+    )
     await _send_card_of_day_response(
         target_message,
         lang=lang,
@@ -521,6 +552,8 @@ async def _execute_card_of_day_inner(
         streak_line=_format_streak_line(streak_info, lang),
         show_reminder_cta=(rem_enabled is False),
         reading_id=reading_id,
+        referral_bonus_line=t("referral_invited_bonus_note", lang) if ref_activated else "",
+        show_weekly_cta=show_weekly,
     )
 
 
@@ -535,6 +568,7 @@ async def _execute_full_reading(
     topic: str | None = None,
     question: str | None = None,
     spread_type: str = SPREAD_CLASSIC,
+    show_teaser: bool = False,
 ) -> None:
     if not llm_guard.try_acquire_lock(user_id):
         await _safe_answer(target_message, t("err_request_in_progress", lang), parse_mode=None)
@@ -559,6 +593,7 @@ async def _execute_full_reading(
             topic=topic,
             question=question,
             spread_type=spread_type,
+            show_teaser=show_teaser,
         )
     finally:
         llm_guard.release_lock(user_id)
@@ -575,6 +610,7 @@ async def _execute_full_reading_inner(
     topic: str | None = None,
     question: str | None = None,
     spread_type: str = SPREAD_CLASSIC,
+    show_teaser: bool = False,
 ) -> None:
     spec = get_spread(spread_type)
     user = await get_user(user_id)
@@ -636,6 +672,38 @@ async def _execute_full_reading_inner(
             await _safe_save_pending_question(user_id, topic, question, spread_type=spec.key)
         else:
             await _safe_clear_pending_question(user_id)
+        if show_teaser and bool(getattr(bot_config, "VALUE_FIRST_TEASER_ENABLED", True)):
+            try:
+                teaser = draw_teaser_preview(spec.key, lang=lang)
+                teaser_paths = [CARDS_DIR / str(f) for f in teaser["card_files"]]
+                header = t("teaser_paywall_header", lang, count=str(teaser["card_count"]))
+                await _send_spread_cards_media(
+                    target_message,
+                    image_paths=teaser_paths,
+                    caption=header,
+                )
+                teaser_text = "\n\n".join(
+                    [
+                        header,
+                        str(teaser["positions_text"]),
+                        t(
+                            "teaser_first_glimpse",
+                            lang,
+                            card=str(teaser["first_card"]),
+                            glimpse=str(teaser["first_glimpse"]),
+                        ),
+                        t("teaser_paywall_footer", lang),
+                    ]
+                )
+                await _safe_answer(
+                    target_message,
+                    teaser_text,
+                    reply_markup=teaser_paywall_kb(lang, ref_user_id=user_id),
+                )
+                await _safe_log_event(user_id, "paywall_teaser_shown", meta=spec.key)
+            except Exception as e:
+                logging.debug(f"[tarot] paywall teaser skipped: {e}")
+
         from bot.services.payment_service import create_reading_invoice
 
         if spec.sku == "full_reading":
@@ -765,6 +833,7 @@ async def cmd_full_reading(message: Message, state: FSMContext | None = None) ->
             username=username,
             topic="custom",
             question=inline_q,
+            show_teaser=True,
         )
         return
 
@@ -890,6 +959,7 @@ async def handle_topic_selection(callback: CallbackQuery, state: FSMContext | No
             ensure_registered=True,
             username=username,
             topic=topic_key,
+            show_teaser=True,
         )
         return
 
@@ -1024,6 +1094,7 @@ async def handle_spread_skip_question(
         ensure_registered=True,
         username=username,
         spread_type=spread_key,
+        show_teaser=True,
     )
 
 
@@ -1074,4 +1145,5 @@ async def handle_custom_question_input(message: Message, state: FSMContext) -> N
         topic="custom",
         question=cleaned,
         spread_type=spread_key,
+        show_teaser=True,
     )

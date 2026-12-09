@@ -182,3 +182,86 @@ async def create_year_2027_invoice(
         prices=prices,
         start_parameter="tarot-2027",
     )
+
+
+async def create_pair_deep_invoice(
+    bot: Bot,
+    user_id: int,
+    token: str,
+    lang: str = "en",
+    amount: int | None = None,
+) -> None:
+    """Create a Stars invoice for the deep 99-Star Dual-Player Pair Reading unlock."""
+    price = amount if (amount is not None and amount > 0) else get_price_stars("pair_deep")
+    clean_token = (token or "").strip().lower()
+    payload = json.dumps(
+        {
+            "user_id": user_id,
+            "execution_id": f"pairdeep:{clean_token}:{int(time.time())}",
+            "amount": price,
+            "sku": "pair_deep",
+        }
+    )
+
+    is_ru = (lang or "").strip().lower().startswith("ru")
+    title = "💞 Разбор пары (глубокий)" if is_ru else "💞 Deep Pair Reading"
+    description = (
+        "Скрытые ожидания, риски на 3 месяца и план сближения — откроется обоим участникам"
+        if is_ru
+        else "Hidden expectations, 3-month friction risks & alignment plan — unlocked for both"
+    )
+    price_label = "Глубокий парный разбор" if is_ru else "Deep Pair Analysis"
+    prices = [LabeledPrice(label=price_label, amount=price)]
+
+    await bot.send_invoice(
+        chat_id=user_id,
+        title=title,
+        description=description,
+        payload=payload,
+        provider_token="",
+        currency="XTR",
+        prices=prices,
+        start_parameter="tarot-pair-deep",
+    )
+
+
+async def create_gift_spread_invoice(
+    bot: Bot,
+    user_id: int,
+    recipient_name: str,
+    occasion: str,
+    lang: str = "en",
+    amount: int | None = None,
+) -> None:
+    """Create a Stars invoice to gift a friend a card + 1 full 3-card reading certificate."""
+    price = amount if (amount is not None and amount > 0) else get_price_stars("gift_spread")
+    payload = json.dumps(
+        {
+            "user_id": user_id,
+            "execution_id": f"giftspread:{int(time.time())}",
+            "amount": price,
+            "sku": "gift_spread",
+        }
+    )
+
+    is_ru = (lang or "").strip().lower().startswith("ru")
+    safe_name = (recipient_name or "").strip()[:30] or ("другу" if is_ru else "a friend")
+    title = "🎁 Подарочный расклад Таро" if is_ru else "🎁 Gift Tarot Reading"
+    description = (
+        f"Подарочная карта и +1 полный расклад на вопрос для {safe_name} (повод: {occasion})"
+        if is_ru
+        else f"Warm Tarot support card +1 full 3-card reading certificate for {safe_name}"
+    )
+    price_label = "Подарочный расклад (3 карты)" if is_ru else "Gift 3-Card Reading"
+    prices = [LabeledPrice(label=price_label, amount=price)]
+
+    await bot.send_invoice(
+        chat_id=user_id,
+        title=title,
+        description=description,
+        payload=payload,
+        provider_token="",
+        currency="XTR",
+        prices=prices,
+        start_parameter="tarot-gift",
+    )

@@ -14,13 +14,15 @@ from aiogram.types import CallbackQuery, InlineKeyboardMarkup, Message
 from bot import config as bot_config
 from bot.database import (
     add_user,
+    get_latest_cached_card_of_day,
     get_user_reminder,
     get_user_streak,
     log_analytics_event,
+    save_card_checkin,
     upsert_user_reminder,
 )
 from bot.i18n import lang_from_user, t
-from bot.keyboards import reminder_settings_kb
+from bot.keyboards import checkin_after_kb, reminder_settings_kb
 from bot.services.retention import (
     DEFAULT_REMINDER_HOUR,
     DEFAULT_REMINDER_MINUTE,
@@ -228,4 +230,42 @@ async def handle_reminder_callback(callback: CallbackQuery) -> None:
     except Exception:
         await target_msg.answer(panel_text, reply_markup=kb, parse_mode=None)
 
+    await _safe_callback_answer(callback)
+
+
+@router.callback_query(lambda c: bool(c.data and c.data.startswith("checkin:")))
+async def handle_evening_checkin(callback: CallbackQuery) -> None:
+    """Record 1-tap evening reflection score for today's Card of the Day."""
+    if not callback.from_user or not callback.message or not callback.data:
+        return
+
+    parts = callback.data.split(":")
+    if len(parts) != 3:
+        await _safe_callback_answer(callback)
+        return
+    exec_date, score = parts[1].strip(), parts[2].strip().lower()
+    if score not in ("hit", "partial", "miss"):
+        await _safe_callback_answer(callback)
+        return
+
+    user_id = callback.from_user.id
+    lang = lang_from_user(callback.from_user)
+    cached = await get_latest_cached_card_of_day(user_id, exec_date, preferred_language=lang)
+    card_name = cached[0] if cached is not None else "Card of the Day"
+    await save_card_checkin(user_id, exec_date, card_name, score)
+    await _safe_log_event(user_id, "evening_checkin", meta=score)
+
+    reply_text = t(f"checkin_reply_{score}", lang)
+    kb = checkin_after_kb(lang, show_story=(score == "hit"))
+    target_msg = (
+        callback.message
+        if isinstance(callback.message, Message)
+        else cast("Message", callback.message)
+    )
+    try:
+        await target_msg.edit_text(reply_text, reply_markup=kb, parse_mode=None)
+    except TelegramBadRequest:
+        await target_msg.answer(reply_text, reply_markup=kb, parse_mode=None)
+    except Exception:
+        await target_msg.answer(reply_text, reply_markup=kb, parse_mode=None)
     await _safe_callback_answer(callback)
