@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>Запуск бота</title>
+  <title>Запуск бота · Start the bot</title>
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
   <style>
     :root {
@@ -40,16 +40,55 @@
       font-weight: 600;
       cursor: pointer;
     }
+    .lang {
+      display: flex;
+      gap: 4px;
+      margin: 0 0 24px;
+      font-size: 14px;
+    }
+    .lang button {
+      padding: 6px 14px;
+      border: 1px solid var(--tg-theme-hint-color, #9a9aa6);
+      border-radius: 999px;
+      background: transparent;
+      color: var(--tg-theme-hint-color, #9a9aa6);
+      font-size: 14px;
+      cursor: pointer;
+    }
+    .lang button.active {
+      background: var(--tg-theme-hint-color, #9a9aa6);
+      color: var(--tg-theme-bg-color, #111116);
+      font-weight: 600;
+    }
   </style>
 </head>
 <body>
-  <p class="status">Открываем чат с ботом…</p>
+  <div class="lang" role="group" aria-label="Language">
+    <button type="button" id="langRu" aria-pressed="false">RU</button>
+    <button type="button" id="langEn" aria-pressed="true">EN</button>
+  </div>
+  <p class="status" id="status"></p>
   <a class="btn" id="openBtn" href="#">Открыть бота</a>
 
   <script>
     (function () {
-      const BOT_USERNAME = "tarotnanovmbot"; // без @
+      const BOT_USERNAME = "destiny_oracle_bot"; // без @
       const DEFAULT_REF = "miniapp";
+
+      // ── Двуязычность: тексты и выбор языка ──
+      const I18N = {
+        ru: {
+          title: "Запуск бота",
+          status: "Открываем чат с ботом…",
+          open: "Открыть бота",
+        },
+        en: {
+          title: "Start the bot",
+          status: "Opening the bot chat…",
+          open: "Open the bot",
+        },
+      };
+      const LANG_STORAGE_KEY = "do_lang";
 
       const tg = window.Telegram && window.Telegram.WebApp ? window.Telegram.WebApp : null;
       if (tg) {
@@ -57,6 +96,59 @@
       }
 
       const urlParams = new URLSearchParams(window.location.search);
+
+      // Приоритет: сохранённый выбор > язык пользователя Telegram > язык браузера > RU
+      function detectLang() {
+        let saved = null;
+        try {
+          saved = window.localStorage.getItem(LANG_STORAGE_KEY);
+        } catch (e) { /* localStorage может быть недоступен в приватном режиме */ }
+        if (saved === "ru" || saved === "en") return saved;
+
+        const tgLang = tg && tg.initDataUnsafe && tg.initDataUnsafe.user
+          ? tg.initDataUnsafe.user.language_code
+          : "";
+        const navLangs = (navigator.languages && navigator.languages.length
+          ? navigator.languages
+          : [navigator.language || ""]).map(String);
+
+        const candidates = [String(tgLang || ""), ...navLangs].map(l => l.toLowerCase());
+        for (const c of candidates) {
+          if (c === "ru" || c.startsWith("ru-")) return "ru";
+          if (c === "en" || c.startsWith("en-")) return "en";
+        }
+        return "ru"; // основная аудитория первой волны — русскоязычные каталоги
+      }
+
+      let lang = detectLang();
+
+      // Сохраняем только РУЧНОЙ выбор: автодетект не пишем в localStorage,
+      // иначе первый заход навсегда фиксирует язык и перестаёт следовать
+      // за сменой языка в Telegram.
+      function applyLang(next, save) {
+        lang = next;
+        if (save) {
+          try {
+            window.localStorage.setItem(LANG_STORAGE_KEY, lang);
+          } catch (e) { /* игнорируем недоступный localStorage */ }
+        }
+        const texts = I18N[lang];
+        document.documentElement.lang = lang;
+        document.title = texts.title;
+        document.getElementById("status").textContent = texts.status;
+        const openBtn = document.getElementById("openBtn");
+        openBtn.textContent = texts.open;
+        document.getElementById("langRu").classList.toggle("active", lang === "ru");
+        document.getElementById("langEn").classList.toggle("active", lang === "en");
+        document.getElementById("langRu").setAttribute("aria-pressed", String(lang === "ru"));
+        document.getElementById("langEn").setAttribute("aria-pressed", String(lang === "en"));
+      }
+
+      document.getElementById("langRu").addEventListener("click", () => applyLang("ru", true));
+      document.getElementById("langEn").addEventListener("click", () => applyLang("en", true));
+      applyLang(lang, false);
+
+      // ── Редирект в чат с ботом (как раньше) ──
       const rawParam =
         (tg && tg.initDataUnsafe && tg.initDataUnsafe.start_param) ||
         urlParams.get("tgWebAppStartParam") ||
@@ -83,7 +175,10 @@
         redirectToBot();
       });
 
-      setTimeout(redirectToBot, 300);
+      // ?noredir — предпросмотр страницы без автоперехода (для проверки/отладки)
+      if (!urlParams.has("noredir")) {
+        setTimeout(redirectToBot, 300);
+      }
     })();
   </script>
 </body>
