@@ -17,8 +17,10 @@ from bot.tools.tarot_tools import CARDS_DIR
 __all__ = [
     "STORY_HEIGHT",
     "STORY_WIDTH",
+    "build_arcana_2027_story_async",
     "build_card_of_day_story_async",
     "extract_daily_phrase",
+    "render_arcana_2027_story",
     "render_card_of_day_story",
 ]
 
@@ -190,6 +192,7 @@ def render_card_of_day_story(
     execution_date: str | None = None,
     bot_username: str = "tarotnanovmbot",
     cards_dir: Path | None = None,
+    seal_code: str | None = None,
 ) -> bytes:
     """Render a vertical 1080x1920 PNG Card of the Day story graphic."""
     is_ru = (lang or "").strip().lower().startswith("ru")
@@ -338,16 +341,27 @@ def render_card_of_day_story(
     draw.line((220, 1620, STORY_WIDTH - 220, 1620), fill=(140, 112, 56, 150), width=2)
     cta_font = _load_font(30, serif=False, bold=True)
     watermark_font = _load_font(26, serif=False, bold=False)
+    seal_font = _load_font(22, serif=False, bold=False)
     clean_username = bot_username.strip().lstrip("@") or "tarotnanovmbot"
     cta_text = "Вытяни свою карту дня" if is_ru else "Draw your Card of the Day"
-    draw.text((STORY_WIDTH // 2, 1682), cta_text, font=cta_font, fill=(228, 192, 110), anchor="mm")
+    draw.text((STORY_WIDTH // 2, 1676), cta_text, font=cta_font, fill=(228, 192, 110), anchor="mm")
     draw.text(
-        (STORY_WIDTH // 2, 1738),
+        (STORY_WIDTH // 2, 1730),
         f"@{clean_username}  ·  Destiny Oracle",
         font=watermark_font,
         fill=(182, 174, 212),
         anchor="mm",
     )
+    clean_seal = (seal_code or "").strip()[:12].upper()
+    if clean_seal:
+        seal_label = f"✦ Код дня: #{clean_seal} ✦" if is_ru else f"✦ Deck Seal: #{clean_seal} ✦"
+        draw.text(
+            (STORY_WIDTH // 2, 1782),
+            seal_label,
+            font=seal_font,
+            fill=(164, 146, 108),
+            anchor="mm",
+        )
 
     output = io.BytesIO()
     canvas.convert("RGB").save(output, format="PNG", optimize=True)
@@ -363,6 +377,7 @@ async def build_card_of_day_story_async(
     execution_date: str | None = None,
     bot_username: str = "tarotnanovmbot",
     cards_dir: Path | None = None,
+    seal_code: str | None = None,
 ) -> bytes:
     """Offload CPU-bound Pillow story rendering to a worker thread."""
     return await asyncio.to_thread(
@@ -372,6 +387,204 @@ async def build_card_of_day_story_async(
         card_file=card_file,
         lang=lang,
         execution_date=execution_date,
+        bot_username=bot_username,
+        cards_dir=cards_dir,
+        seal_code=seal_code,
+    )
+
+
+def render_arcana_2027_story(
+    *,
+    card_name: str,
+    teaser: str | None = None,
+    card_file: str | None = None,
+    dob_mmdd: str = "",
+    seal_code: str | None = None,
+    lang: str = "ru",
+    bot_username: str = "tarotnanovmbot",
+    cards_dir: Path | None = None,
+) -> bytes:
+    """Render a vertical 1080x1920 PNG poster for personal 'My 2027 Arcana' teaser."""
+    is_ru = (lang or "").strip().lower().startswith("ru")
+    canvas = _draw_gradient_background().convert("RGBA")
+
+    glow = Image.new("RGBA", (STORY_WIDTH, STORY_HEIGHT), (0, 0, 0, 0))
+    gdraw = ImageDraw.Draw(glow)
+    gdraw.ellipse((150, 260, 930, 1080), fill=(196, 152, 68, 86))
+    gdraw.ellipse((270, 380, 810, 960), fill=(244, 212, 134, 68))
+    glow = glow.filter(ImageFilter.GaussianBlur(radius=65))
+    canvas = Image.alpha_composite(canvas, glow)
+
+    draw = ImageDraw.Draw(canvas)
+    rng = random.Random(f"2027:{card_name}:{dob_mmdd}")
+    for _ in range(70):
+        sx = rng.randint(70, STORY_WIDTH - 70)
+        sy = rng.randint(70, STORY_HEIGHT - 70)
+        if 220 <= sx <= 860 and 230 <= sy <= 1520:
+            continue
+        rad = rng.choice((1, 1, 2, 2, 3))
+        alpha = rng.randint(85, 195)
+        color = (236, 212, 150, alpha) if rng.random() < 0.65 else (235, 232, 250, alpha)
+        draw.ellipse((sx - rad, sy - rad, sx + rad, sy + rad), fill=color)
+
+    draw.rounded_rectangle(
+        (36, 36, STORY_WIDTH - 37, STORY_HEIGHT - 37),
+        radius=36,
+        outline=(122, 96, 46, 175),
+        width=2,
+    )
+    draw.rounded_rectangle(
+        (52, 52, STORY_WIDTH - 53, STORY_HEIGHT - 53),
+        radius=28,
+        outline=(212, 174, 92, 225),
+        width=3,
+    )
+    for cx, cy in (
+        (52, 52),
+        (STORY_WIDTH - 53, 52),
+        (52, STORY_HEIGHT - 53),
+        (STORY_WIDTH - 53, STORY_HEIGHT - 53),
+    ):
+        draw.polygon(
+            [(cx, cy - 10), (cx + 10, cy), (cx, cy + 10), (cx - 10, cy)],
+            fill=(228, 190, 106, 240),
+        )
+
+    kicker_font = _load_font(28, serif=False, bold=True)
+    sub_font = _load_font(24, serif=False, bold=False)
+    kicker_text = "✦   МОЙ АРКАН 2027   ✦" if is_ru else "✦   MY 2027 ARCANA   ✦"
+    clean_dob = dob_mmdd.strip()
+    sub_text = f"{clean_dob}  ·  2027" if clean_dob else "2027"
+    draw.text(
+        (STORY_WIDTH // 2, 118), kicker_text, font=kicker_font, fill=(224, 188, 104), anchor="mm"
+    )
+    draw.text((STORY_WIDTH // 2, 166), sub_text, font=sub_font, fill=(176, 166, 208), anchor="mm")
+
+    card_w, card_h = 540, 810
+    card_x = (STORY_WIDTH - card_w) // 2
+    card_y = 225
+
+    shadow = Image.new("RGBA", (STORY_WIDTH, STORY_HEIGHT), (0, 0, 0, 0))
+    sdraw = ImageDraw.Draw(shadow)
+    sdraw.rounded_rectangle(
+        (card_x + 4, card_y + 16, card_x + card_w + 4, card_y + card_h + 16),
+        radius=30,
+        fill=(0, 0, 0, 165),
+    )
+    shadow = shadow.filter(ImageFilter.GaussianBlur(radius=22))
+    canvas = Image.alpha_composite(canvas, shadow)
+    draw = ImageDraw.Draw(canvas)
+
+    base_cards_dir = cards_dir if cards_dir is not None else CARDS_DIR
+    asset_path = base_cards_dir / card_file if card_file else None
+    card_surface: Image.Image | None = None
+    if asset_path is not None and asset_path.exists() and asset_path.is_file():
+        try:
+            with Image.open(asset_path) as loaded:
+                card_surface = ImageOps.fit(
+                    loaded.convert("RGB"),
+                    (card_w, card_h),
+                    method=Image.Resampling.LANCZOS,
+                ).convert("RGBA")
+        except OSError:
+            card_surface = None
+
+    if card_surface is None:
+        card_surface = Image.new("RGBA", (card_w, card_h), (28, 21, 56, 255))
+        pdraw = ImageDraw.Draw(card_surface)
+        pdraw.rounded_rectangle(
+            (24, 24, card_w - 25, card_h - 25), radius=20, outline=(204, 166, 86, 220), width=3
+        )
+        emblem_font = _load_font(84, serif=True, bold=True)
+        pdraw.text(
+            (card_w // 2, card_h // 2), "✦", font=emblem_font, fill=(224, 188, 104), anchor="mm"
+        )
+
+    mask = _rounded_mask(card_w, card_h, radius=28)
+    canvas.paste(card_surface, (card_x, card_y), mask)
+    draw.rounded_rectangle(
+        (card_x, card_y, card_x + card_w, card_y + card_h),
+        radius=28,
+        outline=(226, 190, 108, 255),
+        width=4,
+    )
+
+    title_size = 54
+    title_font = _load_font(title_size, serif=True, bold=True)
+    while title_size > 32 and draw.textlength(card_name, font=title_font) > 900:
+        title_size -= 4
+        title_font = _load_font(title_size, serif=True, bold=True)
+    draw.text(
+        (STORY_WIDTH // 2, 1110), card_name, font=title_font, fill=(248, 236, 204), anchor="mm"
+    )
+
+    draw.line((340, 1168, STORY_WIDTH - 340, 1168), fill=(182, 148, 76, 185), width=2)
+    draw.ellipse((534, 1162, 546, 1174), fill=(224, 188, 104, 240))
+
+    phrase = extract_daily_phrase(teaser, lang=lang)
+    quoted = f"«{phrase}»" if is_ru else f'"{phrase}"'
+    phrase_font = _load_font(34, serif=False, bold=False)
+    wrapped = _wrap_text(draw, quoted, phrase_font, max_width=860, max_lines=4)
+    line_height = 50
+    block_top = 1230 + max(0, (4 - len(wrapped)) * line_height) // 4
+    for idx, line in enumerate(wrapped):
+        draw.text(
+            (STORY_WIDTH // 2, block_top + idx * line_height),
+            line,
+            font=phrase_font,
+            fill=(232, 228, 245),
+            anchor="mm",
+        )
+
+    draw.line((220, 1620, STORY_WIDTH - 220, 1620), fill=(140, 112, 56, 150), width=2)
+    cta_font = _load_font(30, serif=False, bold=True)
+    watermark_font = _load_font(26, serif=False, bold=False)
+    seal_font = _load_font(22, serif=False, bold=False)
+    clean_username = bot_username.strip().lstrip("@") or "tarotnanovmbot"
+    cta_text = "Узнай свой Аркан 2027" if is_ru else "Reveal your 2027 Arcana"
+    draw.text((STORY_WIDTH // 2, 1676), cta_text, font=cta_font, fill=(228, 192, 110), anchor="mm")
+    draw.text(
+        (STORY_WIDTH // 2, 1730),
+        f"@{clean_username}  ·  Destiny Oracle",
+        font=watermark_font,
+        fill=(182, 174, 212),
+        anchor="mm",
+    )
+    clean_seal = (seal_code or "").strip()[:12].upper()
+    if clean_seal:
+        draw.text(
+            (STORY_WIDTH // 2, 1782),
+            f"SHA-256  ·  #{clean_seal}",
+            font=seal_font,
+            fill=(164, 146, 108),
+            anchor="mm",
+        )
+
+    output = io.BytesIO()
+    canvas.convert("RGB").save(output, format="PNG", optimize=True)
+    return output.getvalue()
+
+
+async def build_arcana_2027_story_async(
+    *,
+    card_name: str,
+    teaser: str | None = None,
+    card_file: str | None = None,
+    dob_mmdd: str = "",
+    seal_code: str | None = None,
+    lang: str = "ru",
+    bot_username: str = "tarotnanovmbot",
+    cards_dir: Path | None = None,
+) -> bytes:
+    """Offload CPU-bound 2027 Arcana poster rendering to a worker thread."""
+    return await asyncio.to_thread(
+        render_arcana_2027_story,
+        card_name=card_name,
+        teaser=teaser,
+        card_file=card_file,
+        dob_mmdd=dob_mmdd,
+        seal_code=seal_code,
+        lang=lang,
         bot_username=bot_username,
         cards_dir=cards_dir,
     )

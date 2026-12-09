@@ -254,6 +254,50 @@ _TEXTS: dict[str, dict[str, str]] = {
             "🔮 Draw your Card of the Day first (/draw), then tap Story Card to generate the image."
         ),
         "story_card_error": "Could not build the Story Card right now. Please try again.",
+        # seasonal 2027 arcana, channel pick 1-2-3, public seal view & affiliate club (Sprint 14)
+        "btn_arcana_2027": "✨ My 2027 Arcana + Forecast",
+        "btn_arcana_2027_buy": "⭐ Full 2027 Forecast ({price} Stars)",
+        "btn_arcana_2027_share": "📲 Share My 2027 Arcana",
+        "arcana_2027_prompt": (
+            "✨ *My 2027 Major Arcana*\n\n"
+            "Send your birth day and month as DD.MM (for example, 14.03 or 05.11).\n"
+            "Your birth year is never stored or needed for the Major Arcana draw."
+        ),
+        "arcana_2027_invalid_dob": (
+            "❗ Could not recognize that date. Please send day and month as DD.MM, e.g. `14.03`."
+        ),
+        "arcana_2027_cancelled": "2027 Arcana draw cancelled. Run /arcana2027 anytime.",
+        "arcana_2027_caption": (
+            "✨ *Your 2027 Major Arcana ({dob}): {card}*\n"
+            "🔐 Deck Seal: #{seal}\n\n"
+            "{teaser}\n\n"
+            "Unlock the full 4-sphere 2027 forecast (Love, Career, Growth & Turning Point)? 👇"
+        ),
+        "arcana_2027_upsell_text": (
+            "⭐ *Full 2027 Forecast (4 cards + Year Anchor)* is {price} Stars — one-time, zero subscriptions."
+        ),
+        "year_2027_paid_title": "✨ *Payment confirmed! Personal 2027 Forecast ({dob})*",
+        "year_2027_anchor_line": "🔑 2027 Year Anchor: {card}",
+        "pick_card_header": ("🃏 *Picked Card #{slot}: {card}*\n🔐 Reading Seal: #{seal}"),
+        "pick_card_cta_hint": "Ready for a reading on your own question or your 2027 Arcana? 👇",
+        "btn_pick_full": "🔮 Reading on My Question ({label})",
+        "reading_seal_line": "🔐 Fair Deck Seal: #{seal}",
+        "btn_share_view": "🔐 Share Verified Deck Seal",
+        "public_view_card": (
+            "🔐 *Verified Fair Deck Receipt*\n\n"
+            "• Spread: {spread}\n"
+            "• SHA-256 Seal: #{seal}\n"
+            "• Date: {date}\n\n"
+            "🃏 *Drawn Cards:*\n{cards}\n\n"
+            "_Private question and full interpretation are hidden for privacy._"
+        ),
+        "public_view_not_found": (
+            "🔍 Verified reading receipt not found for that code. Draw your own spread below:"
+        ),
+        "invite_affiliate_block": (
+            "\n\n⭐ *Ambassador Club (Telegram Affiliate):*\n"
+            "Run a channel or blog? Join this bot's official Telegram Affiliate Program from its profile and earn Stars automatically on every reader payment."
+        ),
     },
     "ru": {
         # start
@@ -511,6 +555,50 @@ _TEXTS: dict[str, dict[str, str]] = {
             "и сразу после этого можно создать картинку для сторис."
         ),
         "story_card_error": "Не удалось собрать карточку для сторис. Попробуйте ещё раз чуть позже.",
+        # seasonal 2027 arcana, channel pick 1-2-3, public seal view & affiliate club (Sprint 14)
+        "btn_arcana_2027": "✨ Мой Аркан 2027 + Прогноз",
+        "btn_arcana_2027_buy": "⭐ Полный прогноз на 2027 ({price} Stars)",
+        "btn_arcana_2027_share": "📲 Поделиться Арканом 2027",
+        "arcana_2027_prompt": (
+            "✨ *Мой Аркан 2027 года*\n\n"
+            "Введите ваш день и месяц рождения в формате ДД.ММ (например, 14.03 или 05.11).\n"
+            "Год не сохраняется — он не нужен для расчёта Старшего Аркана."
+        ),
+        "arcana_2027_invalid_dob": (
+            "❗ Не удалось распознать дату. Напишите день и месяц в формате ДД.ММ, например `14.03`."
+        ),
+        "arcana_2027_cancelled": "Расчёт Аркана 2027 отменён. Вы можете вернуться к нему в любой момент через /arcana2027.",
+        "arcana_2027_caption": (
+            "✨ *Ваш Аркан 2027 года ({dob}): {card}*\n"
+            "🔐 Код честности: #{seal}\n\n"
+            "{teaser}\n\n"
+            "Хотите разбор 4 сфер на весь 2027 год (Любовь, Деньги, Внутренний рост и Главный поворот)? 👇"
+        ),
+        "arcana_2027_upsell_text": (
+            "⭐ *Полный прогноз на 2027 год (4 карты + ваш Аркан года)* стоит {price} Stars — без автосписаний и скрытых подписок."
+        ),
+        "year_2027_paid_title": "✨ *Оплата подтверждена! Личный прогноз на 2027 год ({dob})*",
+        "year_2027_anchor_line": "🔑 Ведущий Аркан года: {card}",
+        "pick_card_header": ("🃏 *Выбранная карта #{slot}: {card}*\n🔐 Код расклада: #{seal}"),
+        "pick_card_cta_hint": "Хотите глубокий разбор вашей личной ситуации или расчёт Аркана 2027? 👇",
+        "btn_pick_full": "🔮 Разбор моего вопроса ({label})",
+        "reading_seal_line": "🔐 Печать честной колоды: #{seal}",
+        "btn_share_view": "🔐 Показать подруге код этого расклада",
+        "public_view_card": (
+            "🔐 *Подтверждение честности расклада*\n\n"
+            "• Формат: {spread}\n"
+            "• Печать SHA-256: #{seal}\n"
+            "• Дата: {date}\n\n"
+            "🃏 *Выпавшие карты:*\n{cards}\n\n"
+            "_Личный вопрос и текст толкования скрыты в целях приватности._"
+        ),
+        "public_view_not_found": (
+            "🔍 Публичный чек по этому коду не найден. Вы можете вытянуть свой расклад прямо сейчас:"
+        ),
+        "invite_affiliate_block": (
+            "\n\n⭐ *Клуб амбассадоров (Telegram Affiliate):*\n"
+            "Ведёте канал или блог? Подключите официальную партнёрку в профиле этого бота и получайте процент Stars с каждой оплаты ваших читателей автоматически."
+        ),
     },
 }
 

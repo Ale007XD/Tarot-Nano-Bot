@@ -700,6 +700,8 @@ async def _execute_full_reading_inner(
         if context_line:
             msg_parts.append(context_line)
         msg_parts.extend([cards_text, interpretation])
+        if trace_hash:
+            msg_parts.append(t("reading_seal_line", lang, seal=trace_hash[:8].upper()))
         msg = "\n\n".join(msg_parts)
 
         kb = share_kb(
@@ -707,6 +709,7 @@ async def _execute_full_reading_inner(
             ref_user_id=user_id,
             reading_id=reading_id,
             allow_followup=True,
+            view_hash=trace_hash[:8] if trace_hash else None,
         )
         if len(msg) > 4000:
             await _safe_answer(target_message, msg[:4000])

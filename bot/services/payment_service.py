@@ -137,3 +137,48 @@ async def create_followup_invoice(
         prices=prices,
         start_parameter="tarot-followup",
     )
+
+
+async def create_year_2027_invoice(
+    bot: Bot,
+    user_id: int,
+    dob_mmdd: str,
+    lang: str = "en",
+    amount: int | None = None,
+) -> None:
+    """Create a Stars invoice for the full 4-sphere 2027 personal Tarot forecast."""
+    price = amount if (amount is not None and amount > 0) else get_price_stars("year_2027")
+    clean_dob = (dob_mmdd or "").strip()[:10] or "01.01"
+    payload = json.dumps(
+        {
+            "user_id": user_id,
+            "execution_id": f"year2027:{clean_dob}:{int(time.time())}",
+            "amount": price,
+            "sku": "year_2027",
+        }
+    )
+
+    is_ru = (lang or "").strip().lower().startswith("ru")
+    title = "✨ Прогноз на 2027 год" if is_ru else "✨ 2027 Personal Forecast"
+    description = (
+        f"Персональный разбор 4 сфер на 2027 год ({clean_dob}): "
+        "Любовь, Карьера, Рост и Главный поворот"
+        if is_ru
+        else (
+            f"Personal 4-sphere 2027 Tarot forecast ({clean_dob}): "
+            "Love, Career, Growth & Turning Point"
+        )
+    )
+    price_label = "Прогноз 2027 (4 карты)" if is_ru else "2027 Forecast (4 cards)"
+    prices = [LabeledPrice(label=price_label, amount=price)]
+
+    await bot.send_invoice(
+        chat_id=user_id,
+        title=title,
+        description=description,
+        payload=payload,
+        provider_token="",
+        currency="XTR",
+        prices=prices,
+        start_parameter="tarot-2027",
+    )

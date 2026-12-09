@@ -30,11 +30,15 @@ async def invite(message: Message) -> None:
     except Exception as e:
         logging.debug(f"[referral] get_referral_stats skipped: {e}")
 
-    text = t("invite_text", lang, link=link) + t(
-        "invite_stats",
-        lang,
-        invited=str(invited),
-        activated=str(activated),
+    text = (
+        t("invite_text", lang, link=link)
+        + t(
+            "invite_stats",
+            lang,
+            invited=str(invited),
+            activated=str(activated),
+        )
+        + t("invite_affiliate_block", lang)
     )
     try:
         await message.answer(text)

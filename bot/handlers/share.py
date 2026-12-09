@@ -64,8 +64,9 @@ async def handle_story_card_of_day(callback: CallbackQuery) -> None:
         await callback.answer(t("story_card_need_draw", lang), show_alert=True)
         return
 
-    card_name, interpretation, card_file, _trace_hash, _cache_lang = cached
+    card_name, interpretation, card_file, trace_hash, _cache_lang = cached
     bot_username = get_bot_username()
+    seal_code = trace_hash[:8].upper() if trace_hash else None
 
     try:
         png_bytes = await build_card_of_day_story_async(
@@ -75,6 +76,7 @@ async def handle_story_card_of_day(callback: CallbackQuery) -> None:
             lang=lang,
             execution_date=execution_date,
             bot_username=bot_username,
+            seal_code=seal_code,
         )
     except Exception as exc:
         logging.exception(f"[story] failed to build Story Card for user_id={user_id}: {exc}")

@@ -23,6 +23,7 @@ from bot.handlers import (
     payment,
     referral,
     reminder,
+    seasonal,
     share,
     shop,
     showcase,
@@ -37,6 +38,7 @@ from bot.services.reminder_scheduler import reminder_loop
 _USER_COMMANDS_RU = [
     BotCommand(command="start", description="Главное меню"),
     BotCommand(command="draw", description="🃏 Карта дня"),
+    BotCommand(command="arcana2027", description="✨ Мой Аркан 2027 года"),
     BotCommand(command="full_reading", description="🔮 Полный расклад"),
     BotCommand(command="spreads", description="🃏 Выбрать формат расклада"),
     BotCommand(command="packs", description="📦 Пакеты раскладов"),
@@ -52,6 +54,7 @@ _USER_COMMANDS_RU = [
 _USER_COMMANDS_EN = [
     BotCommand(command="start", description="Main menu"),
     BotCommand(command="draw", description="🃏 Card of the day"),
+    BotCommand(command="arcana2027", description="✨ My 2027 Major Arcana"),
     BotCommand(command="full_reading", description="🔮 Full reading"),
     BotCommand(command="spreads", description="🃏 Choose spread format"),
     BotCommand(command="packs", description="📦 Reading packs"),
@@ -90,6 +93,7 @@ async def main() -> None:
     dp.include_router(shop.router)
     dp.include_router(feedback.router)
     dp.include_router(followup.router)
+    dp.include_router(seasonal.router)
     dp.include_router(tarot.router)
     dp.include_router(payment.router)
     dp.include_router(referral.router)

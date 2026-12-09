@@ -76,6 +76,14 @@ __all__ = [
     "get_user_language",
     "load_user_languages_from_db",
     "get_latest_cached_card_of_day",
+    "get_cached_arcana_2027",
+    "save_arcana_2027_cache",
+    "save_pending_arcana_2027",
+    "get_pending_arcana_2027",
+    "clear_pending_arcana_2027",
+    "get_cached_pick_card",
+    "save_pick_card_cache",
+    "get_public_reading_by_hash_prefix",
 ]
 
 from bot import config as bot_config
@@ -408,6 +416,46 @@ async def init_db() -> None:
                 reading_id INTEGER NOT NULL,
                 question   TEXT,
                 updated_at INTEGER NOT NULL DEFAULT (unixepoch())
+            )
+        """)
+
+        # Seasonal 'My 2027 Arcana' deterministic teaser cache & pre-invoice DOB state
+        await db.execute("""
+            CREATE TABLE IF NOT EXISTS arcana_2027_cache(
+                user_id      INTEGER NOT NULL,
+                dob_mmdd     TEXT NOT NULL,
+                language     TEXT NOT NULL DEFAULT 'en',
+                arcana_index INTEGER NOT NULL,
+                card_name    TEXT NOT NULL,
+                card_file    TEXT NOT NULL,
+                seal_code    TEXT NOT NULL,
+                teaser       TEXT NOT NULL,
+                created_at   INTEGER NOT NULL DEFAULT (unixepoch()),
+                PRIMARY KEY (user_id, dob_mmdd, language)
+            )
+        """)
+        await db.execute("""
+            CREATE TABLE IF NOT EXISTS pending_arcana_2027(
+                user_id      INTEGER PRIMARY KEY,
+                dob_mmdd     TEXT NOT NULL,
+                arcana_index INTEGER NOT NULL,
+                updated_at   INTEGER NOT NULL DEFAULT (unixepoch())
+            )
+        """)
+
+        # Channel interactive Pick-a-Card (pick_1..3) cache
+        await db.execute("""
+            CREATE TABLE IF NOT EXISTS pick_card_cache(
+                campaign       TEXT NOT NULL,
+                slot           INTEGER NOT NULL,
+                execution_date TEXT NOT NULL,
+                language       TEXT NOT NULL DEFAULT 'en',
+                card_name      TEXT NOT NULL,
+                card_file      TEXT NOT NULL,
+                seal_code      TEXT NOT NULL,
+                interpretation TEXT NOT NULL,
+                created_at     INTEGER NOT NULL DEFAULT (unixepoch()),
+                PRIMARY KEY (campaign, slot, execution_date, language)
             )
         """)
 
@@ -2428,3 +2476,202 @@ async def get_latest_cached_card_of_day(
     card_file = str(row[2]) if row[2] else None
     trace_hash = str(row[3]) if row[3] else None
     return (str(row[0]), str(row[1]), card_file, trace_hash, str(row[4]))
+
+
+async def get_cached_arcana_2027(
+    user_id: int,
+    dob_mmdd: str,
+    language: str = "en",
+) -> tuple[int, str, str, str, str] | None:
+    """Return cached (arcana_index, card_name, card_file, seal_code, teaser) for 2027 Arcana."""
+    norm_lang = normalize_lang_code(language) or "en"
+    async with aiosqlite.connect(DB_PATH) as db:
+        cur = await db.execute(
+            """
+            SELECT arcana_index, card_name, card_file, seal_code, teaser
+            FROM arcana_2027_cache
+            WHERE user_id = ? AND dob_mmdd = ? AND language = ?
+            LIMIT 1
+            """,
+            (user_id, dob_mmdd, norm_lang),
+        )
+        row = await cur.fetchone()
+    if row is None:
+        return None
+    return (int(row[0]), str(row[1]), str(row[2]), str(row[3]), str(row[4]))
+
+
+async def save_arcana_2027_cache(
+    user_id: int,
+    dob_mmdd: str,
+    language: str,
+    arcana_index: int,
+    card_name: str,
+    card_file: str,
+    seal_code: str,
+    teaser: str,
+) -> None:
+    """Cache personal 2027 Arcana teaser for (user_id, dob_mmdd, language)."""
+    norm_lang = normalize_lang_code(language) or "en"
+    async with aiosqlite.connect(DB_PATH) as db:
+        await db.execute(
+            """
+            INSERT INTO arcana_2027_cache(
+                user_id, dob_mmdd, language, arcana_index,
+                card_name, card_file, seal_code, teaser
+            )
+            VALUES(?, ?, ?, ?, ?, ?, ?, ?)
+            ON CONFLICT(user_id, dob_mmdd, language) DO UPDATE SET
+                arcana_index = excluded.arcana_index,
+                card_name = excluded.card_name,
+                card_file = excluded.card_file,
+                seal_code = excluded.seal_code,
+                teaser = excluded.teaser,
+                created_at = unixepoch()
+            """,
+            (user_id, dob_mmdd, norm_lang, arcana_index, card_name, card_file, seal_code, teaser),
+        )
+        await db.commit()
+
+
+async def save_pending_arcana_2027(
+    user_id: int,
+    dob_mmdd: str,
+    arcana_index: int,
+) -> None:
+    """Store user's validated DD.MM before opening the 2027 forecast Stars invoice."""
+    async with aiosqlite.connect(DB_PATH) as db:
+        await db.execute(
+            """
+            INSERT INTO pending_arcana_2027(user_id, dob_mmdd, arcana_index, updated_at)
+            VALUES(?, ?, ?, unixepoch())
+            ON CONFLICT(user_id) DO UPDATE SET
+                dob_mmdd = excluded.dob_mmdd,
+                arcana_index = excluded.arcana_index,
+                updated_at = unixepoch()
+            """,
+            (user_id, dob_mmdd, arcana_index),
+        )
+        await db.commit()
+
+
+async def get_pending_arcana_2027(user_id: int) -> tuple[str, int] | None:
+    """Return pending (dob_mmdd, arcana_index) for user_id, or None."""
+    async with aiosqlite.connect(DB_PATH) as db:
+        cur = await db.execute(
+            "SELECT dob_mmdd, arcana_index FROM pending_arcana_2027 WHERE user_id = ? LIMIT 1",
+            (user_id,),
+        )
+        row = await cur.fetchone()
+    if row is None:
+        return None
+    return (str(row[0]), int(row[1]))
+
+
+async def clear_pending_arcana_2027(user_id: int) -> None:
+    """Remove pending 2027 forecast state once payment completes or is cancelled."""
+    async with aiosqlite.connect(DB_PATH) as db:
+        await db.execute("DELETE FROM pending_arcana_2027 WHERE user_id = ?", (user_id,))
+        await db.commit()
+
+
+async def get_cached_pick_card(
+    campaign: str,
+    slot: int,
+    execution_date: str,
+    language: str = "en",
+) -> tuple[str, str, str, str] | None:
+    """Return cached (card_name, card_file, seal_code, interpretation) for a pick campaign."""
+    norm_lang = normalize_lang_code(language) or "en"
+    norm_campaign = (campaign or "general").strip().lower() or "general"
+    async with aiosqlite.connect(DB_PATH) as db:
+        cur = await db.execute(
+            """
+            SELECT card_name, card_file, seal_code, interpretation
+            FROM pick_card_cache
+            WHERE campaign = ? AND slot = ? AND execution_date = ? AND language = ?
+            LIMIT 1
+            """,
+            (norm_campaign, slot, execution_date, norm_lang),
+        )
+        row = await cur.fetchone()
+    if row is None:
+        return None
+    return (str(row[0]), str(row[1]), str(row[2]), str(row[3]))
+
+
+async def save_pick_card_cache(
+    campaign: str,
+    slot: int,
+    execution_date: str,
+    language: str,
+    card_name: str,
+    card_file: str,
+    seal_code: str,
+    interpretation: str,
+) -> None:
+    """Persist Pick-a-Card result per (campaign, slot, execution_date, language)."""
+    norm_lang = normalize_lang_code(language) or "en"
+    norm_campaign = (campaign or "general").strip().lower() or "general"
+    async with aiosqlite.connect(DB_PATH) as db:
+        await db.execute(
+            """
+            INSERT INTO pick_card_cache(
+                campaign, slot, execution_date, language,
+                card_name, card_file, seal_code, interpretation
+            )
+            VALUES(?, ?, ?, ?, ?, ?, ?, ?)
+            ON CONFLICT(campaign, slot, execution_date, language) DO UPDATE SET
+                card_name = excluded.card_name,
+                card_file = excluded.card_file,
+                seal_code = excluded.seal_code,
+                interpretation = excluded.interpretation,
+                created_at = unixepoch()
+            """,
+            (
+                norm_campaign,
+                slot,
+                execution_date,
+                norm_lang,
+                card_name,
+                card_file,
+                seal_code,
+                interpretation,
+            ),
+        )
+        await db.commit()
+
+
+async def get_public_reading_by_hash_prefix(hash_prefix: str) -> dict[str, Any] | None:
+    """Return privacy-safe reading proof by 8..64 hex char trace_hash prefix.
+
+    Never exposes `user_id` or full `interpretation` (nor any private question).
+    """
+    if not isinstance(hash_prefix, str):
+        return None
+    clean = hash_prefix.strip().lower()
+    if len(clean) < 8 or len(clean) > 64 or not all(c in "0123456789abcdef" for c in clean):
+        return None
+
+    async with aiosqlite.connect(DB_PATH) as db:
+        cur = await db.execute(
+            """
+            SELECT id, spread, cards, trace_hash, created_at
+            FROM readings
+            WHERE trace_hash IS NOT NULL
+              AND LOWER(trace_hash) LIKE ?
+            ORDER BY id DESC
+            LIMIT 1
+            """,
+            (f"{clean}%",),
+        )
+        row = await cur.fetchone()
+    if row is None:
+        return None
+    return {
+        "id": int(row[0]),
+        "spread": str(row[1]),
+        "cards": str(row[2]),
+        "trace_hash": str(row[3]),
+        "created_at": int(row[4]),
+    }

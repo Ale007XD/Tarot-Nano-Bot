@@ -28,10 +28,16 @@ Telegram-бот для таро-раскладов с детерминирова
   - Автоматическая компенсация `+1` расклада при сбое LLM после оплаты, команда поддержки `/paysupport` и возврат Stars через `/refund <user_id> <charge_id>`.
 
 ### Удержание, UX и виральный рост
+- **Сезонный сценарий «Мой Аркан 2027» (`/arcana2027`) и прогноз по 4 сферам (`199★`)**:
+  - По дню и месяцу рождения (`ДД.ММ`, год не хранится) детерминированно определяется Старший Аркан на 2027 год с персональным тизером, постером `1080×1920` PNG и платным прогнозом по 4 сферам (Любовь, Карьера, Рост, Главный поворот).
+- **Интерактивы для каналов `pick_1..3` (`/link pick <метка>`)**:
+  - Генерация 3 диплинков (`?start=pick_1_<метка>` .. `pick_3_<метка>`) для постов «Выбери карту 1, 2 или 3» с мгновенным ответом и конверсионной CTA-кнопкой.
 - **Переключатель языка (`/lang`)**:
   - Ручной выбор `RU` / `EN` сохраняется в `users.language` + `users.language_manual`, имеет приоритет над языком клиента Telegram (`from_user.language_code`), синхронизирует язык напоминаний и кэшируется при старте бота.
-- **Карточка для сторис 9:16 (`1080×1920` PNG)**:
-  - Кнопка `📸 Карточка для сторис` под «Картой дня» генерирует брендированную вертикальную картинку (Pillow + `fonts-dejavu-core`) с артом карты (включая поворот на 180° для `(Reversed)`), фразой дня, водяным знаком бота и реферальной кнопкой шэринга.
+- **Карточка для сторис 9:16 (`1080×1920` PNG) + Код дня**:
+  - Кнопка `📸 Карточка для сторис` под «Картой дня» генерирует брендированную вертикальную картинку (Pillow + `fonts-dejavu-core`) с артом карты (включая поворот на 180° для `(Reversed)`), фразой дня, штампом `Код дня` (`SHA-256`), водяным знаком бота и реферальной кнопкой шэринга.
+- **Публичная проверка расклада (`view_<hash8>`) и Клуб амбассадоров**:
+  - Кнопка «Показать подруге код этого расклада» открывает `?start=view_<hash8>` с приватной картой-подтверждением честности колоды (без вопроса и текста трактовки); в `/invite` добавлена памятка по Telegram Affiliate Program.
 - **Ежедневные opt-in напоминания (`/reminder`) и streak-механика**:
   - Подписка строго по желанию пользователя через `/reminder` или кнопку под «Картой дня».
   - Выбор времени (пресеты или `/reminder ЧЧ:ММ`) и часового пояса (`UTC`, `UTC+3` и др.).
@@ -42,7 +48,7 @@ Telegram-бот для таро-раскладов с детерминирова
 
 ### LLM, аналитика и детерминизм
 - **Мультипровайдерный LLM-клиент (`LiteLLM`)**: **OpenRouter**, **Groq**, **OpenAI**, **Google Gemini** с приоритетным фоллбэком, обработкой `429 Rate Limit`, автопроверкой здоровья (`healthy` / `degraded` / `down`) и горячим управлением из Telegram (`/llm`, `/setkey`, `/setmodel`, `/setpriority`).
-- **Атрибуция трафика и продуктовая воронка**: разбор диплинков и Mini App (`docs/index.html`) — `/start ref_<id>`, `/start src_<tag>`, `/start utm_<tag>`, `/start _tgr_...`, `/start miniapp`, first-touch сохранение очищенного payload в `users.ref_source` и нормализация канала в `users.source` (`tg_affiliate`, `miniapp`), когорты `D1`/`D7` retention и отчёты `/sources`, `/funnel`, `/link`, `/stats`.
+- **Атрибуция трафика и продуктовая воронка**: разбор диплинков и Mini App (`docs/index.html`) — `/start ref_<id>`, `/start src_<tag>`, `/start utm_<tag>`, `/start _tgr_...`, `/start miniapp`, `/start pick_<1..3>_<tag>`, `/start view_<hash>`, first-touch сохранение очищенного payload в `users.ref_source` и нормализация канала в `users.source` (`tg_affiliate`, `miniapp`, `share_view`), когорты `D1`/`D7` retention и отчёты `/sources`, `/funnel`, `/link`, `/stats`.
 - **Динамические цены**: базовые цены задаются в `.env`, а меняются мгновенно без рестарта через SQLite (`/price`, `/setprice`).
 - **Прозрачная верификация колоды**: `/my_traces`, `/verify <hash>`, `/trace <hash>`, `/fairness`.
 - **Production Hardening**: per-user lock и sliding-window rate-limit на LLM-хендлеры (защита от даблкликов и двойного списания), консистентный WAL-снапшот БД (`/getdb` через `sqlite3.Connection.backup()`), ротируемый лог-файл `bot.log` (`RotatingFileHandler` + `/getlogs`) и фоновая сегментированная рассылка `/broadcast` (`all` / `ru` / `en` / `unpaid` / `reminders`) с подтверждением и обработкой `429 RetryAfter`.
@@ -63,31 +69,33 @@ Tarot-Nano-Bot/
 │   ├── handlers/
 │   │   ├── admin.py                 # Админка, аналитика, цены, промокоды, CSAT (/feedback), возвраты, LLM-пульт
 │   │   ├── tarot.py                 # Карта дня, 4 формата раскладов, темы и вопросы (FSM)
+│   │   ├── seasonal.py              # Сезонный «Мой Аркан 2027» (/arcana2027) + постер + инвойс прогноза 2027
 │   │   ├── followup.py              # Доп. карта-уточнение (CTA + FSM вопроса + Stars-инвойс)
 │   │   ├── feedback.py              # Inline-оценки качества раскладов (👍 / 👎)
 │   │   ├── shop.py                  # Магазин пакетов раскладов (/packs) и промокоды (/promo)
 │   │   ├── reminder.py              # Opt-in напоминания (/reminder) и streak-панель
 │   │   ├── lang.py                  # Переключатель языка интерфейса (/lang RU / EN)
-│   │   ├── payment.py               # Оплата Telegram Stars (XTR), бандлы, уточнения и /paysupport
+│   │   ├── payment.py               # Оплата Telegram Stars (XTR), бандлы, уточнения, прогноз 2027 и /paysupport
 │   │   ├── history.py               # История раскладов (/history)
 │   │   ├── showcase.py              # Верификация FSM-трейсов и честность (/fairness, /verify, /trace)
-│   │   ├── referral.py              # Реферальная ссылка и статистика (/invite)
+│   │   ├── referral.py              # Реферальная ссылка, партнёрка и статистика (/invite)
 │   │   ├── share.py                 # Генерация PNG-карточки для сторис (story:cotd) и legacy share callback
-│   │   └── start.py                 # Приветствие и first-touch атрибуция /start
+│   │   └── start.py                 # Приветствие, атрибуция /start, pick_1..3 и публичный чек view_<hash>
 │   ├── programs/                    # Декларативные FSM-программы nano-vm (card_of_the_day, full_reading, spread_reading)
 │   ├── services/
 │   │   ├── llm_client.py            # MultiProviderLLMClient + MultiProviderLLMAdapter (LiteLLM)
 │   │   ├── llm_service.py           # Сервисная обёртка генерации расклада
 │   │   ├── spreads.py               # Каталог форматов раскладов и промпт-правила позиций
+│   │   ├── seasonal_viral.py        # Аркан 2027 по ДД.ММ, прогноз на 4 сферы и канал-интерактив 1-2-3
 │   │   ├── followup.py              # Доп. карта из оставшейся колоды и контекстный промпт
 │   │   ├── bundles.py               # Каталог пакетов кредитов (pack_3, pack_10) и расчёт выгоды
 │   │   ├── promos.py                # Нормализация и валидация промокодов
 │   │   ├── pricing.py               # Живые цены Stars (.env + SQLite bot_settings)
-│   │   ├── payment_service.py       # Инвойсы Telegram Stars (расклады, пакеты и доп. карта)
-│   │   ├── attribution.py           # Парсер /start payload и генератор UTM/src-ссылок
+│   │   ├── payment_service.py       # Инвойсы Telegram Stars (расклады, пакеты, уточнения, прогноз 2027)
+│   │   ├── attribution.py           # Парсер /start payload и генератор UTM/src/pick/view-ссылок
 │   │   ├── retention.py             # Чистая математика streak-серий, таймзон и окон уведомлений
 │   │   ├── reminder_scheduler.py    # Фоновый планировщик opt-in напоминаний
-│   │   ├── story_card.py            # Рендер 9:16 PNG-карточки «Карта дня» для сторис (Pillow)
+│   │   ├── story_card.py            # Рендер 9:16 PNG-карточек «Карта дня» и «Аркан 2027» (Pillow)
 │   │   ├── rate_limit.py            # Per-user in-flight lock и sliding-window rate-limit
 │   │   ├── ops.py                   # WAL-снапшоты SQLite (/getdb) и RotatingFileHandler (bot.log)
 │   │   ├── broadcast.py             # Фоновые сегментированные рассылки с backoff 429 и отменой
@@ -202,16 +210,17 @@ sudo systemctl status tarot-bot
 ## 📱 Команды бота
 
 ### Для пользователей
-- `/start` — главное меню и онбординг
+- `/start` — главное меню, онбординг, интерактивные карты `pick_1..3` и публичные проверки честности `view_<hash>`
 - `/draw` — 🃏 Карта дня
+- `/arcana2027 [ДД.ММ]` — ✨ Персональный «Аркан 2027 года» (постер + прогноз по 4 сферам)
 - `/full_reading [вопрос]` — 🔮 Полный расклад из 3 карт (тема или вопрос)
-- `/spreads` — 🃏 Каталог всех форматов раскладов (Да/Нет, Выбор А/Б, Любовь 5 карт)
+- `/spreads` — 🃏 Каталог всех форматов раскладов (Да/Нет, Выбор А/Б, Любовь 5 карт, Аркан 2027)
 - `/packs` — 📦 Пакеты раскладов за Stars (`3` и `10` шт. со скидкой)
 - `/promo <КОД>` — 🎟 Активация промокода на бесплатные расклады
 - `/reminder [ЧЧ:ММ|on|off]` — 🔔 Настройка ежедневных напоминаний и просмотр streak-серии
 - `/lang [ru|en]` — 🌐 Переключение языка интерфейса (RU / EN) с приоритетом над языком Telegram
 - `/history` — 📜 История раскладов
-- `/invite` — 🎁 Реферальная ссылка, кнопка сторис и статистика приглашений
+- `/invite` — 🎁 Реферальная ссылка, Клуб амбассадоров (Telegram Affiliate) и статистика приглашений
 - `/fairness` — 🔐 Объяснение детерминированной колоды
 - `/paysupport` — ⭐ Поддержка по платежам Telegram Stars
 
@@ -221,13 +230,13 @@ sudo systemctl status tarot-bot
 - `/admin` — панель управления и список всех админ-команд
 - `/llm` (`/providers`), `/setkey`, `/setmodel`, `/setpriority` — горячее управление 4 LLM-провайдерами и ключами (сообщения с ключами автоудаляются)
 - `/price` — просмотр текущих цен всех SKU (`.env` vs SQLite override)
-- `/setprice <число>` или `/setprice <sku> <число|reset>` — мгновенная смена цены для `full_reading`, `yes_no`, `choice_ab`, `love_deep`, `pack_3`, `pack_10`, `followup`
+- `/setprice <число>` или `/setprice <sku> <число|reset>` — мгновенная смена цены для `full_reading`, `yes_no`, `choice_ab`, `love_deep`, `pack_3`, `pack_10`, `followup`, `year_2027`
 - `/newpromo <КОД> <расклады> <лимит> [дней]` — создание промокода
 - `/promos` — список промокодов и счётчиков активаций
 - `/delpromo <КОД>` — отключение промокода
 - `/feedback [дни]` — отчёт по оценкам качества раскладов (👍 / 👎, CSAT по форматам, последние `👎`)
 - `/stats` — выручка, конверсия, оценки качества, активные напоминания/серии и график продаж
-- `/sources [дни]`, `/funnel [дни|all]`, `/link <метка>` — атрибуция по каналам, когорты D1/D7 и UTM-генератор
+- `/sources [дни]`, `/funnel [дни|all]`, `/link <метка>`, `/link pick <метка>` — атрибуция по каналам, ссылки интерактива 1-2-3 для каналов и когорты D1/D7
 - `/broadcast [all|ru|en|unpaid|reminders] <текст>`, `/broadcast status`, `/broadcast cancel` — фоновая сегментированная рассылка с подтверждением и обработкой `429`
 - `/users`, `/traces`, `/payments`, `/refund <user_id> <charge_id>`, `/give <user_id> <кол-во>`, `/getdb` (WAL-снапшот), `/getlogs` (последние 500 строк `bot.log`)
 

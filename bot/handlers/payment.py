@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import hashlib
 import logging
 from typing import Any
 
@@ -15,9 +16,11 @@ from bot import config as bot_config
 from bot.config import LLM_MODEL
 from bot.database import (
     add_user,
+    clear_pending_arcana_2027,
     clear_pending_followup,
     clear_pending_question,
     delete_pending_execution,
+    get_pending_arcana_2027,
     get_pending_followup,
     get_pending_question,
     get_pending_reading_context,
@@ -41,7 +44,14 @@ from bot.services.followup import (
     generate_followup_reading,
     parse_followup_reading_id,
 )
-from bot.services.spreads import SPREAD_CLASSIC, get_spread_by_sku
+from bot.services.seasonal_viral import (
+    YEAR_2027_SKU,
+    draw_arcana_2027,
+    draw_year_2027_spread,
+    generate_year_2027_forecast,
+    parse_year_2027_dob,
+)
+from bot.services.spreads import SPREAD_CLASSIC, SPREAD_YEAR_2027, get_spread_by_sku
 from bot.services.tarot_prompts import topic_label
 from bot.tools.tarot_tools import CARDS_DIR
 from bot.vm_runner import get_trace_hash, run_full_reading
@@ -431,6 +441,105 @@ async def process_successful_payment(message: Message) -> None:
             await _safe_answer(message, msg, reply_markup=kb)
         return
 
+    if payload.sku == YEAR_2027_SKU:
+        try:
+            await add_user(user_id, username, language=lang)
+        except Exception as e:
+            logging.debug(f"[Payment] year_2027 add_user skipped: {e}")
+
+        pending_dob_row: tuple[str, int] | None = None
+        try:
+            pending_dob_row = await get_pending_arcana_2027(user_id)
+        except Exception as e:
+            logging.debug(f"[Payment] get_pending_arcana_2027 skipped: {e}")
+
+        dob_mmdd = (
+            pending_dob_row[0]
+            if pending_dob_row is not None
+            else (parse_year_2027_dob(payload.execution_id) or "01.01")
+        )
+        anchor = draw_arcana_2027(dob_mmdd, lang=lang)
+        anchor_idx = int(anchor["arcana_index"])
+        spread_data = draw_year_2027_spread(anchor_idx)
+        cards_text = str(spread_data["cards_text"])
+        sphere_files = [str(f) for f in spread_data["card_files"]]
+        anchor_card_name = str(anchor["card_name"])
+        cards_storage = f"2027 Anchor ({dob_mmdd}): {anchor_card_name}\n{cards_text}"
+
+        try:
+            interpretation = await generate_year_2027_forecast(
+                dob_mmdd=dob_mmdd,
+                anchor_card_en=str(anchor["card_name_en"]),
+                anchor_card_ru=str(anchor["card_name_ru"]),
+                cards_text=cards_text,
+                language=lang,
+            )
+        except Exception as e:
+            logging.error(f"[Payment] generate_year_2027_forecast failed: {e}")
+            compensated = await _safe_compensate_user(user_id, username)
+            await _safe_update_payment_status(charge_id, "compensated" if compensated else "failed")
+            err_key = "err_payment_compensated" if compensated else "err_payment_failed_with_id"
+            await _safe_answer(
+                message, t(err_key, lang, charge_id=charge_id or "n/a"), parse_mode=None
+            )
+            return
+
+        year_trace_hash = hashlib.sha256(
+            f"{user_id}:{dob_mmdd}:{cards_storage}:{payload.execution_id}".encode()
+        ).hexdigest()
+        raw_y_id: object = await save_reading(
+            user_id=user_id,
+            spread=SPREAD_YEAR_2027,
+            cards=cards_storage,
+            interpretation=interpretation,
+            paid=1,
+            execution_id=payload.execution_id,
+            trace_hash=year_trace_hash,
+        )
+        year_reading_id = (
+            raw_y_id
+            if isinstance(raw_y_id, int) and not isinstance(raw_y_id, bool) and raw_y_id > 0
+            else None
+        )
+        try:
+            await clear_pending_arcana_2027(user_id)
+        except Exception as e:
+            logging.debug(f"[Payment] clear_pending_arcana_2027 skipped: {e}")
+        await _safe_update_payment_status(
+            charge_id,
+            "completed",
+            execution_id=payload.execution_id,
+        )
+        await _safe_log_event(user_id, "payment_success", meta=f"{amount_stars}:{YEAR_2027_SKU}")
+        await _safe_log_event(user_id, "year_2027_completed", meta=dob_mmdd)
+
+        title_line = t("year_2027_paid_title", lang, dob=dob_mmdd)
+        media_files = [CARDS_DIR / str(anchor["card_file"]), *[CARDS_DIR / f for f in sphere_files]]
+        await _send_spread_cards_media(message, image_paths=media_files, caption=title_line)
+
+        msg_parts = [
+            title_line,
+            t("year_2027_anchor_line", lang, card=anchor_card_name),
+            cards_text,
+            interpretation,
+            t("reading_seal_line", lang, seal=year_trace_hash[:8].upper()),
+        ]
+        msg = "\n\n".join(msg_parts)
+        kb = share_after_payment_kb(
+            lang,
+            trace_hash=year_trace_hash,
+            ref_user_id=user_id,
+            reading_id=year_reading_id,
+            allow_followup=True,
+            view_hash=year_trace_hash[:8],
+        )
+        if len(msg) > 4000:
+            await _safe_answer(message, msg[:4000])
+            await _safe_answer(message, msg[4000:], reply_markup=kb)
+        else:
+            await _safe_answer(message, msg, reply_markup=kb)
+        return
+
     await delete_pending_execution(user_id)
     pending_ctx = await _safe_get_pending_reading_context(user_id)
     pending_topic, pending_question, pending_spread = (
@@ -547,6 +656,8 @@ async def process_successful_payment(message: Message) -> None:
     elif pending_topic and pending_topic != "general":
         msg_parts.append(t("reading_topic_header", lang, topic=topic_label(pending_topic, lang)))
     msg_parts.extend([cards_text, interpretation])
+    if trace_hash:
+        msg_parts.append(t("reading_seal_line", lang, seal=trace_hash[:8].upper()))
     msg = "\n\n".join(msg_parts)
 
     kb = share_after_payment_kb(
@@ -555,6 +666,7 @@ async def process_successful_payment(message: Message) -> None:
         ref_user_id=user_id,
         reading_id=reading_id,
         allow_followup=True,
+        view_hash=trace_hash[:8] if trace_hash else None,
     )
     if len(msg) > 4000:
         await _safe_answer(message, msg[:4000])

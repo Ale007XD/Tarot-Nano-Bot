@@ -57,7 +57,7 @@ from bot.keyboards import (
     provider_status_icon,
 )
 from bot.observatory.trace_analyzer import TraceAnalyzer
-from bot.services.attribution import build_source_link
+from bot.services.attribution import build_pick_links, build_source_link
 from bot.services.broadcast import (
     BROADCAST_SEGMENTS,
     SEGMENT_LABELS_RU,
@@ -839,22 +839,46 @@ async def admin_link(message: Message, command: CommandObject) -> None:
     raw_tag = (command.args or "").strip()
     if not raw_tag:
         await message.answer(
-            "❗ Укажите метку источника, например:\n/link tg_ads_tarot\n/link channel_post_01",
+            "❗ Укажите метку источника, например:\n"
+            "/link tg_ads_tarot\n"
+            "/link channel_post_01\n"
+            "/link pick tarot_channel_1",
             parse_mode=None,
         )
         return
 
     bot_username = get_bot_username()
-    bot_obj = getattr(message, "bot", None)
-    get_me_fn = getattr(bot_obj, "get_me", None)
+    bot_obj: object = getattr(message, "bot", None)
+    get_me_fn: object = getattr(bot_obj, "get_me", None)
     if bot_obj is not None and callable(get_me_fn):
         try:
             me = await get_me_fn()
-            live_uname = getattr(me, "username", None)
+            live_uname: object = getattr(me, "username", None)
             if isinstance(live_uname, str) and live_uname.strip():
                 bot_username = live_uname.strip()
         except Exception:
             pass
+
+    lower_args = raw_tag.lower()
+    if lower_args == "pick" or lower_args.startswith("pick "):
+        pick_tag_raw = raw_tag[4:].strip()
+        built_pick = build_pick_links(bot_username, pick_tag_raw) if pick_tag_raw else None
+        if built_pick is None:
+            await message.answer(
+                "❗ Укажите метку канала для интерактива, например:\n/link pick channel_taro_01",
+                parse_mode=None,
+            )
+            return
+        campaign, slot_links = built_pick
+        lines = [
+            f"🃏 Ссылки для интерактива «Карта 1 / 2 / 3» (кампания: pick_{campaign})",
+            "",
+        ]
+        for slot, slot_url in slot_links:
+            lines.append(f"• Карта {slot}: {slot_url}")
+        lines.extend(["", "Все переходы автоматически попадут в /sources."])
+        await message.answer("\n".join(lines), parse_mode=None)
+        return
 
     built = build_source_link(bot_username, raw_tag)
     if built is None:

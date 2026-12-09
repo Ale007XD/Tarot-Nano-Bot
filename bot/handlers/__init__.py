@@ -8,6 +8,7 @@ from . import (
     payment,
     referral,
     reminder,
+    seasonal,
     share,
     shop,
     showcase,
@@ -18,6 +19,7 @@ from . import (
 __all__ = [
     "start",
     "lang",
+    "seasonal",
     "tarot",
     "payment",
     "referral",

@@ -3,6 +3,7 @@ from __future__ import annotations
 from aiogram.types import InlineKeyboardButton, InlineKeyboardMarkup
 
 from bot.i18n import t
+from bot.services.attribution import build_view_link
 from bot.services.bundles import BUNDLE_ORDER, get_bundle, savings_percent
 from bot.services.pricing import get_price_stars
 from bot.services.spreads import SPREAD_ORDER, get_spread
@@ -33,6 +34,32 @@ def _share_url(
     uname = bot_username or _BOT_USERNAME
     link = (
         f"https://t.me/{uname}?start=ref_{ref_user_id}" if ref_user_id else f"https://t.me/{uname}"
+    )
+    return (
+        f"https://t.me/share/url?url={urllib.parse.quote(link, safe='')}"
+        f"&text={urllib.parse.quote(text)}"
+    )
+
+
+def _share_view_url(
+    lang: str,
+    view_hash: str | None,
+    bot_username: str | None = None,
+) -> str | None:
+    """Telegram share URL for a privacy-safe verified reading proof (?start=view_<hash8>)."""
+    import urllib.parse
+
+    if not view_hash:
+        return None
+    link = build_view_link(bot_username or _BOT_USERNAME, view_hash)
+    if link is None:
+        return None
+    is_ru = (lang or "").strip().lower().startswith("ru")
+    seal = view_hash.strip()[:8].upper()
+    text = (
+        f"🔐 Печать честной колоды #{seal} в Destiny Oracle — посмотри выпавшие карты:"
+        if is_ru
+        else f"🔐 Verified Fair Deck Seal #{seal} in Destiny Oracle — view drawn cards:"
     )
     return (
         f"https://t.me/share/url?url={urllib.parse.quote(link, safe='')}"
@@ -221,6 +248,9 @@ def spread_picker_kb(lang: str = "en", free_spreads: int = 0) -> InlineKeyboardM
                 )
             ]
         )
+    rows.append(
+        [InlineKeyboardButton(text=t("btn_arcana_2027", lang), callback_data="arcana2027:start")]
+    )
     rows.append([InlineKeyboardButton(text=t("btn_packs_menu", lang), callback_data="shop:packs")])
     return InlineKeyboardMarkup(inline_keyboard=rows)
 
@@ -288,8 +318,9 @@ def share_after_payment_kb(
     reading_id: int | None = None,
     allow_followup: bool = False,
     user_rating: int | None = None,
+    view_hash: str | None = None,
 ) -> InlineKeyboardMarkup:
-    """Share (+ optional clarifier & feedback) buttons after a paid reading."""
+    """Share (+ optional clarifier, feedback & public seal) buttons after a paid reading."""
     del trace_hash  # kept for backward compatibility
     share_text = (
         "Я только что получил таро-расклад в Destiny Oracle 🔮 Попробуй свою карту дня:"
@@ -321,6 +352,9 @@ def share_after_payment_kb(
                 ]
             )
         rows.append(feedback_buttons(reading_id, lang, user_rating=user_rating))
+    view_url = _share_view_url(lang, view_hash)
+    if view_url is not None:
+        rows.append([InlineKeyboardButton(text=t("btn_share_view", lang), url=view_url)])
     return InlineKeyboardMarkup(inline_keyboard=rows)
 
 
@@ -331,8 +365,9 @@ def share_kb(
     reading_id: int | None = None,
     allow_followup: bool = False,
     user_rating: int | None = None,
+    view_hash: str | None = None,
 ) -> InlineKeyboardMarkup:
-    """Share keyboard (+ optional clarifier & feedback) for free readings."""
+    """Share keyboard (+ optional clarifier, feedback & public seal) for free readings."""
     share_text = (
         "Я только что получил таро-расклад в Destiny Oracle 🔮 Попробуй свою карту дня:"
         if lang == "ru"
@@ -358,6 +393,9 @@ def share_kb(
                 ]
             )
         rows.append(feedback_buttons(reading_id, lang, user_rating=user_rating))
+    view_url = _share_view_url(lang, view_hash)
+    if view_url is not None:
+        rows.append([InlineKeyboardButton(text=t("btn_share_view", lang), url=view_url)])
     return InlineKeyboardMarkup(inline_keyboard=rows)
 
 
@@ -636,5 +674,103 @@ def story_card_share_kb(
                     ),
                 )
             ]
+        ]
+    )
+
+
+def arcana_2027_cancel_kb(lang: str = "en") -> InlineKeyboardMarkup:
+    """Cancel prompt while awaiting birth day & month (DD.MM) for 2027 Arcana."""
+    return InlineKeyboardMarkup(
+        inline_keyboard=[
+            [
+                InlineKeyboardButton(
+                    text=t("btn_topic_cancel", lang), callback_data="arcana2027:cancel"
+                )
+            ]
+        ]
+    )
+
+
+def arcana_2027_result_kb(
+    lang: str = "en",
+    dob_mmdd: str = "",
+    *,
+    ref_user_id: int | None = None,
+    price_stars: int | None = None,
+    bot_username: str | None = None,
+) -> InlineKeyboardMarkup:
+    """Action keyboard below 'My 2027 Arcana' poster: buy full 2027 forecast or share."""
+    norm = "ru" if (lang or "").strip().lower().startswith("ru") else "en"
+    price = (
+        price_stars
+        if (price_stars is not None and price_stars > 0)
+        else get_price_stars("year_2027")
+    )
+    clean_dob = (dob_mmdd or "").strip()[:10] or "01.01"
+    share_text = (
+        "Мой личный Аркан 2027 года в Destiny Oracle ✨ Проверь свой по дате рождения:"
+        if norm == "ru"
+        else "My 2027 Major Arcana from Destiny Oracle ✨ Reveal yours by birth day:"
+    )
+    return InlineKeyboardMarkup(
+        inline_keyboard=[
+            [
+                InlineKeyboardButton(
+                    text=t("btn_arcana_2027_buy", norm, price=str(price)),
+                    callback_data=f"arcana2027:buy:{clean_dob}",
+                )
+            ],
+            [
+                InlineKeyboardButton(
+                    text=t("btn_arcana_2027_share", norm),
+                    url=_share_url(
+                        share_text,
+                        bot_username=bot_username,
+                        ref_user_id=ref_user_id,
+                    ),
+                )
+            ],
+        ]
+    )
+
+
+def pick_result_kb(lang: str = "en", free_spreads: int = 0) -> InlineKeyboardMarkup:
+    """Conversion CTA keyboard under interactive channel Pick-a-Card (1-2-3) answer."""
+    is_ru = (lang or "").strip().lower().startswith("ru")
+    if free_spreads > 0:
+        label = f"🎁 Бесплатно ({free_spreads} шт.)" if is_ru else f"🎁 Free ({free_spreads} left)"
+    else:
+        price = get_price_stars("full_reading")
+        label = f"{price}★"
+    return InlineKeyboardMarkup(
+        inline_keyboard=[
+            [
+                InlineKeyboardButton(
+                    text=t("btn_pick_full", lang, label=label),
+                    callback_data="buy",
+                )
+            ],
+            [
+                InlineKeyboardButton(
+                    text=t("btn_arcana_2027", lang),
+                    callback_data="arcana2027:start",
+                )
+            ],
+            [InlineKeyboardButton(text=t("btn_draw", lang), callback_data="draw")],
+        ]
+    )
+
+
+def public_view_kb(lang: str = "en") -> InlineKeyboardMarkup:
+    """CTA keyboard under public verified reading receipt (/start view_<hash8>)."""
+    return InlineKeyboardMarkup(
+        inline_keyboard=[
+            [InlineKeyboardButton(text=t("btn_draw", lang), callback_data="draw")],
+            [InlineKeyboardButton(text=t("btn_all_spreads", lang), callback_data="spread:menu")],
+            [
+                InlineKeyboardButton(
+                    text=t("btn_arcana_2027", lang), callback_data="arcana2027:start"
+                )
+            ],
         ]
     )
