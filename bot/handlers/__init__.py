@@ -12,6 +12,7 @@ from . import (
     share,
     shop,
     showcase,
+    social,
     start,
     tarot,
 )
@@ -20,6 +21,7 @@ __all__ = [
     "start",
     "lang",
     "seasonal",
+    "social",
     "tarot",
     "payment",
     "referral",

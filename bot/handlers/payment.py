@@ -18,24 +18,35 @@ from bot.database import (
     add_user,
     clear_pending_arcana_2027,
     clear_pending_followup,
+    clear_pending_gift,
     clear_pending_question,
+    create_gift_card,
     delete_pending_execution,
+    get_pair_reading,
     get_pending_arcana_2027,
     get_pending_followup,
+    get_pending_gift,
     get_pending_question,
     get_pending_reading_context,
     get_reading_by_id,
     get_user,
+    get_user_language,
     get_user_payments,
     increment_free_spreads,
     log_analytics_event,
+    mark_pair_deep_unlocked,
     record_payment_if_new,
     save_reading,
     update_payment_status,
 )
 from bot.handlers.tarot import _send_spread_cards_media
 from bot.i18n import lang_from_user, t
-from bot.keyboards import bundle_after_purchase_kb, share_after_payment_kb
+from bot.keyboards import (
+    bundle_after_purchase_kb,
+    gift_share_kb,
+    pair_result_kb,
+    share_after_payment_kb,
+)
 from bot.services.bundles import get_bundle
 from bot.services.followup import (
     FOLLOWUP_SKU,
@@ -51,7 +62,23 @@ from bot.services.seasonal_viral import (
     generate_year_2027_forecast,
     parse_year_2027_dob,
 )
-from bot.services.spreads import SPREAD_CLASSIC, SPREAD_YEAR_2027, get_spread_by_sku
+from bot.services.social_viral import (
+    GIFT_SPREAD_SKU,
+    PAIR_DEEP_SKU,
+    draw_gift_card,
+    generate_gift_message,
+    generate_pair_deep_reading,
+    generate_share_token,
+    pair_mode_label,
+    parse_pair_deep_token,
+    sanitize_person_name,
+)
+from bot.services.spreads import (
+    SPREAD_CLASSIC,
+    SPREAD_PAIR_DEEP,
+    SPREAD_YEAR_2027,
+    get_spread_by_sku,
+)
 from bot.services.tarot_prompts import topic_label
 from bot.tools.tarot_tools import CARDS_DIR
 from bot.vm_runner import get_trace_hash, run_full_reading
@@ -538,6 +565,219 @@ async def process_successful_payment(message: Message) -> None:
             await _safe_answer(message, msg[4000:], reply_markup=kb)
         else:
             await _safe_answer(message, msg, reply_markup=kb)
+        return
+
+    if payload.sku == PAIR_DEEP_SKU:
+        try:
+            await add_user(user_id, username, language=lang)
+        except Exception as e:
+            logging.debug(f"[Payment] pair_deep add_user skipped: {e}")
+
+        token = parse_pair_deep_token(payload.execution_id)
+        pair = await get_pair_reading(token) if token is not None else None
+        if token is None or pair is None or str(pair["status"]) != "completed":
+            compensated = await _safe_compensate_user(user_id, username)
+            await _safe_update_payment_status(charge_id, "compensated" if compensated else "failed")
+            err_key = "err_payment_compensated" if compensated else "err_payment_failed_with_id"
+            await _safe_answer(
+                message, t(err_key, lang, charge_id=charge_id or "n/a"), parse_mode=None
+            )
+            return
+
+        partner_disp = str(
+            pair.get("partner_name") or ("Участник 2" if lang == "ru" else "Person B")
+        )
+        topic = str(pair["topic"]) if pair.get("topic") else None
+        try:
+            deep_text = await generate_pair_deep_reading(
+                creator_name=str(pair["creator_name"]),
+                partner_name=partner_disp,
+                mode=str(pair["mode"]),
+                cards_a=str(pair["cards_a"]),
+                cards_b=str(pair.get("cards_b") or ""),
+                topic=topic,
+                language=lang,
+            )
+        except Exception as e:
+            logging.error(f"[Payment] generate_pair_deep_reading failed: {e}")
+            compensated = await _safe_compensate_user(user_id, username)
+            await _safe_update_payment_status(charge_id, "compensated" if compensated else "failed")
+            err_key = "err_payment_compensated" if compensated else "err_payment_failed_with_id"
+            await _safe_answer(
+                message, t(err_key, lang, charge_id=charge_id or "n/a"), parse_mode=None
+            )
+            return
+
+        await mark_pair_deep_unlocked(token, user_id, deep_text)
+        await save_reading(
+            user_id=user_id,
+            spread=SPREAD_PAIR_DEEP,
+            cards=f"{pair['cards_a']}\n---\n{pair.get('cards_b') or ''}",
+            interpretation=deep_text,
+            paid=1,
+            execution_id=payload.execution_id,
+            trace_hash=None,
+        )
+        await _safe_update_payment_status(
+            charge_id,
+            "completed",
+            execution_id=payload.execution_id,
+        )
+        await _safe_log_event(user_id, "payment_success", meta=f"{amount_stars}:{PAIR_DEEP_SKU}")
+        await _safe_log_event(user_id, "pair_deep_completed", meta=token)
+
+        header = t(
+            "pair_deep_header",
+            lang,
+            mode=pair_mode_label(str(pair["mode"]), lang),
+            creator_name=str(pair["creator_name"]),
+            partner_name=partner_disp,
+        )
+        msg = f"{header}\n\n{deep_text}"
+        kb = pair_result_kb(lang, token, deep_unlocked=True)
+        if len(msg) > 4000:
+            await _safe_answer(message, msg[:4000])
+            await _safe_answer(message, msg[4000:], reply_markup=kb)
+        else:
+            await _safe_answer(message, msg, reply_markup=kb)
+
+        creator_id = int(pair["creator_id"])
+        raw_partner_id = pair.get("partner_id")
+        partner_id = int(raw_partner_id) if raw_partner_id is not None else None
+        other_id = partner_id if user_id == creator_id else creator_id
+        if other_id is not None and other_id != user_id and message.bot is not None:
+            other_lang = str(pair.get("language") or lang)
+            try:
+                other_pref_lang, _ = await get_user_language(other_id)
+                if other_pref_lang:
+                    other_lang = other_pref_lang
+            except Exception as e:
+                logging.debug(f"[Payment] get_user_language(other_id={other_id}) skipped: {e}")
+
+            first_raw: object = getattr(message.from_user, "first_name", None)
+            buyer_raw = first_raw if isinstance(first_raw, str) and first_raw.strip() else username
+            buyer_name = sanitize_person_name(
+                buyer_raw,
+                "Участник" if other_lang == "ru" else "Partner",
+            )
+            other_header = t(
+                "pair_deep_header",
+                other_lang,
+                mode=pair_mode_label(str(pair["mode"]), other_lang),
+                creator_name=str(pair["creator_name"]),
+                partner_name=partner_disp,
+            )
+            notify_msg = (
+                t("pair_deep_partner_notify", other_lang, buyer_name=buyer_name)
+                + f"\n\n{other_header}\n\n{deep_text}"
+            )
+            other_kb = pair_result_kb(other_lang, token, deep_unlocked=True)
+            try:
+                await message.bot.send_message(
+                    other_id,
+                    notify_msg[:4000],
+                    reply_markup=other_kb,
+                )
+            except TelegramBadRequest as e:
+                if "can't parse entities" in str(e).lower():
+                    try:
+                        await message.bot.send_message(
+                            other_id,
+                            notify_msg[:4000],
+                            reply_markup=other_kb,
+                            parse_mode=None,
+                        )
+                    except Exception as inner_e:
+                        logging.debug(f"[Payment] pair partner notify fallback failed: {inner_e}")
+                else:
+                    logging.debug(f"[Payment] pair partner notify skipped: {e}")
+            except Exception as e:
+                logging.debug(f"[Payment] pair partner notify skipped: {e}")
+        return
+
+    if payload.sku == GIFT_SPREAD_SKU:
+        try:
+            await add_user(user_id, username, language=lang)
+        except Exception as e:
+            logging.debug(f"[Payment] gift_spread add_user skipped: {e}")
+
+        pending_gift = await get_pending_gift(user_id)
+        default_recip = "Другу" if lang == "ru" else "Friend"
+        recipient_name = (
+            pending_gift[0]
+            if pending_gift is not None and pending_gift[0].strip()
+            else default_recip
+        )
+        occasion = pending_gift[1] if pending_gift is not None else "support"
+
+        first_raw = getattr(message.from_user, "first_name", None)
+        sender_raw = first_raw if isinstance(first_raw, str) and first_raw.strip() else username
+        sender_name = sanitize_person_name(
+            sender_raw,
+            "Друг" if lang == "ru" else "A friend",
+        )
+        token = generate_share_token()
+        drawn = draw_gift_card(token)
+        card_name = str(drawn["card_name"])
+        card_file = str(drawn["card_file"])
+
+        try:
+            blessing = await generate_gift_message(
+                sender_name=sender_name,
+                recipient_name=recipient_name,
+                occasion=occasion,
+                card_name=card_name,
+                language=lang,
+            )
+            await create_gift_card(
+                token=token,
+                sender_id=user_id,
+                sender_name=sender_name,
+                recipient_name=recipient_name,
+                occasion=occasion,
+                language=lang,
+                card_name=card_name,
+                card_file=card_file,
+                message_text=blessing,
+                bonus_spreads=1,
+                paid=1,
+            )
+        except Exception as e:
+            logging.error(f"[Payment] gift_spread creation failed: {e}")
+            compensated = await _safe_compensate_user(user_id, username)
+            await _safe_update_payment_status(charge_id, "compensated" if compensated else "failed")
+            err_key = "err_payment_compensated" if compensated else "err_payment_failed_with_id"
+            await _safe_answer(
+                message, t(err_key, lang, charge_id=charge_id or "n/a"), parse_mode=None
+            )
+            return
+
+        await clear_pending_gift(user_id)
+        await _safe_update_payment_status(
+            charge_id,
+            "completed",
+            execution_id=payload.execution_id,
+        )
+        await _safe_log_event(user_id, "payment_success", meta=f"{amount_stars}:{GIFT_SPREAD_SKU}")
+        await _safe_log_event(user_id, "gift_created", meta=f"paid:{occasion}")
+
+        await _send_spread_cards_media(
+            message,
+            image_paths=[CARDS_DIR / card_file],
+            caption=f"🎁 {recipient_name}",
+        )
+        msg = t(
+            "gift_ready_paid",
+            lang,
+            recipient=recipient_name,
+            card=card_name,
+            message=blessing,
+        )
+        await _safe_answer(
+            message,
+            msg,
+            reply_markup=gift_share_kb(lang, token, occasion=occasion, is_paid=True),
+        )
         return
 
     await delete_pending_execution(user_id)

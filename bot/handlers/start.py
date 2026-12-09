@@ -226,4 +226,26 @@ async def start(message: Message, command: CommandObject | None = None) -> None:
         )
         return
 
+    if parsed.pair_token is not None:
+        from bot.handlers.social import handle_pair_deeplink
+
+        await handle_pair_deeplink(
+            message,
+            user_id=user_id,
+            lang=lang,
+            token=parsed.pair_token,
+        )
+        return
+
+    if parsed.gift_token is not None:
+        from bot.handlers.social import handle_gift_deeplink
+
+        await handle_gift_deeplink(
+            message,
+            user_id=user_id,
+            lang=lang,
+            token=parsed.gift_token,
+        )
+        return
+
     await message.answer(t("welcome", lang), reply_markup=start_kb(lang))
