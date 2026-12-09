@@ -8,6 +8,10 @@ from datetime import UTC, date, datetime, timedelta, timezone
 
 DEFAULT_REMINDER_HOUR = 9
 DEFAULT_REMINDER_MINUTE = 0
+DEFAULT_EVENING_HOUR = 21
+DEFAULT_REENGAGE_MIN_HOURS = 48
+DEFAULT_REENGAGE_MAX_HOURS = 168
+REENGAGE_COOLDOWN_DAYS = 14
 DEFAULT_TZ_RU = 180
 DEFAULT_TZ_EN = 0
 MIN_TZ_OFFSET_MIN = -720
@@ -178,3 +182,41 @@ def is_reminder_due(
     now_min = local_dt.hour * 60 + local_dt.minute
     sched_min = hour_local * 60 + minute_local
     return 0 <= (now_min - sched_min) < window_minutes
+
+
+def is_evening_checkin_due(
+    local_dt: datetime,
+    last_checkin_date: str | None,
+    checkin_hour: int = DEFAULT_EVENING_HOUR,
+    window_minutes: int = REMINDER_WINDOW_MINUTES,
+) -> bool:
+    """Return True if local_dt falls in the evening check-in window and none sent today."""
+    clamped_hour = max(0, min(23, int(checkin_hour)))
+    return is_reminder_due(
+        clamped_hour,
+        0,
+        local_dt,
+        last_checkin_date,
+        window_minutes=window_minutes,
+    )
+
+
+def is_reengage_due(
+    last_activity_ts: int,
+    now_ts: int,
+    *,
+    last_reengage_ts: int = 0,
+    min_hours: int = DEFAULT_REENGAGE_MIN_HOURS,
+    max_hours: int = DEFAULT_REENGAGE_MAX_HOURS,
+    cooldown_days: int = REENGAGE_COOLDOWN_DAYS,
+) -> bool:
+    """Return True if user has been inactive for [min_hours, max_hours] and cooldown elapsed."""
+    if last_activity_ts <= 0 or now_ts <= last_activity_ts:
+        return False
+    elapsed = now_ts - last_activity_ts
+    min_sec = max(1, int(min_hours)) * 3600
+    max_sec = max(min_sec, int(max_hours) * 3600)
+    if not (min_sec <= elapsed <= max_sec):
+        return False
+    cooldown_sec = max(1, int(cooldown_days)) * 86400
+    return last_reengage_ts <= 0 or (now_ts - last_reengage_ts) >= cooldown_sec

@@ -84,6 +84,27 @@ __all__ = [
     "get_cached_pick_card",
     "save_pick_card_cache",
     "get_public_reading_by_hash_prefix",
+    "get_user_free_followups",
+    "increment_free_followups",
+    "consume_free_followup",
+    "create_pair_reading",
+    "get_pair_reading",
+    "complete_pair_reading",
+    "mark_pair_deep_unlocked",
+    "create_gift_card",
+    "get_gift_card",
+    "claim_gift_card",
+    "save_pending_gift",
+    "get_pending_gift",
+    "clear_pending_gift",
+    "save_card_checkin",
+    "get_card_checkin",
+    "mark_evening_checkin_sent",
+    "mark_reengage_sent",
+    "get_user_last_reading_ts",
+    "get_recent_daily_cards",
+    "get_cached_weekly_summary",
+    "save_weekly_summary_cache",
 ]
 
 from bot import config as bot_config
@@ -130,7 +151,8 @@ async def init_db() -> None:
                 language        TEXT,
                 created_at      INTEGER NOT NULL DEFAULT 0,
                 ref_source      TEXT DEFAULT NULL,
-                language_manual INTEGER NOT NULL DEFAULT 0
+                language_manual INTEGER NOT NULL DEFAULT 0,
+                free_followups  INTEGER NOT NULL DEFAULT 0
             )
         """)
 
@@ -271,6 +293,10 @@ async def init_db() -> None:
             await db.execute(
                 "ALTER TABLE users ADD COLUMN language_manual INTEGER NOT NULL DEFAULT 0"
             )
+        if "free_followups" not in user_cols:
+            await db.execute(
+                "ALTER TABLE users ADD COLUMN free_followups INTEGER NOT NULL DEFAULT 0"
+            )
         await db.execute("""
             UPDATE users
             SET source = CASE WHEN referrer_id IS NOT NULL THEN 'referral' ELSE 'organic' END
@@ -344,16 +370,26 @@ async def init_db() -> None:
         # Opt-in daily Card of the Day reminder settings
         await db.execute("""
             CREATE TABLE IF NOT EXISTS user_reminders(
-                user_id        INTEGER PRIMARY KEY,
-                enabled        INTEGER NOT NULL DEFAULT 0,
-                hour_local     INTEGER NOT NULL DEFAULT 9,
-                minute_local   INTEGER NOT NULL DEFAULT 0,
-                tz_offset_min  INTEGER NOT NULL DEFAULT 180,
-                language       TEXT NOT NULL DEFAULT 'en',
-                last_sent_date TEXT,
-                updated_at     INTEGER NOT NULL DEFAULT (unixepoch())
+                user_id            INTEGER PRIMARY KEY,
+                enabled            INTEGER NOT NULL DEFAULT 0,
+                hour_local         INTEGER NOT NULL DEFAULT 9,
+                minute_local       INTEGER NOT NULL DEFAULT 0,
+                tz_offset_min      INTEGER NOT NULL DEFAULT 180,
+                language           TEXT NOT NULL DEFAULT 'en',
+                last_sent_date     TEXT,
+                last_checkin_date  TEXT,
+                last_reengage_ts   INTEGER NOT NULL DEFAULT 0,
+                updated_at         INTEGER NOT NULL DEFAULT (unixepoch())
             )
         """)
+        rem_cursor = await db.execute("PRAGMA table_info(user_reminders)")
+        rem_cols = {row[1] for row in await rem_cursor.fetchall()}
+        if "last_checkin_date" not in rem_cols:
+            await db.execute("ALTER TABLE user_reminders ADD COLUMN last_checkin_date TEXT")
+        if "last_reengage_ts" not in rem_cols:
+            await db.execute(
+                "ALTER TABLE user_reminders ADD COLUMN last_reengage_ts INTEGER NOT NULL DEFAULT 0"
+            )
         await db.execute(
             "CREATE INDEX IF NOT EXISTS idx_reminders_enabled ON user_reminders(enabled)"
         )
@@ -456,6 +492,90 @@ async def init_db() -> None:
                 interpretation TEXT NOT NULL,
                 created_at     INTEGER NOT NULL DEFAULT (unixepoch()),
                 PRIMARY KEY (campaign, slot, execution_date, language)
+            )
+        """)
+
+        # Sprint 15: Dual-player Pair Reading ('Mirror of Bond')
+        await db.execute("""
+            CREATE TABLE IF NOT EXISTS pair_readings(
+                token        TEXT PRIMARY KEY,
+                creator_id   INTEGER NOT NULL,
+                creator_name TEXT NOT NULL,
+                partner_id   INTEGER,
+                partner_name TEXT,
+                mode         TEXT NOT NULL DEFAULT 'love',
+                topic        TEXT,
+                language     TEXT NOT NULL DEFAULT 'ru',
+                cards_a      TEXT NOT NULL,
+                card_files_a TEXT NOT NULL,
+                cards_b      TEXT,
+                card_files_b TEXT,
+                basic_result TEXT,
+                deep_result  TEXT,
+                deep_paid_by INTEGER,
+                status       TEXT NOT NULL DEFAULT 'waiting',
+                created_at   INTEGER NOT NULL DEFAULT (unixepoch()),
+                completed_at INTEGER
+            )
+        """)
+        await db.execute(
+            "CREATE INDEX IF NOT EXISTS idx_pair_readings_creator "
+            "ON pair_readings(creator_id, created_at DESC)"
+        )
+
+        # Sprint 15: Gift Cards & Gift Certificates
+        await db.execute("""
+            CREATE TABLE IF NOT EXISTS gift_cards(
+                token          TEXT PRIMARY KEY,
+                sender_id      INTEGER NOT NULL,
+                sender_name    TEXT NOT NULL,
+                recipient_name TEXT NOT NULL,
+                occasion       TEXT NOT NULL DEFAULT 'support',
+                language       TEXT NOT NULL DEFAULT 'ru',
+                card_name      TEXT NOT NULL,
+                card_file      TEXT NOT NULL,
+                message_text   TEXT NOT NULL,
+                bonus_spreads  INTEGER NOT NULL DEFAULT 0,
+                paid           INTEGER NOT NULL DEFAULT 0,
+                claimed_by     INTEGER,
+                claimed_at     INTEGER,
+                created_at     INTEGER NOT NULL DEFAULT (unixepoch())
+            )
+        """)
+        await db.execute(
+            "CREATE INDEX IF NOT EXISTS idx_gift_cards_sender "
+            "ON gift_cards(sender_id, created_at DESC)"
+        )
+        await db.execute("""
+            CREATE TABLE IF NOT EXISTS pending_gifts(
+                user_id        INTEGER PRIMARY KEY,
+                recipient_name TEXT NOT NULL,
+                occasion       TEXT NOT NULL DEFAULT 'support',
+                updated_at     INTEGER NOT NULL DEFAULT (unixepoch())
+            )
+        """)
+
+        # Sprint 15: Evening Check-in & 7-Day Weekly Wrapped Cache
+        await db.execute("""
+            CREATE TABLE IF NOT EXISTS card_checkins(
+                user_id        INTEGER NOT NULL,
+                execution_date TEXT NOT NULL,
+                card_name      TEXT NOT NULL,
+                score          TEXT NOT NULL,
+                created_at     INTEGER NOT NULL DEFAULT (unixepoch()),
+                PRIMARY KEY (user_id, execution_date)
+            )
+        """)
+        await db.execute("""
+            CREATE TABLE IF NOT EXISTS weekly_wrapped_cache(
+                user_id      INTEGER NOT NULL,
+                week_key     TEXT NOT NULL,
+                language     TEXT NOT NULL DEFAULT 'ru',
+                archetype    TEXT NOT NULL,
+                summary_text TEXT NOT NULL,
+                cards_json   TEXT NOT NULL,
+                created_at   INTEGER NOT NULL DEFAULT (unixepoch()),
+                PRIMARY KEY (user_id, week_key, language)
             )
         """)
 
@@ -582,7 +702,8 @@ async def register_referral(referrer_id: int, invited_id: int) -> bool:
 async def activate_referral(invited_id: int) -> int | None:
     """Activate a pending referral once the invited user draws their first card.
 
-    Grants +1 free spread to referrer exactly once and returns referrer_id, or None.
+    Grants +1 free spread to referrer and +1 free clarifying card to invited user
+    exactly once, returning referrer_id or None.
     """
     async with aiosqlite.connect(DB_PATH) as db:
         cursor = await db.execute(
@@ -609,6 +730,10 @@ async def activate_referral(invited_id: int) -> int | None:
         await db.execute(
             "UPDATE users SET free_spreads = free_spreads + 1 WHERE user_id = ?",
             (referrer_id,),
+        )
+        await db.execute(
+            "UPDATE users SET free_followups = COALESCE(free_followups, 0) + 1 WHERE user_id = ?",
+            (invited_id,),
         )
         await db.commit()
         return referrer_id
@@ -1582,6 +1707,9 @@ async def record_daily_draw_streak(
             reward_interval=interval,
         )
 
+        day3_bonus_granted = bool(
+            update.advanced and update.current_streak == 3 and prev_current < 3
+        )
         if update.advanced:
             await db.execute(
                 """
@@ -1617,6 +1745,11 @@ async def record_daily_draw_streak(
                     "UPDATE users SET free_spreads = free_spreads + 1 WHERE user_id = ?",
                     (user_id,),
                 )
+            if day3_bonus_granted:
+                await db.execute(
+                    "UPDATE users SET free_followups = COALESCE(free_followups, 0) + 1 WHERE user_id = ?",
+                    (user_id,),
+                )
         await db.commit()
 
     return {
@@ -1626,6 +1759,7 @@ async def record_daily_draw_streak(
         "last_draw_date": update.last_draw_date,
         "advanced": update.advanced,
         "reward_granted": update.reward_granted,
+        "day3_bonus_granted": day3_bonus_granted,
         "next_reward_in": update.next_reward_in,
         "reward_interval": interval,
     }
@@ -1794,7 +1928,9 @@ async def get_enabled_reminders() -> list[dict[str, Any]]:
                 COALESCE(NULLIF(r.language, ''), u.language, 'en') AS lang,
                 r.last_sent_date,
                 COALESCE(s.current_streak, 0) AS current_streak,
-                s.last_draw_date
+                s.last_draw_date,
+                r.last_checkin_date,
+                COALESCE(r.last_reengage_ts, 0) AS last_reengage_ts
             FROM user_reminders r
             LEFT JOIN user_streaks s ON s.user_id = r.user_id
             LEFT JOIN users u ON u.user_id = r.user_id
@@ -1817,6 +1953,8 @@ async def get_enabled_reminders() -> list[dict[str, Any]]:
                 "last_sent_date": str(row[5]) if row[5] else None,
                 "current_streak": int(row[6] or 0),
                 "last_draw_date": str(row[7]) if row[7] else None,
+                "last_checkin_date": str(row[8]) if row[8] else None,
+                "last_reengage_ts": int(row[9] or 0),
             }
         )
     return results
@@ -2675,3 +2813,586 @@ async def get_public_reading_by_hash_prefix(hash_prefix: str) -> dict[str, Any] 
         "trace_hash": str(row[3]),
         "created_at": int(row[4]),
     }
+
+
+# ---------------------------------------------------------------------------
+# Sprint 15: Free Clarifier Balance, Pair Readings, Gift Cards & Wrapped
+# ---------------------------------------------------------------------------
+
+
+async def get_user_free_followups(user_id: int) -> int:
+    """Return user's available free clarifying card balance."""
+    async with aiosqlite.connect(DB_PATH) as db:
+        cur = await db.execute(
+            "SELECT COALESCE(free_followups, 0) FROM users WHERE user_id = ? LIMIT 1",
+            (user_id,),
+        )
+        row = await cur.fetchone()
+    return max(0, int(row[0] or 0)) if row is not None else 0
+
+
+async def increment_free_followups(user_id: int, amount: int = 1) -> None:
+    """Credit free clarifying card allowance to user_id."""
+    if amount <= 0:
+        return
+    async with aiosqlite.connect(DB_PATH) as db:
+        await db.execute(
+            "UPDATE users SET free_followups = COALESCE(free_followups, 0) + ? WHERE user_id = ?",
+            (int(amount), user_id),
+        )
+        await db.commit()
+
+
+async def consume_free_followup(user_id: int) -> bool:
+    """Atomically decrement user's free_followups by 1 if > 0; return True if consumed."""
+    async with aiosqlite.connect(DB_PATH) as db:
+        await db.execute("BEGIN IMMEDIATE")
+        cur = await db.execute(
+            """
+            UPDATE users
+            SET free_followups = free_followups - 1
+            WHERE user_id = ? AND COALESCE(free_followups, 0) > 0
+            """,
+            (user_id,),
+        )
+        consumed = (cur.rowcount or 0) > 0
+        await db.commit()
+    return consumed
+
+
+def _pair_row_to_dict(row: Any) -> dict[str, Any]:
+    raw_files_a = str(row[9]) if row[9] else "[]"
+    raw_files_b = str(row[11]) if row[11] else "[]"
+    try:
+        files_a = [str(x) for x in json.loads(raw_files_a)]
+    except (ValueError, TypeError):
+        files_a = []
+    try:
+        files_b = [str(x) for x in json.loads(raw_files_b)]
+    except (ValueError, TypeError):
+        files_b = []
+    return {
+        "token": str(row[0]),
+        "creator_id": int(row[1]),
+        "creator_name": str(row[2]),
+        "partner_id": int(row[3]) if row[3] is not None else None,
+        "partner_name": str(row[4]) if row[4] is not None else None,
+        "mode": str(row[5]),
+        "topic": str(row[6]) if row[6] is not None else None,
+        "language": str(row[7] or "ru"),
+        "cards_a": str(row[8]),
+        "card_files_a": files_a,
+        "cards_b": str(row[10]) if row[10] is not None else None,
+        "card_files_b": files_b,
+        "basic_result": str(row[12]) if row[12] is not None else None,
+        "deep_result": str(row[13]) if row[13] is not None else None,
+        "deep_paid_by": int(row[14]) if row[14] is not None else None,
+        "status": str(row[15] or "waiting"),
+        "created_at": int(row[16] or 0),
+        "completed_at": int(row[17]) if row[17] is not None else None,
+    }
+
+
+async def create_pair_reading(
+    *,
+    token: str,
+    creator_id: int,
+    creator_name: str,
+    mode: str,
+    topic: str | None,
+    language: str,
+    cards_a: str,
+    card_files_a: list[str],
+) -> None:
+    """Persist half 1 of a dual-player 'Mirror of Bond' spread."""
+    clean_token = token.strip().lower()
+    norm_lang = normalize_lang_code(language) or "ru"
+    async with aiosqlite.connect(DB_PATH) as db:
+        await db.execute(
+            """
+            INSERT INTO pair_readings(
+                token, creator_id, creator_name, mode, topic, language,
+                cards_a, card_files_a, status
+            )
+            VALUES(?, ?, ?, ?, ?, ?, ?, ?, 'waiting')
+            """,
+            (
+                clean_token,
+                creator_id,
+                creator_name,
+                mode,
+                topic,
+                norm_lang,
+                cards_a,
+                json.dumps(list(card_files_a)),
+            ),
+        )
+        await db.commit()
+
+
+async def get_pair_reading(token: str) -> dict[str, Any] | None:
+    """Fetch a dual-player pair reading by token, or None."""
+    if not isinstance(token, str) or not token.strip():
+        return None
+    clean_token = token.strip().lower()
+    async with aiosqlite.connect(DB_PATH) as db:
+        cur = await db.execute(
+            """
+            SELECT
+                token, creator_id, creator_name, partner_id, partner_name,
+                mode, topic, language, cards_a, card_files_a,
+                cards_b, card_files_b, basic_result, deep_result,
+                deep_paid_by, status, created_at, completed_at
+            FROM pair_readings
+            WHERE token = ?
+            LIMIT 1
+            """,
+            (clean_token,),
+        )
+        row = await cur.fetchone()
+    return _pair_row_to_dict(row) if row is not None else None
+
+
+async def complete_pair_reading(
+    *,
+    token: str,
+    partner_id: int,
+    partner_name: str,
+    cards_b: str,
+    card_files_b: list[str],
+    basic_result: str,
+) -> bool:
+    """Atomically finalize a waiting pair reading with Partner 2's draw & shared synthesis."""
+    clean_token = token.strip().lower()
+    async with aiosqlite.connect(DB_PATH) as db:
+        await db.execute("BEGIN IMMEDIATE")
+        cur = await db.execute(
+            """
+            UPDATE pair_readings
+            SET partner_id = ?,
+                partner_name = ?,
+                cards_b = ?,
+                card_files_b = ?,
+                basic_result = ?,
+                status = 'completed',
+                completed_at = unixepoch()
+            WHERE token = ? AND status = 'waiting' AND creator_id != ?
+            """,
+            (
+                partner_id,
+                partner_name,
+                cards_b,
+                json.dumps(list(card_files_b)),
+                basic_result,
+                clean_token,
+                partner_id,
+            ),
+        )
+        updated = (cur.rowcount or 0) > 0
+        await db.commit()
+    return updated
+
+
+async def mark_pair_deep_unlocked(
+    token: str,
+    paid_by: int,
+    deep_result: str,
+) -> bool:
+    """Store paid 99-Star deep pair analysis on an existing pair reading."""
+    clean_token = token.strip().lower()
+    async with aiosqlite.connect(DB_PATH) as db:
+        cur = await db.execute(
+            """
+            UPDATE pair_readings
+            SET deep_result = ?, deep_paid_by = ?
+            WHERE token = ?
+            """,
+            (deep_result, paid_by, clean_token),
+        )
+        updated = (cur.rowcount or 0) > 0
+        await db.commit()
+    return updated
+
+
+def _gift_row_to_dict(row: Any) -> dict[str, Any]:
+    return {
+        "token": str(row[0]),
+        "sender_id": int(row[1]),
+        "sender_name": str(row[2]),
+        "recipient_name": str(row[3]),
+        "occasion": str(row[4]),
+        "language": str(row[5] or "ru"),
+        "card_name": str(row[6]),
+        "card_file": str(row[7]),
+        "message_text": str(row[8]),
+        "bonus_spreads": int(row[9] or 0),
+        "paid": bool(row[10]),
+        "claimed_by": int(row[11]) if row[11] is not None else None,
+        "claimed_at": int(row[12]) if row[12] is not None else None,
+        "created_at": int(row[13] or 0),
+    }
+
+
+async def create_gift_card(
+    *,
+    token: str,
+    sender_id: int,
+    sender_name: str,
+    recipient_name: str,
+    occasion: str,
+    language: str,
+    card_name: str,
+    card_file: str,
+    message_text: str,
+    bonus_spreads: int = 0,
+    paid: int = 0,
+) -> None:
+    """Persist a free or paid gift card / gift certificate."""
+    clean_token = token.strip().lower()
+    norm_lang = normalize_lang_code(language) or "ru"
+    async with aiosqlite.connect(DB_PATH) as db:
+        await db.execute(
+            """
+            INSERT INTO gift_cards(
+                token, sender_id, sender_name, recipient_name, occasion, language,
+                card_name, card_file, message_text, bonus_spreads, paid
+            )
+            VALUES(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            """,
+            (
+                clean_token,
+                sender_id,
+                sender_name,
+                recipient_name,
+                occasion,
+                norm_lang,
+                card_name,
+                card_file,
+                message_text,
+                max(0, int(bonus_spreads)),
+                1 if paid else 0,
+            ),
+        )
+        await db.commit()
+
+
+async def get_gift_card(token: str) -> dict[str, Any] | None:
+    """Return a gift card record by token, or None."""
+    if not isinstance(token, str) or not token.strip():
+        return None
+    clean_token = token.strip().lower()
+    async with aiosqlite.connect(DB_PATH) as db:
+        cur = await db.execute(
+            """
+            SELECT
+                token, sender_id, sender_name, recipient_name, occasion, language,
+                card_name, card_file, message_text, bonus_spreads, paid,
+                claimed_by, claimed_at, created_at
+            FROM gift_cards
+            WHERE token = ?
+            LIMIT 1
+            """,
+            (clean_token,),
+        )
+        row = await cur.fetchone()
+    return _gift_row_to_dict(row) if row is not None else None
+
+
+async def claim_gift_card(token: str, claimer_id: int) -> dict[str, Any] | None:
+    """Atomically claim a gift card once for claimer_id (sender sees preview without claiming)."""
+    if not isinstance(token, str) or not token.strip():
+        return None
+    clean_token = token.strip().lower()
+    async with aiosqlite.connect(DB_PATH) as db:
+        await db.execute("BEGIN IMMEDIATE")
+        cur = await db.execute(
+            """
+            SELECT
+                token, sender_id, sender_name, recipient_name, occasion, language,
+                card_name, card_file, message_text, bonus_spreads, paid,
+                claimed_by, claimed_at, created_at
+            FROM gift_cards
+            WHERE token = ?
+            LIMIT 1
+            """,
+            (clean_token,),
+        )
+        row = await cur.fetchone()
+        if row is None:
+            await db.commit()
+            return None
+
+        gift = _gift_row_to_dict(row)
+        if int(gift["sender_id"]) == claimer_id:
+            await db.commit()
+            gift["is_sender"] = True
+            gift["already_claimed"] = False
+            gift["bonus_granted"] = 0
+            return gift
+
+        if gift["claimed_by"] is not None:
+            await db.commit()
+            gift["is_sender"] = False
+            gift["already_claimed"] = True
+            gift["bonus_granted"] = 0
+            return gift
+
+        upd = await db.execute(
+            """
+            UPDATE gift_cards
+            SET claimed_by = ?, claimed_at = unixepoch()
+            WHERE token = ? AND claimed_by IS NULL
+            """,
+            (claimer_id, clean_token),
+        )
+        claimed_now = (upd.rowcount or 0) > 0
+        bonus = int(gift["bonus_spreads"] or 0) if claimed_now else 0
+        if bonus > 0:
+            await db.execute(
+                "UPDATE users SET free_spreads = free_spreads + ? WHERE user_id = ?",
+                (bonus, claimer_id),
+            )
+        await db.commit()
+
+    gift["claimed_by"] = claimer_id if claimed_now else gift["claimed_by"]
+    gift["is_sender"] = False
+    gift["already_claimed"] = not claimed_now
+    gift["bonus_granted"] = bonus
+    return gift
+
+
+async def save_pending_gift(user_id: int, recipient_name: str, occasion: str) -> None:
+    """Persist sender's gift recipient & occasion while Stars certificate invoice is open."""
+    async with aiosqlite.connect(DB_PATH) as db:
+        await db.execute(
+            """
+            INSERT INTO pending_gifts(user_id, recipient_name, occasion, updated_at)
+            VALUES(?, ?, ?, unixepoch())
+            ON CONFLICT(user_id) DO UPDATE SET
+                recipient_name = excluded.recipient_name,
+                occasion = excluded.occasion,
+                updated_at = unixepoch()
+            """,
+            (user_id, recipient_name, occasion),
+        )
+        await db.commit()
+
+
+async def get_pending_gift(user_id: int) -> tuple[str, str] | None:
+    """Return pending (recipient_name, occasion) for user_id, or None."""
+    async with aiosqlite.connect(DB_PATH) as db:
+        cur = await db.execute(
+            "SELECT recipient_name, occasion FROM pending_gifts WHERE user_id = ? LIMIT 1",
+            (user_id,),
+        )
+        row = await cur.fetchone()
+    if row is None:
+        return None
+    return (str(row[0]), str(row[1]))
+
+
+async def clear_pending_gift(user_id: int) -> None:
+    """Remove pending gift state after payment completes or cancels."""
+    async with aiosqlite.connect(DB_PATH) as db:
+        await db.execute("DELETE FROM pending_gifts WHERE user_id = ?", (user_id,))
+        await db.commit()
+
+
+async def save_card_checkin(
+    user_id: int,
+    execution_date: str,
+    card_name: str,
+    score: str,
+) -> None:
+    """Persist user's evening reflection score ('hit' / 'partial' / 'miss') for a date."""
+    async with aiosqlite.connect(DB_PATH) as db:
+        await db.execute(
+            """
+            INSERT INTO card_checkins(user_id, execution_date, card_name, score)
+            VALUES(?, ?, ?, ?)
+            ON CONFLICT(user_id, execution_date) DO UPDATE SET
+                card_name = excluded.card_name,
+                score = excluded.score,
+                created_at = unixepoch()
+            """,
+            (user_id, execution_date, card_name, score),
+        )
+        await db.commit()
+
+
+async def get_card_checkin(user_id: int, execution_date: str) -> dict[str, Any] | None:
+    """Fetch stored evening check-in for (user_id, execution_date), or None."""
+    async with aiosqlite.connect(DB_PATH) as db:
+        cur = await db.execute(
+            """
+            SELECT user_id, execution_date, card_name, score, created_at
+            FROM card_checkins
+            WHERE user_id = ? AND execution_date = ?
+            LIMIT 1
+            """,
+            (user_id, execution_date),
+        )
+        row = await cur.fetchone()
+    if row is None:
+        return None
+    return {
+        "user_id": int(row[0]),
+        "execution_date": str(row[1]),
+        "card_name": str(row[2]),
+        "score": str(row[3]),
+        "created_at": int(row[4] or 0),
+    }
+
+
+async def mark_evening_checkin_sent(user_id: int, local_date: str) -> None:
+    """Record last_checkin_date on user_reminders to prevent duplicate evening pushes."""
+    async with aiosqlite.connect(DB_PATH) as db:
+        await db.execute(
+            "UPDATE user_reminders SET last_checkin_date = ?, updated_at = unixepoch() WHERE user_id = ?",
+            (local_date, user_id),
+        )
+        await db.commit()
+
+
+async def mark_reengage_sent(user_id: int, now_ts: int) -> None:
+    """Record last_reengage_ts timestamp on user_reminders to enforce cooldown."""
+    async with aiosqlite.connect(DB_PATH) as db:
+        await db.execute(
+            "UPDATE user_reminders SET last_reengage_ts = ?, updated_at = unixepoch() WHERE user_id = ?",
+            (int(now_ts), user_id),
+        )
+        await db.commit()
+
+
+async def get_user_last_reading_ts(user_id: int) -> int:
+    """Return latest Unix timestamp (seconds) of reading or analytics activity for user_id."""
+    async with aiosqlite.connect(DB_PATH) as db:
+        cur1 = await db.execute(
+            "SELECT COALESCE(MAX(created_at), 0) FROM readings WHERE user_id = ?",
+            (user_id,),
+        )
+        r1 = await cur1.fetchone()
+        max_read = int(r1[0] or 0) if r1 is not None else 0
+
+        cur2 = await db.execute(
+            "SELECT COALESCE(MAX(created_at), 0) FROM card_of_day_cache WHERE user_id = ?",
+            (user_id,),
+        )
+        r2 = await cur2.fetchone()
+        max_cache = int(r2[0] or 0) if r2 is not None else 0
+    return max(max_read, max_cache)
+
+
+async def get_recent_daily_cards(user_id: int, limit: int = 7) -> list[dict[str, Any]]:
+    """Return up to `limit` distinct daily Card of the Day draws ordered oldest-to-newest."""
+    cap = max(1, min(14, int(limit)))
+    async with aiosqlite.connect(DB_PATH) as db:
+        cur = await db.execute(
+            """
+            SELECT execution_date, card_name, MAX(card_file) AS card_file
+            FROM card_of_day_cache
+            WHERE user_id = ?
+            GROUP BY execution_date
+            ORDER BY execution_date DESC
+            LIMIT ?
+            """,
+            (user_id, cap),
+        )
+        rows = await cur.fetchall()
+        if not rows:
+            cur_r = await db.execute(
+                """
+                SELECT date(created_at, 'unixepoch') AS exec_date, cards
+                FROM readings
+                WHERE user_id = ? AND spread = 'card_of_the_day'
+                ORDER BY id DESC
+                LIMIT ?
+                """,
+                (user_id, cap),
+            )
+            r_rows = await cur_r.fetchall()
+            cards_list = [
+                {
+                    "execution_date": str(rr[0] or ""),
+                    "card_name": str(rr[1] or ""),
+                    "card_file": None,
+                }
+                for rr in r_rows
+                if rr[1]
+            ]
+            cards_list.reverse()
+            return cards_list
+
+    items = [
+        {
+            "execution_date": str(row[0]),
+            "card_name": str(row[1]),
+            "card_file": str(row[2]) if row[2] else None,
+        }
+        for row in rows
+    ]
+    items.reverse()
+    return items
+
+
+async def get_cached_weekly_summary(
+    user_id: int,
+    week_key: str,
+    language: str = "ru",
+) -> tuple[str, str, list[str]] | None:
+    """Return cached (archetype, summary_text, cards_list) for (user_id, week_key, language)."""
+    norm_lang = normalize_lang_code(language) or "ru"
+    async with aiosqlite.connect(DB_PATH) as db:
+        cur = await db.execute(
+            """
+            SELECT archetype, summary_text, cards_json
+            FROM weekly_wrapped_cache
+            WHERE user_id = ? AND week_key = ? AND language = ?
+            LIMIT 1
+            """,
+            (user_id, week_key, norm_lang),
+        )
+        row = await cur.fetchone()
+    if row is None:
+        return None
+    try:
+        cards_list = [str(c) for c in json.loads(str(row[2] or "[]"))]
+    except (ValueError, TypeError):
+        cards_list = []
+    return (str(row[0]), str(row[1]), cards_list)
+
+
+async def save_weekly_summary_cache(
+    *,
+    user_id: int,
+    week_key: str,
+    language: str,
+    archetype: str,
+    summary_text: str,
+    cards_list: list[str],
+) -> None:
+    """Cache weekly Tarot Wrapped synthesis for (user_id, week_key, language)."""
+    norm_lang = normalize_lang_code(language) or "ru"
+    async with aiosqlite.connect(DB_PATH) as db:
+        await db.execute(
+            """
+            INSERT INTO weekly_wrapped_cache(
+                user_id, week_key, language, archetype, summary_text, cards_json
+            )
+            VALUES(?, ?, ?, ?, ?, ?)
+            ON CONFLICT(user_id, week_key, language) DO UPDATE SET
+                archetype = excluded.archetype,
+                summary_text = excluded.summary_text,
+                cards_json = excluded.cards_json,
+                created_at = unixepoch()
+            """,
+            (
+                user_id,
+                week_key,
+                norm_lang,
+                archetype,
+                summary_text,
+                json.dumps(list(cards_list)),
+            ),
+        )
+        await db.commit()

@@ -10,8 +10,18 @@ SOURCE_REFERRAL = "referral"
 SOURCE_MINIAPP = "miniapp"
 SOURCE_TG_AFFILIATE = "tg_affiliate"
 SOURCE_SHARE_VIEW = "share_view"
+SOURCE_PAIR = "pair"
+SOURCE_GIFT = "gift"
 RESERVED_SOURCES: frozenset[str] = frozenset(
-    {SOURCE_ORGANIC, SOURCE_REFERRAL, SOURCE_MINIAPP, SOURCE_TG_AFFILIATE, SOURCE_SHARE_VIEW}
+    {
+        SOURCE_ORGANIC,
+        SOURCE_REFERRAL,
+        SOURCE_MINIAPP,
+        SOURCE_TG_AFFILIATE,
+        SOURCE_SHARE_VIEW,
+        SOURCE_PAIR,
+        SOURCE_GIFT,
+    }
 )
 MAX_SOURCE_LEN = 48
 MAX_REF_SOURCE_LEN = 64
@@ -21,6 +31,8 @@ _MULTI_UNDERSCORE_RE = re.compile(r"_+")
 _DISALLOWED_REF_SOURCE_RE = re.compile(r"[^A-Za-z0-9_-]+")
 _PICK_ARG_RE = re.compile(r"^pick_([123])(?:_([A-Za-z0-9_-]{1,40}))?$", re.IGNORECASE)
 _VIEW_ARG_RE = re.compile(r"^view_([0-9a-fA-F]{8,64})$")
+_PAIR_ARG_RE = re.compile(r"^pair_([0-9a-fA-F]{8,24})$")
+_GIFT_ARG_RE = re.compile(r"^gift_([0-9a-fA-F]{8,24})$")
 
 
 @dataclass(frozen=True)
@@ -34,6 +46,8 @@ class ParsedStartPayload:
     pick_slot: int | None = None
     pick_campaign: str | None = None
     view_hash: str | None = None
+    pair_token: str | None = None
+    gift_token: str | None = None
 
 
 def sanitize_ref_source(raw: str | None) -> str | None:
@@ -138,6 +152,26 @@ def parse_start_args(args: str | None, current_user_id: int) -> ParsedStartPaylo
             view_hash=view_match.group(1).lower(),
         )
 
+    pair_match = _PAIR_ARG_RE.match(raw_arg)
+    if pair_match is not None:
+        return ParsedStartPayload(
+            source=SOURCE_PAIR,
+            referrer_id=None,
+            raw_arg=raw_arg,
+            ref_source=ref_source,
+            pair_token=pair_match.group(1).lower(),
+        )
+
+    gift_match = _GIFT_ARG_RE.match(raw_arg)
+    if gift_match is not None:
+        return ParsedStartPayload(
+            source=SOURCE_GIFT,
+            referrer_id=None,
+            raw_arg=raw_arg,
+            ref_source=ref_source,
+            gift_token=gift_match.group(1).lower(),
+        )
+
     if lower_arg.startswith("_tgr_") and ref_source is not None:
         return ParsedStartPayload(
             source=SOURCE_TG_AFFILIATE,
@@ -229,3 +263,29 @@ def build_view_link(bot_username: str, trace_hash: str | None) -> str | None:
     if not uname:
         return None
     return f"https://t.me/{uname}?start=view_{cleaned[:8]}"
+
+
+def build_pair_link(bot_username: str, token: str | None) -> str | None:
+    """Build dual-player pair reading invite URL (`?start=pair_<token>`)."""
+    if not token or not isinstance(token, str):
+        return None
+    cleaned = token.strip().lower()
+    if not re.fullmatch(r"[0-9a-f]{8,24}", cleaned):
+        return None
+    uname = bot_username.strip().lstrip("@")
+    if not uname:
+        return None
+    return f"https://t.me/{uname}?start=pair_{cleaned}"
+
+
+def build_gift_link(bot_username: str, token: str | None) -> str | None:
+    """Build gift card / gift certificate URL (`?start=gift_<token>`)."""
+    if not token or not isinstance(token, str):
+        return None
+    cleaned = token.strip().lower()
+    if not re.fullmatch(r"[0-9a-f]{8,24}", cleaned):
+        return None
+    uname = bot_username.strip().lstrip("@")
+    if not uname:
+        return None
+    return f"https://t.me/{uname}?start=gift_{cleaned}"

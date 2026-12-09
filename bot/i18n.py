@@ -298,6 +298,148 @@ _TEXTS: dict[str, dict[str, str]] = {
             "\n\n⭐ *Ambassador Club (Telegram Affiliate):*\n"
             "Run a channel or blog? Join this bot's official Telegram Affiliate Program from its profile and earn Stars automatically on every reader payment."
         ),
+        # Sprint 15: Pair reading, Gift cards, Two-sided referral, Day-3 clarifier, Check-in, 48h, Weekly, Teaser
+        "btn_pair_menu": "💞 Pair Reading 'Mirror of Bond' (Free)",
+        "pair_mode_prompt": (
+            "💞 *Mirror of Bond — Dual-Player Reading*\n\n"
+            "You draw 2 cards first, then send an invite link to your partner, friend, or colleague. "
+            "Once they draw their 2 cards, both of you receive a shared synthesis.\n\n"
+            "Choose connection mode:"
+        ),
+        "btn_pair_love": "❤️ Love / Romance",
+        "btn_pair_friends": "🤝 Friendship",
+        "btn_pair_work": "💼 Work / Collaboration",
+        "pair_topic_prompt": (
+            "✍️ Optional: send a shared question or your name/context (up to 300 chars), "
+            "or skip to draw right away:"
+        ),
+        "btn_pair_skip": "⚡ Skip & Draw My 2 Cards",
+        "pair_cancelled": "Pair reading cancelled. Open /pair anytime.",
+        "pair_creator_ready": (
+            "💞 *Your Half of the Mirror Is Drawn ({mode})*\n\n"
+            "{cards}\n\n"
+            "{teaser}\n\n"
+            "Send this invite link to your second player — as soon as they draw their 2 cards, "
+            "you will both receive the shared synthesis! 👇"
+        ),
+        "btn_pair_share": "📲 Send Link to Partner / Friend",
+        "pair_invite_card": (
+            "💞 *{creator}* invited you to a Dual-Player Tarot Reading ({mode})\n\n"
+            "Their 2 cards are already drawn:\n{cards}\n\n"
+            "Tap below to draw your 2 cards and reveal what mirrors between you 👇"
+        ),
+        "btn_pair_join": "🃏 Draw My 2 Cards & Unlock Synthesis",
+        "pair_self_join_hint": (
+            "⏳ This invite link is waiting for your partner or friend to open it and draw their 2 cards:"
+        ),
+        "pair_not_found": "🔍 That pair reading link was not found. Start a new one anytime with /pair.",
+        "pair_already_done": (
+            "💞 That pair reading already has two participants. Start your own Mirror of Bond with /pair!"
+        ),
+        "pair_synthesis_header": (
+            "💞 *Mirror of Bond ({mode})*\n"
+            "{creator_name} & {partner_name}\n\n"
+            "🃏 {creator_name}:\n{cards_a}\n\n"
+            "🃏 {partner_name}:\n{cards_b}"
+        ),
+        "pair_creator_notify": ("🎉 *{partner_name}* drew their 2 cards in Mirror of Bond!\n\n"),
+        "btn_pair_deep_buy": "🔮 Unlock Deep Analysis & 3-Month Risks ({price}★ for Both)",
+        "pair_deep_header": (
+            "✨ *Deep Mirror of Bond Unlocked ({mode})*\n{creator_name} & {partner_name}"
+        ),
+        "pair_deep_partner_notify": (
+            "✨ *{buyer_name}* unlocked the Deep Mirror of Bond analysis for both of you!"
+        ),
+        "pair_deep_already_unlocked": "✨ Deep analysis for this pair reading is already unlocked!",
+        "btn_gift_menu": "🎁 Draw Support Card for a Friend",
+        "gift_occasion_prompt": (
+            "🎁 *Draw a Support Card for a Friend*\n\n"
+            "Send a warm Tarot card and blessing in one tap, or gift a full 3-card reading certificate.\n\n"
+            "Pick an occasion:"
+        ),
+        "btn_gift_support": "🫂 Warm Support",
+        "btn_gift_exam": "🎯 Courage Before a Step",
+        "btn_gift_new_year": "✨ New Year Blessing",
+        "btn_gift_smile": "🌷 Just to Smile",
+        "gift_recipient_prompt": ("✍️ Write your friend's name (e.g. Anna) or tap Skip below:"),
+        "btn_gift_skip_name": "⚡ Skip Name",
+        "gift_cancelled": "Gift card creation cancelled. Open /gift anytime.",
+        "gift_ready_free": (
+            "🎁 *Support Card for {recipient} Is Ready!*\n"
+            "Occasion: {occasion}\n"
+            "🃏 Card: {card}\n\n"
+            "{message}\n\n"
+            "Send the gift link below to your friend, or upgrade it into a full gifted 3-card reading:"
+        ),
+        "gift_ready_paid": (
+            "🎁 *Gift Certificate Purchased ({recipient})!*\n"
+            "Includes +1 free 3-card reading when your friend opens the link.\n"
+            "🃏 Card: {card}\n\n"
+            "{message}\n\n"
+            "Forward the button below to your friend 👇"
+        ),
+        "btn_gift_share": "📲 Send Gift Card to Friend",
+        "btn_gift_buy_cert": "⭐ Upgrade: Gift Full Reading (+1 Bonus, {price}★)",
+        "gift_received_header": (
+            "🎁 *Tarot Gift from {sender} for {recipient}*\n"
+            "Occasion: {occasion}\n"
+            "🃏 Your Card: {card}"
+        ),
+        "gift_received_bonus": (
+            "\n\n🎉 Bonus gift: +1 free full reading has been credited to your balance!"
+        ),
+        "gift_sender_preview_note": (
+            "\n\n_Creator preview: forward this link to your friend so they can claim it._"
+        ),
+        "gift_already_claimed": "🎁 This gift card has already been claimed. Draw your own spread below:",
+        "gift_not_found": "🔍 Gift card not found or expired. Draw your own daily card below:",
+        "referral_invited_bonus_note": (
+            "🎁 Invite bonus activated: +1 free clarifying card added to your next full reading!"
+        ),
+        "streak_day3_bonus": "✨ Day-3 streak bonus unlocked: +1 free clarifying card!",
+        "followup_free_prompt": (
+            "🎁 *Free Clarifying Card Available!*\n\n"
+            "Write a short follow-up question (up to 300 chars) or draw without a question — free of charge:"
+        ),
+        "btn_followup_free_skip": "🎁 Draw Free Clarifier Now",
+        "followup_free_title": "🎁 *Free Clarifying Card*",
+        "evening_checkin_push": (
+            "🌙 *Evening Reflection*\n\nHow did today's Card of the Day ({card}) play out?"
+        ),
+        "btn_checkin_hit": "🎯 Spot On",
+        "btn_checkin_partial": "🤔 Partly",
+        "btn_checkin_miss": "🤷 Off Track",
+        "checkin_reply_hit": (
+            "🎯 Noted! Seeing how the card mirrors your day deepens intuition. Share your Story Card or explore tomorrow's question:"
+        ),
+        "checkin_reply_partial": (
+            "🤔 Noted! Sometimes a card's nuance unfolds over two days — a full 3-card spread can clarify any lingering tension."
+        ),
+        "checkin_reply_miss": (
+            "🤷 Honest feedback recorded — Tarot works best when tied to a specific personal question."
+        ),
+        "reengage_push_text": (
+            "🔮 Missed checking in? A fresh Card of the Day is waiting to help clear your mind for what matters next."
+        ),
+        "btn_reengage_open": "🃏 Open Today's Card",
+        "btn_weekly_wrapped": "🌀 My 7-Day Tarot Wrapped",
+        "weekly_need_more_cards": (
+            "🌀 *7-Day Tarot Wrapped*\n\n"
+            "Draw Card of the Day on at least {min_cards} days to unlock your personal weekly archetype & poster.\n"
+            "Current progress: {count}/{min_cards} cards."
+        ),
+        "weekly_caption": (
+            "🌀 *Your Tarot Wrapped ({week})*\n"
+            "Dominant Archetype: {archetype} ({count} cards)\n\n"
+            "{summary}"
+        ),
+        "btn_weekly_share": "📲 Share My Tarot Wrapped",
+        "teaser_paywall_header": ("🔮 *Your {count} Cards Are Drawn — Preview Before Unlocking*"),
+        "teaser_first_glimpse": "✨ First-Card Signal ({card}): {glimpse}",
+        "teaser_paywall_footer": (
+            "👇 Unlock the full personalized reading via the invoice below, or invite 1 friend to earn +1 free spread:"
+        ),
+        "btn_teaser_invite": "🎁 Get +1 Free Spread by Inviting a Friend",
     },
     "ru": {
         # start
@@ -599,6 +741,155 @@ _TEXTS: dict[str, dict[str, str]] = {
             "\n\n⭐ *Клуб амбассадоров (Telegram Affiliate):*\n"
             "Ведёте канал или блог? Подключите официальную партнёрку в профиле этого бота и получайте процент Stars с каждой оплаты ваших читателей автоматически."
         ),
+        # Sprint 15: Pair reading, Gift cards, Two-sided referral, Day-3 clarifier, Check-in, 48h, Weekly, Teaser
+        "btn_pair_menu": "💞 Парный расклад «Зеркало связи» (Бесплатно)",
+        "pair_mode_prompt": (
+            "💞 *Зеркало связи — совместный расклад для двоих*\n\n"
+            "Сначала вы тянете 2 карты со своего телефона, затем отправляете ссылку партнёру, "
+            "подруге или коллеге. Когда второй человек откроет ссылку и вытянет свои 2 карты — "
+            "общий разбор синергии откроется обоим.\n\n"
+            "Выберите формат связи:"
+        ),
+        "btn_pair_love": "❤️ Любовь / пара",
+        "btn_pair_friends": "🤝 Дружба",
+        "btn_pair_work": "💼 Работа / партнёрство",
+        "pair_topic_prompt": (
+            "✍️ По желанию напишите общий вопрос или ваш контекст (до 300 символов) "
+            "или сразу вытяните свои 2 карты:"
+        ),
+        "btn_pair_skip": "⚡ Пропустить и вытянуть 2 карты",
+        "pair_cancelled": "Парный расклад отменён. Вы можете запустить его в любой момент через /pair.",
+        "pair_creator_ready": (
+            "💞 *Ваша половина зеркала готова ({mode})*\n\n"
+            "{cards}\n\n"
+            "{teaser}\n\n"
+            "Отправьте приглашение второму человеку — как только он вытянет свои 2 карты, "
+            "общая картина раскроется вам обоим! 👇"
+        ),
+        "btn_pair_share": "📲 Отправить ссылку партнёру / подруге",
+        "pair_invite_card": (
+            "💞 *{creator}* приглашает вас в парный Таро-расклад ({mode})\n\n"
+            "Первые 2 карты уже вытянуты:\n{cards}\n\n"
+            "Нажмите ниже, чтобы вытянуть свои 2 карты и увидеть вашу общую динамику 👇"
+        ),
+        "btn_pair_join": "🃏 Вытянуть мои 2 карты и открыть разбор",
+        "pair_self_join_hint": (
+            "⏳ Эта ссылка ждёт второго участника. Перешлите её партнёру или подруге:"
+        ),
+        "pair_not_found": "🔍 Парный расклад по этой ссылке не найден. Создайте новый через /pair.",
+        "pair_already_done": (
+            "💞 В этом парном раскладе уже приняли участие оба игрока. Вы можете создать свой через /pair!"
+        ),
+        "pair_synthesis_header": (
+            "💞 *Зеркало связи ({mode})*\n"
+            "{creator_name} и {partner_name}\n\n"
+            "🃏 {creator_name}:\n{cards_a}\n\n"
+            "🃏 {partner_name}:\n{cards_b}"
+        ),
+        "pair_creator_notify": (
+            "🎉 *{partner_name}* вытянул(а) свои 2 карты в «Зеркале связи»!\n\n"
+        ),
+        "btn_pair_deep_buy": "🔮 Открыть глубокий разбор и риски на 3 мес ({price}★ обоим)",
+        "pair_deep_header": (
+            "✨ *Глубокий разбор пары открыт ({mode})*\n{creator_name} и {partner_name}"
+        ),
+        "pair_deep_partner_notify": (
+            "✨ *{buyer_name}* открыл(а) расширенный разбор пары для вас обоих!"
+        ),
+        "pair_deep_already_unlocked": "✨ Расширенный разбор этого парного расклада уже открыт!",
+        "btn_gift_menu": "🎁 Вытянуть карту поддержки другу",
+        "gift_occasion_prompt": (
+            "🎁 *Карта поддержки другу*\n\n"
+            "Подарите близкому человеку тёплое послание по карте Таро бесплатно в 1 клик "
+            "или оформите подарочный сертификат на полный расклад из 3 карт.\n\n"
+            "Выберите повод:"
+        ),
+        "btn_gift_support": "🫂 Поддержка рядом",
+        "btn_gift_exam": "🎯 Удача перед важным шагом",
+        "btn_gift_new_year": "✨ Новогоднее напутствие",
+        "btn_gift_smile": "🌷 Просто порадовать",
+        "gift_recipient_prompt": ("✍️ Напишите имя друга (например, Аня) или нажмите «Пропустить»:"),
+        "btn_gift_skip_name": "⚡ Пропустить имя",
+        "gift_cancelled": "Создание подарочной карты отменено. Команда /gift всегда под рукой.",
+        "gift_ready_free": (
+            "🎁 *Карта поддержки для «{recipient}» готова!*\n"
+            "Повод: {occasion}\n"
+            "🃏 Карта: {card}\n\n"
+            "{message}\n\n"
+            "Перешлите карту другу по кнопке ниже или подарите к ней полный расклад из 3 карт:"
+        ),
+        "gift_ready_paid": (
+            "🎁 *Подарочный сертификат для «{recipient}» оплачен!*\n"
+            "Когда друг откроет ссылку, он получит карту и +1 бесплатный полный расклад.\n"
+            "🃏 Карта: {card}\n\n"
+            "{message}\n\n"
+            "Перешлите подарок другу по кнопке ниже 👇"
+        ),
+        "btn_gift_share": "📲 Отправить открытку другу",
+        "btn_gift_buy_cert": "⭐ Подарить ещё и полный расклад (+1 бонус, {price}★)",
+        "gift_received_header": (
+            "🎁 *Подарок по Таро от {sender} для {recipient}*\n"
+            "Повод: {occasion}\n"
+            "🃏 Ваша карта: {card}"
+        ),
+        "gift_received_bonus": (
+            "\n\n🎉 Подарочный сертификат активирован: на ваш баланс начислен +1 бесплатный полный расклад!"
+        ),
+        "gift_sender_preview_note": (
+            "\n\n_Предпросмотр отправителя: перешлите эту ссылку другу, чтобы он забрал открытку._"
+        ),
+        "gift_already_claimed": "🎁 Этот подарок уже был открыт. Вытяните собственный расклад ниже:",
+        "gift_not_found": "🔍 Подарочная открытка не найдена. Вытяните свою карту дня ниже:",
+        "referral_invited_bonus_note": (
+            "🎁 Бонус по приглашению: вам начислена +1 бесплатная уточняющая карта к полному раскладу!"
+        ),
+        "streak_day3_bonus": "✨ Награда за серию 3 дня: +1 бесплатная уточняющая карта!",
+        "followup_free_prompt": (
+            "🎁 *У вас есть бесплатная уточняющая карта!*\n\n"
+            "Напишите вопрос к предыдущему раскладу (до 300 символов) или нажмите кнопку ниже — бесплатно:"
+        ),
+        "btn_followup_free_skip": "🎁 Вытянуть уточняющую карту бесплатно",
+        "followup_free_title": "🎁 *Бесплатная уточняющая карта*",
+        "evening_checkin_push": (
+            "🌙 *Вечерняя сверка дня*\n\nКак сегодня проигралась ваша Карта дня ({card})?"
+        ),
+        "btn_checkin_hit": "🎯 В точку",
+        "btn_checkin_partial": "🤔 Частично",
+        "btn_checkin_miss": "🤷 Мимо",
+        "checkin_reply_hit": (
+            "🎯 Зафиксировали совпадение! Такой дневник тренирует точность взгляда. "
+            "Можно сохранить карточку дня для сторис или задать личный вопрос картам:"
+        ),
+        "checkin_reply_partial": (
+            "🤔 Принято! Иногда карта раскрывается за пару дней — "
+            "расклад на 3 карты помогает точнее увидеть скрытый поворот."
+        ),
+        "checkin_reply_miss": (
+            "🤷 Спасибо за честную отметку — Таро точнее всего работает в связке с конкретным личным вопросом."
+        ),
+        "reengage_push_text": (
+            "🔮 Давно не сверялись с картами? Свежая Карта дня уже ждёт — поможет спокойно навести фокус."
+        ),
+        "btn_reengage_open": "🃏 Открыть Карту дня",
+        "btn_weekly_wrapped": "🌀 Мой итог недели (7 карт)",
+        "weekly_need_more_cards": (
+            "🌀 *Итог недели (Таро-Wrapped)*\n\n"
+            "Откройте Карту дня минимум в {min_cards} разных дня, чтобы собрать ваш архетип недели и постер.\n"
+            "Сейчас собрано: {count}/{min_cards} карт."
+        ),
+        "weekly_caption": (
+            "🌀 *Ваш итог недели ({week})*\n"
+            "Ведущий архетип: {archetype} ({count} карт)\n\n"
+            "{summary}"
+        ),
+        "btn_weekly_share": "📲 Поделиться итогом недели",
+        "teaser_paywall_header": ("🔮 *Ваши {count} карт уже вытянуты — превью до разблокировки*"),
+        "teaser_first_glimpse": "✨ Сигнал 1-й карты ({card}): {glimpse}",
+        "teaser_paywall_footer": (
+            "👇 Откройте полный персональный разбор всех карт через инвойс ниже "
+            "или пригласите 1 друга, чтобы получить +1 расклад бесплатно:"
+        ),
+        "btn_teaser_invite": "🎁 Пригласить друга и получить +1 расклад",
     },
 }
 

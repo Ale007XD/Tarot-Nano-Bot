@@ -11,6 +11,9 @@ SPREAD_CHOICE = "choice_ab"
 SPREAD_LOVE_DEEP = "love_deep"
 SPREAD_FOLLOWUP = "followup"
 SPREAD_YEAR_2027 = "year_2027"
+SPREAD_PAIR = "pair_mirror"
+SPREAD_PAIR_DEEP = "pair_mirror_deep"
+SPREAD_WEEKLY = "weekly_wrapped"
 
 SPREAD_ORDER: tuple[str, ...] = (
     SPREAD_YES_NO,
@@ -216,6 +219,18 @@ _LEGACY_DISPLAY_NAMES: dict[str, dict[str, str]] = {
         "ru": "Прогноз на 2027 год (4 сферы)",
         "en": "2027 Year Forecast (4 Spheres)",
     },
+    SPREAD_PAIR: {
+        "ru": "Зеркало связи (парный расклад)",
+        "en": "Mirror of Bond (Pair Reading)",
+    },
+    SPREAD_PAIR_DEEP: {
+        "ru": "Глубокий парный расклад",
+        "en": "Deep Pair Reading",
+    },
+    SPREAD_WEEKLY: {
+        "ru": "Итог недели (7 карт)",
+        "en": "Weekly Tarot Wrapped (7 cards)",
+    },
 }
 
 
@@ -248,8 +263,10 @@ def spread_display_name(spread_key: str, lang: str) -> str:
 def spread_card_count(spread_key: str) -> int:
     if spread_key in (SPREAD_CARD_OF_DAY, SPREAD_FOLLOWUP):
         return 1
-    if spread_key == SPREAD_YEAR_2027:
+    if spread_key in (SPREAD_YEAR_2027, SPREAD_PAIR, SPREAD_PAIR_DEEP):
         return 4
+    if spread_key == SPREAD_WEEKLY:
+        return 7
     if spread_key in _SPREADS:
         return _SPREADS[spread_key].card_count
     return 3

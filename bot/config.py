@@ -41,6 +41,8 @@ PACK_3_PRICE_STARS: int = _int_env("PACK_3_PRICE_STARS", 169, minimum=1)
 PACK_10_PRICE_STARS: int = _int_env("PACK_10_PRICE_STARS", 490, minimum=1)
 FOLLOWUP_PRICE_STARS: int = _int_env("FOLLOWUP_PRICE_STARS", 25, minimum=1)
 YEAR_2027_PRICE_STARS: int = _int_env("YEAR_2027_PRICE_STARS", 199, minimum=1)
+PAIR_DEEP_PRICE_STARS: int = _int_env("PAIR_DEEP_PRICE_STARS", 99, minimum=1)
+GIFT_SPREAD_PRICE_STARS: int = _int_env("GIFT_SPREAD_PRICE_STARS", 69, minimum=1)
 
 # Retention (Daily opt-in reminders & streak bonus)
 REMINDER_ENABLED: bool = os.getenv("REMINDER_ENABLED", "true").strip().lower() in (
@@ -51,6 +53,16 @@ REMINDER_ENABLED: bool = os.getenv("REMINDER_ENABLED", "true").strip().lower() i
 )
 REMINDER_POLL_SECONDS: int = _int_env("REMINDER_POLL_SECONDS", 60, minimum=10)
 STREAK_REWARD_DAYS: int = _int_env("STREAK_REWARD_DAYS", 7, minimum=2)
+EVENING_CHECKIN_HOUR: int = min(23, _int_env("EVENING_CHECKIN_HOUR", 21, minimum=0))
+REENGAGE_AFTER_HOURS: int = _int_env("REENGAGE_AFTER_HOURS", 48, minimum=1)
+VALUE_FIRST_TEASER_ENABLED: bool = os.getenv(
+    "VALUE_FIRST_TEASER_ENABLED", "true"
+).strip().lower() in (
+    "1",
+    "true",
+    "yes",
+    "on",
+)
 
 # Production hardening (per-user LLM rate limiting & rotating log file)
 LLM_RATE_LIMIT_MAX: int = _int_env("LLM_RATE_LIMIT_MAX", 5, minimum=1)

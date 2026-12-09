@@ -19,9 +19,11 @@ __all__ = [
     "STORY_WIDTH",
     "build_arcana_2027_story_async",
     "build_card_of_day_story_async",
+    "build_weekly_wrapped_story_async",
     "extract_daily_phrase",
     "render_arcana_2027_story",
     "render_card_of_day_story",
+    "render_weekly_wrapped_story",
 ]
 
 STORY_WIDTH = 1080
@@ -584,6 +586,198 @@ async def build_arcana_2027_story_async(
         card_file=card_file,
         dob_mmdd=dob_mmdd,
         seal_code=seal_code,
+        lang=lang,
+        bot_username=bot_username,
+        cards_dir=cards_dir,
+    )
+
+
+def render_weekly_wrapped_story(
+    *,
+    archetype_name: str,
+    summary: str | None = None,
+    card_count: int = 7,
+    card_file: str | None = None,
+    week_label: str = "",
+    lang: str = "ru",
+    bot_username: str = "tarotnanovmbot",
+    cards_dir: Path | None = None,
+) -> bytes:
+    """Render a vertical 1080x1920 PNG poster for '7-Day Tarot Wrapped'."""
+    is_ru = (lang or "").strip().lower().startswith("ru")
+    canvas = _draw_gradient_background().convert("RGBA")
+
+    glow = Image.new("RGBA", (STORY_WIDTH, STORY_HEIGHT), (0, 0, 0, 0))
+    gdraw = ImageDraw.Draw(glow)
+    gdraw.ellipse((140, 260, 940, 1080), fill=(120, 148, 224, 78))
+    gdraw.ellipse((280, 380, 800, 960), fill=(230, 194, 118, 66))
+    glow = glow.filter(ImageFilter.GaussianBlur(radius=65))
+    canvas = Image.alpha_composite(canvas, glow)
+
+    draw = ImageDraw.Draw(canvas)
+    rng = random.Random(f"weekly:{archetype_name}:{week_label}")
+    for _ in range(70):
+        sx = rng.randint(70, STORY_WIDTH - 70)
+        sy = rng.randint(70, STORY_HEIGHT - 70)
+        if 220 <= sx <= 860 and 230 <= sy <= 1520:
+            continue
+        rad = rng.choice((1, 1, 2, 2, 3))
+        alpha = rng.randint(85, 195)
+        color = (236, 212, 150, alpha) if rng.random() < 0.65 else (235, 232, 250, alpha)
+        draw.ellipse((sx - rad, sy - rad, sx + rad, sy + rad), fill=color)
+
+    draw.rounded_rectangle(
+        (36, 36, STORY_WIDTH - 37, STORY_HEIGHT - 37),
+        radius=36,
+        outline=(122, 96, 46, 175),
+        width=2,
+    )
+    draw.rounded_rectangle(
+        (52, 52, STORY_WIDTH - 53, STORY_HEIGHT - 53),
+        radius=28,
+        outline=(212, 174, 92, 225),
+        width=3,
+    )
+    for cx, cy in (
+        (52, 52),
+        (STORY_WIDTH - 53, 52),
+        (52, STORY_HEIGHT - 53),
+        (STORY_WIDTH - 53, STORY_HEIGHT - 53),
+    ):
+        draw.polygon(
+            [(cx, cy - 10), (cx + 10, cy), (cx, cy + 10), (cx - 10, cy)],
+            fill=(228, 190, 106, 240),
+        )
+
+    kicker_font = _load_font(28, serif=False, bold=True)
+    sub_font = _load_font(24, serif=False, bold=False)
+    kicker_text = "✦   МОЯ НЕДЕЛЯ В ТАРО   ✦" if is_ru else "✦   MY TAROT WRAPPED   ✦"
+    clean_week = week_label.strip() or datetime.date.today().isoformat()
+    cards_label = f"{card_count} карт" if is_ru else f"{card_count} cards"
+    sub_text = f"{clean_week}  ·  {cards_label}"
+    draw.text(
+        (STORY_WIDTH // 2, 118), kicker_text, font=kicker_font, fill=(224, 188, 104), anchor="mm"
+    )
+    draw.text((STORY_WIDTH // 2, 166), sub_text, font=sub_font, fill=(176, 166, 208), anchor="mm")
+
+    card_w, card_h = 540, 810
+    card_x = (STORY_WIDTH - card_w) // 2
+    card_y = 225
+
+    shadow = Image.new("RGBA", (STORY_WIDTH, STORY_HEIGHT), (0, 0, 0, 0))
+    sdraw = ImageDraw.Draw(shadow)
+    sdraw.rounded_rectangle(
+        (card_x + 4, card_y + 16, card_x + card_w + 4, card_y + card_h + 16),
+        radius=30,
+        fill=(0, 0, 0, 165),
+    )
+    shadow = shadow.filter(ImageFilter.GaussianBlur(radius=22))
+    canvas = Image.alpha_composite(canvas, shadow)
+    draw = ImageDraw.Draw(canvas)
+
+    base_cards_dir = cards_dir if cards_dir is not None else CARDS_DIR
+    asset_path = base_cards_dir / card_file if card_file else None
+    card_surface: Image.Image | None = None
+    if asset_path is not None and asset_path.exists() and asset_path.is_file():
+        try:
+            with Image.open(asset_path) as loaded:
+                card_surface = ImageOps.fit(
+                    loaded.convert("RGB"),
+                    (card_w, card_h),
+                    method=Image.Resampling.LANCZOS,
+                ).convert("RGBA")
+        except OSError:
+            card_surface = None
+
+    if card_surface is None:
+        card_surface = Image.new("RGBA", (card_w, card_h), (28, 21, 56, 255))
+        pdraw = ImageDraw.Draw(card_surface)
+        pdraw.rounded_rectangle(
+            (24, 24, card_w - 25, card_h - 25), radius=20, outline=(204, 166, 86, 220), width=3
+        )
+        emblem_font = _load_font(84, serif=True, bold=True)
+        pdraw.text(
+            (card_w // 2, card_h // 2), "✦", font=emblem_font, fill=(224, 188, 104), anchor="mm"
+        )
+
+    mask = _rounded_mask(card_w, card_h, radius=28)
+    canvas.paste(card_surface, (card_x, card_y), mask)
+    draw.rounded_rectangle(
+        (card_x, card_y, card_x + card_w, card_y + card_h),
+        radius=28,
+        outline=(226, 190, 108, 255),
+        width=4,
+    )
+
+    title_size = 54
+    title_font = _load_font(title_size, serif=True, bold=True)
+    while title_size > 32 and draw.textlength(archetype_name, font=title_font) > 900:
+        title_size -= 4
+        title_font = _load_font(title_size, serif=True, bold=True)
+    draw.text(
+        (STORY_WIDTH // 2, 1110),
+        archetype_name,
+        font=title_font,
+        fill=(248, 236, 204),
+        anchor="mm",
+    )
+
+    draw.line((340, 1168, STORY_WIDTH - 340, 1168), fill=(182, 148, 76, 185), width=2)
+    draw.ellipse((534, 1162, 546, 1174), fill=(224, 188, 104, 240))
+
+    phrase = extract_daily_phrase(summary, lang=lang)
+    quoted = f"«{phrase}»" if is_ru else f'"{phrase}"'
+    phrase_font = _load_font(34, serif=False, bold=False)
+    wrapped = _wrap_text(draw, quoted, phrase_font, max_width=860, max_lines=4)
+    line_height = 50
+    block_top = 1230 + max(0, (4 - len(wrapped)) * line_height) // 4
+    for idx, line in enumerate(wrapped):
+        draw.text(
+            (STORY_WIDTH // 2, block_top + idx * line_height),
+            line,
+            font=phrase_font,
+            fill=(232, 228, 245),
+            anchor="mm",
+        )
+
+    draw.line((220, 1620, STORY_WIDTH - 220, 1620), fill=(140, 112, 56, 150), width=2)
+    cta_font = _load_font(30, serif=False, bold=True)
+    watermark_font = _load_font(26, serif=False, bold=False)
+    clean_username = bot_username.strip().lstrip("@") or "tarotnanovmbot"
+    cta_text = "Собери свой итог недели" if is_ru else "Unlock your 7-Day Tarot Wrapped"
+    draw.text((STORY_WIDTH // 2, 1676), cta_text, font=cta_font, fill=(228, 192, 110), anchor="mm")
+    draw.text(
+        (STORY_WIDTH // 2, 1734),
+        f"@{clean_username}  ·  Destiny Oracle",
+        font=watermark_font,
+        fill=(182, 174, 212),
+        anchor="mm",
+    )
+
+    output = io.BytesIO()
+    canvas.convert("RGB").save(output, format="PNG", optimize=True)
+    return output.getvalue()
+
+
+async def build_weekly_wrapped_story_async(
+    *,
+    archetype_name: str,
+    summary: str | None = None,
+    card_count: int = 7,
+    card_file: str | None = None,
+    week_label: str = "",
+    lang: str = "ru",
+    bot_username: str = "tarotnanovmbot",
+    cards_dir: Path | None = None,
+) -> bytes:
+    """Offload CPU-bound 7-Day Weekly Wrapped poster rendering to a worker thread."""
+    return await asyncio.to_thread(
+        render_weekly_wrapped_story,
+        archetype_name=archetype_name,
+        summary=summary,
+        card_count=card_count,
+        card_file=card_file,
+        week_label=week_label,
         lang=lang,
         bot_username=bot_username,
         cards_dir=cards_dir,
