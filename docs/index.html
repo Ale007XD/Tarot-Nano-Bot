@@ -40,6 +40,16 @@
       font-weight: 600;
       cursor: pointer;
     }
+    .btn.secondary {
+      display: block;
+      margin: 14px 0 0;
+      padding: 10px 22px;
+      background: transparent;
+      color: var(--tg-theme-link-color, #62bcf0);
+      border: 1px solid var(--tg-theme-hint-color, #9a9aa6);
+      font-size: 14px;
+      font-weight: 500;
+    }
     .lang {
       display: flex;
       gap: 4px;
@@ -69,10 +79,12 @@
   </div>
   <p class="status" id="status"></p>
   <a class="btn" id="openBtn" href="#">Открыть бота</a>
+  <a class="btn secondary" id="openAppBtn" href="#">Открыть мини-приложение</a>
 
   <script>
     (function () {
       const BOT_USERNAME = "destiny_oracle_bot"; // без @
+      const MINIAPP_SHORT_NAME = "oracle"; // short_name из BotFather → /newapp
       const DEFAULT_REF = "miniapp";
 
       // ── Двуязычность: тексты и выбор языка ──
@@ -81,11 +93,13 @@
           title: "Запуск бота",
           status: "Открываем чат с ботом…",
           open: "Открыть бота",
+          openApp: "Открыть мини-приложение",
         },
         en: {
           title: "Start the bot",
           status: "Opening the bot chat…",
           open: "Open the bot",
+          openApp: "Open the Mini App",
         },
       };
       const LANG_STORAGE_KEY = "do_lang";
@@ -136,8 +150,8 @@
         document.documentElement.lang = lang;
         document.title = texts.title;
         document.getElementById("status").textContent = texts.status;
-        const openBtn = document.getElementById("openBtn");
-        openBtn.textContent = texts.open;
+        document.getElementById("openBtn").textContent = texts.open;
+        document.getElementById("openAppBtn").textContent = texts.openApp;
         document.getElementById("langRu").classList.toggle("active", lang === "ru");
         document.getElementById("langEn").classList.toggle("active", lang === "en");
         document.getElementById("langRu").setAttribute("aria-pressed", String(lang === "ru"));
@@ -157,9 +171,13 @@
 
       const safeParam = rawParam.replace(/[^A-Za-z0-9_-]/g, "").slice(0, 64) || DEFAULT_REF;
       const botUrl = `https://t.me/${BOT_USERNAME}?start=${encodeURIComponent(safeParam)}`;
+      // Прямой диплинк в мини-апп: t.me/<bot>/<short_name>?startapp=<ref>
+      // startapp приходит в тот же initDataUnsafe.start_param — трекинг источников не ломается.
+      const appUrl = `https://t.me/${BOT_USERNAME}/${MINIAPP_SHORT_NAME}?startapp=${encodeURIComponent(safeParam)}`;
 
       const openBtn = document.getElementById("openBtn");
       openBtn.href = botUrl;
+      document.getElementById("openAppBtn").href = appUrl;
 
       function redirectToBot() {
         if (tg && tg.initData) {
@@ -173,6 +191,18 @@
       openBtn.addEventListener("click", (e) => {
         e.preventDefault();
         redirectToBot();
+      });
+
+      // Прямой вход в мини-апп — вторая кнопка, путь осознанный (не автопереход),
+      // чтобы не терять воронку подписчиков в чат бота.
+      document.getElementById("openAppBtn").addEventListener("click", (e) => {
+        e.preventDefault();
+        if (tg && tg.initData) {
+          tg.openTelegramLink(appUrl);
+          setTimeout(() => tg.close(), 150);
+        } else {
+          window.location.href = appUrl;
+        }
       });
 
       // ?noredir — предпросмотр страницы без автоперехода (для проверки/отладки)
