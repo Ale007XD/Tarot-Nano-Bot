@@ -4,6 +4,8 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
+from bot.services.prompt_style import sections_block
+
 SPREAD_CARD_OF_DAY = "card_of_the_day"
 SPREAD_CLASSIC = "past_present_future"
 SPREAD_YES_NO = "yes_no"
@@ -73,11 +75,7 @@ _SPREADS: dict[str, SpreadSpec] = {
         prompt_instructions=(
             "Give a focused, decisive 1-card answer (~140-210 words). "
             "If the card is marked (Reversed), interpret its inward lesson, delay, "
-            "shadow aspect, or block thoughtfully — never as doom.\n\n"
-            "Use plain text and emoji section markers ONLY (do NOT use ** or _ markdown):\n"
-            "⚡ Verdict — start with a clear YES, NO, or CONDITIONAL YES/NO and one-sentence essence\n"
-            "🃏 Card Meaning — how this card (and orientation) drives that answer\n"
-            "🧭 Practical Advice — 1 concrete next step"
+            "shadow aspect, or block thoughtfully — never as doom."
         ),
     ),
     SPREAD_CLASSIC: SpreadSpec(
@@ -109,13 +107,7 @@ _SPREADS: dict[str, SpreadSpec] = {
         prompt_instructions=(
             "Interpret every card in direct connection to the seeker's topic and question "
             "(~260-360 words). If a card is marked (Reversed), interpret its inward lesson, "
-            "delay, shadow aspect, or block thoughtfully — never as doom.\n\n"
-            "Use plain text and emoji section markers ONLY (do NOT use ** or _ markdown):\n"
-            "🕰 Past — root causes behind this situation\n"
-            "✨ Present — active dynamic, tension, or resource right now\n"
-            "🌅 Future — likely trajectory if the current course continues\n"
-            "🔮 Synthesis — weave all 3 cards together into a clear answer to the question\n"
-            "🧭 Practical Advice — 2 concrete, realistic steps the seeker can take"
+            "delay, shadow aspect, or block thoughtfully — never as doom."
         ),
     ),
     SPREAD_CHOICE: SpreadSpec(
@@ -145,13 +137,7 @@ _SPREADS: dict[str, SpreadSpec] = {
         prompt_instructions=(
             "Analyze the decision across all 3 cards in direct connection to the seeker's choice "
             "(~260-360 words). If a card is marked (Reversed), interpret its inward lesson, delay, "
-            "shadow aspect, or risk thoughtfully — never as doom.\n\n"
-            "Use plain text and emoji section markers ONLY (do NOT use ** or _ markdown):\n"
-            "🅰️ Option A — likely energy, gains, and trade-offs of path A\n"
-            "🅱️ Option B — likely energy, gains, and trade-offs of path B\n"
-            "👁 Hidden Factor — unseen motive, blind spot, or external influence\n"
-            "⚖️ Synthesis — clear comparison pointing out which path aligns best and why\n"
-            "🧭 Practical Advice — 2 concrete steps before committing"
+            "shadow aspect, or risk thoughtfully — never as doom."
         ),
     ),
     SPREAD_LOVE_DEEP: SpreadSpec(
@@ -197,15 +183,7 @@ _SPREADS: dict[str, SpreadSpec] = {
         prompt_instructions=(
             "Deliver a nuanced, empathetic 5-card relationship reading (~340-460 words). "
             "If a card is marked (Reversed), interpret its inward lesson, hesitation, "
-            "vulnerability, or emotional block thoughtfully — never as doom.\n\n"
-            "Use plain text and emoji section markers ONLY (do NOT use ** or _ markdown):\n"
-            "💗 Your Feelings — what you genuinely seek or hold back\n"
-            "💞 Their Feelings — their inner stance, expectations, and emotional signal\n"
-            "🔗 The Bond — the core dynamic connecting you two\n"
-            "🧱 Main Obstacle — friction pattern or unspoken fear to address\n"
-            "🌅 Near Outlook — how the connection develops if current patterns stay\n"
-            "🔮 Synthesis — unified takeaway answering the seeker's question\n"
-            "🧭 Practical Advice — 2 grounded steps for healthy clarity and action"
+            "vulnerability, or emotional block thoughtfully — never as doom."
         ),
     ),
 }
@@ -258,6 +236,12 @@ def spread_display_name(spread_key: str, lang: str) -> str:
         spec = _SPREADS[spread_key]
         return spec.title_ru if norm_lang == "ru" else spec.title_en
     return spread_key
+
+
+def spread_instructions(spread_key: str, lang: str) -> str:
+    """Task guidance plus section headers localized to the reply language."""
+    spec = get_spread(spread_key)
+    return f"{spec.prompt_instructions}\n\n{sections_block(spec.key, lang)}"
 
 
 def spread_card_count(spread_key: str) -> int:

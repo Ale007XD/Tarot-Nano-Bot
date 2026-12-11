@@ -230,6 +230,10 @@ _TEXTS: dict[str, dict[str, str]] = {
         "fb_thanks_up": "Thanks! Glad this reading resonated ✨",
         "fb_thanks_down": "Thanks for the feedback — we use it to improve readings.",
         "fb_not_found": "Reading not found.",
+        "btn_fb_reason_generic": "💧 Too generic",
+        "btn_fb_reason_offtopic": "🎯 Missed my question",
+        "btn_fb_reason_other": "📝 Other",
+        "fb_reason_thanks": "Noted, thank you.",
         "err_request_in_progress": (
             "⏳ Your reading is already being prepared — please wait a few seconds."
         ),
@@ -672,6 +676,10 @@ _TEXTS: dict[str, dict[str, str]] = {
         "fb_thanks_up": "Спасибо! Рады, что расклад оказался полезным ✨",
         "fb_thanks_down": "Спасибо за обратную связь — она помогает делать расклады точнее.",
         "fb_not_found": "Расклад не найден.",
+        "btn_fb_reason_generic": "💧 Слишком общо",
+        "btn_fb_reason_offtopic": "🎯 Не про мой вопрос",
+        "btn_fb_reason_other": "📝 Другое",
+        "fb_reason_thanks": "Записали, спасибо.",
         "err_request_in_progress": "⏳ Ваш расклад уже готовится — пожалуйста, подождите несколько секунд.",
         "err_rate_limited": "⏳ Слишком много запросов на расклад. Попробуйте снова через {seconds} сек.",
         # language switcher & story cards (Sprint 13)

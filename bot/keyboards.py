@@ -87,31 +87,49 @@ def feedback_buttons(
     ]
 
 
+def feedback_reason_rows(reading_id: int, lang: str = "en") -> list[list[InlineKeyboardButton]]:
+    """One button per row so reason labels are not truncated on phones."""
+    return [
+        [
+            InlineKeyboardButton(
+                text=t(f"btn_fb_reason_{reason}", lang),
+                callback_data=f"fbr:{reading_id}:{reason}",
+            )
+        ]
+        for reason in ("generic", "offtopic", "other")
+    ]
+
+
 def update_feedback_markup(
     markup: InlineKeyboardMarkup | None,
     reading_id: int,
     lang: str = "en",
     user_rating: int | None = None,
+    show_reasons: bool = False,
 ) -> InlineKeyboardMarkup:
     """Update feedback row markers in place while keeping existing rows intact."""
     new_fb_row = feedback_buttons(reading_id, lang, user_rating=user_rating)
+    block = [new_fb_row]
+    if show_reasons:
+        block += feedback_reason_rows(reading_id, lang)
     if markup is None:
-        return InlineKeyboardMarkup(inline_keyboard=[new_fb_row])
+        return InlineKeyboardMarkup(inline_keyboard=block)
 
     prefix = f"fb:{reading_id}:"
+    reason_prefix = f"fbr:{reading_id}:"
     new_rows: list[list[InlineKeyboardButton]] = []
     replaced = False
     for row in markup.inline_keyboard:
-        if any(
-            isinstance(btn.callback_data, str) and btn.callback_data.startswith(prefix)
-            for btn in row
-        ):
-            new_rows.append(new_fb_row)
+        data = [btn.callback_data for btn in row if isinstance(btn.callback_data, str)]
+        if any(value.startswith(reason_prefix) for value in data):
+            continue
+        if any(value.startswith(prefix) for value in data):
+            new_rows.extend(block)
             replaced = True
         else:
             new_rows.append(list(row))
     if not replaced:
-        return InlineKeyboardMarkup(inline_keyboard=[new_fb_row])
+        return InlineKeyboardMarkup(inline_keyboard=block)
     return InlineKeyboardMarkup(inline_keyboard=new_rows)
 
 

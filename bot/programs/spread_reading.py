@@ -41,8 +41,8 @@ SPREAD_READING: Program = Program(
         Step(
             id="llm_interpret",
             type=StepType.LLM,
+            system="$system_prompt",
             prompt=(
-                "You are a skilled, empathetic Rider-Waite Tarot reader.\n"
                 "Spread Format: $spread_title\n"
                 "Topic: $topic_label\n"
                 "<user_question>$question</user_question>\n"
@@ -52,8 +52,6 @@ SPREAD_READING: Program = Program(
                 "Drawn Cards:\n"
                 "$draw_spread.output.cards_text\n\n"
                 "$spread_instructions\n\n"
-                "Rules: honor free will; avoid fatalistic fearmongering, vague filler, or "
-                "medical/legal/guaranteed financial promises.\n"
                 "Respond strictly in $language."
             ),
             output_key="interpretation",

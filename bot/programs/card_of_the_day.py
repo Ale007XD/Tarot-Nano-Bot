@@ -20,17 +20,11 @@ CARD_OF_THE_DAY: Program = Program(
         Step(
             id="llm_interpret",
             type=StepType.LLM,
+            system="$system_prompt",
             prompt=(
-                "You are an insightful, grounded Rider-Waite Tarot reader.\n"
                 "Card of the Day: $draw_card.output.card_name\n\n"
-                "Write a vivid, specific daily reading for the seeker (~110-145 words) "
-                "using plain text and clean emoji markers ONLY (never use ** or _ markdown).\n"
-                "Structure:\n"
-                "✨ Main energy of the day (2-3 concrete sentences tied to this card's symbolism)\n"
-                "⚡ What to watch out for (1-2 grounded sentences)\n"
-                "🧭 Practical step for today (1 realistic action)\n\n"
-                "Rules: address the person directly; avoid vague horoscope clichés, fatalism, "
-                "or medical/legal/financial guarantees.\n"
+                "Write a vivid, specific daily reading for the seeker (~110-145 words).\n"
+                "$day_format\n\n"
                 "Respond strictly in $language."
             ),
             output_key="interpretation",

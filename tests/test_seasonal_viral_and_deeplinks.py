@@ -261,7 +261,7 @@ async def test_arcana_2027_fsm_caching_and_year_forecast_payment_lifecycle(
     async def fake_chat(*args: Any, **kwargs: Any) -> Any:
         nonlocal llm_calls
         llm_calls += 1
-        prompt = kwargs["messages"][0].content
+        prompt = kwargs["messages"][-1].content
         if "4-Sphere Spread Cards" in prompt:
             return MagicMock(
                 content=(

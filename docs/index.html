@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="ru">
+<html lang="en">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
@@ -78,8 +78,8 @@
     <button type="button" id="langEn" aria-pressed="true">EN</button>
   </div>
   <p class="status" id="status"></p>
-  <a class="btn" id="openBtn" href="#">Открыть бота</a>
-  <a class="btn secondary" id="openAppBtn" href="#">Открыть мини-приложение</a>
+  <a class="btn" id="openBtn" href="#">Open the bot</a>
+  <a class="btn secondary" id="openAppBtn" href="#">Open the Mini App</a>
 
   <script>
     (function () {
@@ -111,7 +111,8 @@
 
       const urlParams = new URLSearchParams(window.location.search);
 
-      // Приоритет: сохранённый выбор > язык пользователя Telegram > язык браузера > RU
+      // Приоритет: сохранённый выбор > язык Telegram > язык браузера > EN.
+      // Правило то же, что в боте: ru* → русский, всё остальное → английский.
       function detectLang() {
         let saved = null;
         try {
@@ -122,16 +123,9 @@
         const tgLang = tg && tg.initDataUnsafe && tg.initDataUnsafe.user
           ? tg.initDataUnsafe.user.language_code
           : "";
-        const navLangs = (navigator.languages && navigator.languages.length
-          ? navigator.languages
-          : [navigator.language || ""]).map(String);
-
-        const candidates = [String(tgLang || ""), ...navLangs].map(l => l.toLowerCase());
-        for (const c of candidates) {
-          if (c === "ru" || c.startsWith("ru-")) return "ru";
-          if (c === "en" || c.startsWith("en-")) return "en";
-        }
-        return "ru"; // основная аудитория первой волны — русскоязычные каталоги
+        const navLang = (navigator.languages && navigator.languages[0]) || navigator.language;
+        const code = String(tgLang || navLang || "").toLowerCase();
+        return code === "ru" || code.startsWith("ru-") ? "ru" : "en";
       }
 
       let lang = detectLang();

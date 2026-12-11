@@ -8,6 +8,7 @@ from collections import Counter
 from typing import Any
 
 from bot.services.llm_client import Message, llm_client
+from bot.services.prompt_style import clean_llm_output, sections_block, system_prompt
 from bot.services.seasonal_viral import MAJOR_ARCANA_RU
 from bot.services.tarot_prompts import language_instruction, normalize_lang
 from bot.tools.tarot_tools import CARD_FILES, FULL_DECK, MAJOR_ARCANA
@@ -100,19 +101,21 @@ async def generate_weekly_wrapped_text(
     ]
     timeline_text = "\n".join(timeline_lines)
     prompt = (
-        "You are a calm, insightful Rider-Waite Tarot guide creating a weekly 'Tarot Wrapped'.\n"
+        "Create a weekly 'Tarot Wrapped'.\n"
         f"Dominant Archetype of the Week: {archetype}\n"
         f"Drawn Daily Cards ({len(timeline_lines)}):\n{timeline_text}\n\n"
         "Write a vivid, cohesive ~160-230 word weekly synthesis:\n"
-        "✨ Main Arc — the red thread linking these cards across the week\n"
-        "🪞 Hidden Pattern — what recurring emotion or lesson showed up\n"
-        "🧭 Next-Week Focus — one practical intention for the week ahead\n\n"
-        "Rules: plain text & emoji markers ONLY (do NOT use ** or _ markdown), warm & honest.\n"
+        f"{sections_block('weekly', norm)}\n\n"
         f"Respond strictly in {language_instruction(norm)}."
     )
     try:
-        resp = await llm_client.chat_with_fallback(messages=[Message(role="user", content=prompt)])
-        cleaned = resp.content.replace("**", "").strip()
+        resp = await llm_client.chat_with_fallback(
+            messages=[
+                Message(role="system", content=system_prompt(norm)),
+                Message(role="user", content=prompt),
+            ]
+        )
+        cleaned = clean_llm_output(resp.content)
         if cleaned:
             return cleaned
     except Exception as exc:

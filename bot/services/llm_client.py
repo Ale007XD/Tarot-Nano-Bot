@@ -23,6 +23,7 @@ from litellm import acompletion
 
 from bot import config as bot_config
 from bot.database import get_llm_providers, upsert_llm_provider
+from bot.services.prompt_style import clean_llm_output
 
 litellm.suppress_debug_info = True
 
@@ -1102,7 +1103,7 @@ class MultiProviderLLMAdapter:
         )
         if isinstance(resp, dict):
             return str(resp.get("text", "")), None
-        return resp.content, resp.usage
+        return clean_llm_output(resp.content), resp.usage
 
     def __repr__(self) -> str:
         return f"MultiProviderLLMAdapter(model={self.model!r})"

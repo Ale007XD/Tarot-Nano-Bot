@@ -297,7 +297,7 @@ async def test_dual_player_pair_reading_and_deep_stars_unlock(
     storage = MemoryStorage()
 
     async def fake_chat(*args: Any, **kwargs: Any) -> Any:
-        prompt = kwargs["messages"][0].content
+        prompt = kwargs["messages"][-1].content
         if "Participant 1" in prompt:
             return MagicMock(content="Ваши первые две карты отражают открытый запрос на диалог.")
         if "PREMIUM" in prompt:

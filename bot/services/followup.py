@@ -6,6 +6,7 @@ import random
 from typing import Any
 
 from bot.services.llm_client import Message, llm_client
+from bot.services.prompt_style import clean_llm_output, sections_block, system_prompt
 from bot.services.spreads import SPREAD_FOLLOWUP, spread_display_name
 from bot.services.tarot_prompts import language_instruction, normalize_lang, sanitize_question
 from bot.tools.tarot_tools import CARD_FILES, FULL_DECK
@@ -93,7 +94,6 @@ def build_followup_prompt(
     interp_block = interp_trimmed or "(unavailable)"
 
     return (
-        "You are a skilled, empathetic Rider-Waite Tarot reader.\n"
         "Provide a focused 1-card clarifying follow-up interpretation for the seeker's previous spread.\n\n"
         f"Previous Spread Type: {spread_label}\n"
         f"Previous Drawn Cards:\n{cards_block}\n\n"
@@ -105,12 +105,7 @@ def build_followup_prompt(
         "Write ~150-230 words connecting this new clarifying card directly to the previous spread "
         "and the seeker's question. If the card is marked (Reversed), interpret its inward lesson, "
         "delay, shadow aspect, or block thoughtfully — never as doom.\n\n"
-        "Use plain text and emoji section markers ONLY (do NOT use ** or _ markdown):\n"
-        "✨ Clarifying Card — core meaning of this extra card and how it illuminates the situation\n"
-        "🔗 Connection to Original Spread — how it refines, confirms, or unlocks the previous cards\n"
-        "🧭 Practical Advice — 1-2 concrete, realistic next steps\n\n"
-        "Rules: honor free will; avoid fatalistic fearmongering, vague filler, or "
-        "medical/legal/guaranteed financial promises.\n"
+        f"{sections_block('followup', norm_lang)}\n\n"
         f"Respond strictly in {language_instruction(norm_lang)}."
     )
 
@@ -133,8 +128,13 @@ async def generate_followup_reading(
         question=question,
         language=language,
     )
-    response = await llm_client.chat_with_fallback(messages=[Message(role="user", content=prompt)])
-    text = response.content.strip()
+    response = await llm_client.chat_with_fallback(
+        messages=[
+            Message(role="system", content=system_prompt(language)),
+            Message(role="user", content=prompt),
+        ]
+    )
+    text = clean_llm_output(response.content)
     if not text:
         raise RuntimeError("Empty follow-up interpretation")
     return text

@@ -70,6 +70,8 @@ __all__ = [
     "clear_pending_followup",
     "upsert_reading_feedback",
     "get_user_feedback_for_reading",
+    "set_feedback_reason",
+    "FEEDBACK_REASONS",
     "get_feedback_stats",
     "get_broadcast_recipients",
     "set_user_language",
@@ -436,6 +438,10 @@ async def init_db() -> None:
                 UNIQUE(reading_id, user_id)
             )
         """)
+        # Migration: optional reason for a thumbs-down vote
+        fb_cursor = await db.execute("PRAGMA table_info(reading_feedback)")
+        if "reason" not in {row[1] for row in await fb_cursor.fetchall()}:
+            await db.execute("ALTER TABLE reading_feedback ADD COLUMN reason TEXT")
         await db.execute(
             "CREATE INDEX IF NOT EXISTS idx_reading_feedback_created "
             "ON reading_feedback(created_at DESC)"
@@ -2306,6 +2312,9 @@ async def clear_pending_followup(user_id: int) -> None:
         await db.commit()
 
 
+FEEDBACK_REASONS: tuple[str, ...] = ("generic", "offtopic", "other")
+
+
 async def upsert_reading_feedback(
     reading_id: int,
     user_id: int,
@@ -2334,6 +2343,7 @@ async def upsert_reading_feedback(
             ON CONFLICT(reading_id, user_id) DO UPDATE SET
                 spread = excluded.spread,
                 rating = excluded.rating,
+                reason = CASE WHEN excluded.rating = -1 THEN reading_feedback.reason END,
                 updated_at = unixepoch()
             """,
             (reading_id, user_id, spread, rating),
@@ -2347,6 +2357,20 @@ async def upsert_reading_feedback(
         "previous_rating": prev,
         "changed": prev != rating,
     }
+
+
+async def set_feedback_reason(reading_id: int, user_id: int, reason: str) -> bool:
+    """Attach a reason to the user's thumbs-down vote; True only if the stored value changed."""
+    if reason not in FEEDBACK_REASONS:
+        raise ValueError(f"unknown feedback reason: {reason!r}")
+    async with aiosqlite.connect(DB_PATH) as db:
+        cur = await db.execute(
+            "UPDATE reading_feedback SET reason = ? "
+            "WHERE reading_id = ? AND user_id = ? AND rating = -1 AND reason IS NOT ?",
+            (reason, reading_id, user_id, reason),
+        )
+        await db.commit()
+        return cur.rowcount > 0
 
 
 async def get_user_feedback_for_reading(user_id: int, reading_id: int) -> int | None:
@@ -2385,7 +2409,8 @@ async def get_feedback_stats(
             )
             neg_cur = await db.execute(
                 """
-                SELECT f.reading_id, f.user_id, f.spread, COALESCE(r.cards, ''), f.updated_at
+                SELECT f.reading_id, f.user_id, f.spread, COALESCE(r.cards, ''), f.updated_at,
+                       f.reason
                 FROM reading_feedback f
                 LEFT JOIN readings r ON r.id = f.reading_id
                 WHERE f.rating = -1 AND f.updated_at >= ?
@@ -2408,7 +2433,8 @@ async def get_feedback_stats(
             )
             neg_cur = await db.execute(
                 """
-                SELECT f.reading_id, f.user_id, f.spread, COALESCE(r.cards, ''), f.updated_at
+                SELECT f.reading_id, f.user_id, f.spread, COALESCE(r.cards, ''), f.updated_at,
+                       f.reason
                 FROM reading_feedback f
                 LEFT JOIN readings r ON r.id = f.reading_id
                 WHERE f.rating = -1
@@ -2420,6 +2446,16 @@ async def get_feedback_stats(
 
         agg_rows = await agg_cur.fetchall()
         neg_rows = await neg_cur.fetchall()
+        reason_cur = await db.execute(
+            """
+            SELECT reason, COUNT(*)
+            FROM reading_feedback
+            WHERE rating = -1 AND reason IS NOT NULL AND updated_at >= ?
+            GROUP BY reason
+            """,
+            (since_ts or 0,),
+        )
+        reason_rows = await reason_cur.fetchall()
 
     total_likes = 0
     total_dislikes = 0
@@ -2448,6 +2484,7 @@ async def get_feedback_stats(
             "spread": str(r[2]),
             "cards": str(r[3]),
             "updated_at": int(r[4]) if r[4] is not None else 0,
+            "reason": str(r[5]) if r[5] is not None else None,
         }
         for r in neg_rows
     ]
@@ -2457,6 +2494,7 @@ async def get_feedback_stats(
         "total": total,
         "positive_rate": (total_likes / total) if total > 0 else 0.0,
         "by_spread": by_spread,
+        "reasons": {str(r[0]): int(r[1]) for r in reason_rows},
         "recent_negative": recent_negative,
     }
 

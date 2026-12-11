@@ -11,6 +11,7 @@ from typing import Any
 
 from bot.services.followup import extract_drawn_card_names
 from bot.services.llm_client import Message, llm_client
+from bot.services.prompt_style import clean_llm_output, sections_block, system_prompt
 from bot.services.tarot_prompts import language_instruction, normalize_lang, sanitize_question
 from bot.tools.tarot_tools import CARD_FILES, FULL_DECK
 
@@ -157,19 +158,23 @@ async def generate_pair_half_teaser(
     clean_name = sanitize_person_name(creator_name, "Вы" if norm == "ru" else "You")
     clean_topic = sanitize_question(topic)
     prompt = (
-        "You are an insightful, grounded Rider-Waite Tarot reader.\n"
         f"Participant 1 ({clean_name}) started a dual-player '{pair_mode_label(mode, 'en')}' "
         "spread and drew their first 2 cards:\n"
         f"{cards_text}\n"
         f"Optional context: {clean_topic or '(none)'}\n\n"
         "Write one concise paragraph (65-100 words) reflecting Participant 1's current energy "
         "and invite curiosity for how Participant 2's two cards will mirror or complete it.\n"
-        "Rules: plain text only (NO ** or _ markdown), warm tone, zero fatalism.\n"
+        "Rules: no section headers.\n"
         f"Respond strictly in {language_instruction(norm)}."
     )
     try:
-        resp = await llm_client.chat_with_fallback(messages=[Message(role="user", content=prompt)])
-        cleaned = resp.content.replace("**", "").strip()
+        resp = await llm_client.chat_with_fallback(
+            messages=[
+                Message(role="system", content=system_prompt(norm)),
+                Message(role="user", content=prompt),
+            ]
+        )
+        cleaned = clean_llm_output(resp.content)
         if cleaned:
             return cleaned
     except Exception as exc:
@@ -203,22 +208,24 @@ async def generate_pair_basic_synthesis(
     safe_b = sanitize_person_name(partner_name, "Участник 2" if norm == "ru" else "Person B")
     clean_topic = sanitize_question(topic)
     prompt = (
-        "You are a warm, discerning Rider-Waite Tarot reader interpreting a dual-player reading.\n"
+        "Interpret a dual-player reading.\n"
         f"Mode: {pair_mode_label(mode, 'en')}\n"
         f"Context: {clean_topic or '(general relationship dynamics)'}\n\n"
         f"{safe_a}'s 2 cards:\n{cards_a}\n\n"
         f"{safe_b}'s 2 cards:\n{cards_b}\n\n"
         "Deliver a crisp 3-paragraph shared reading (~200-270 words). If any card is Reversed, "
         "treat it constructively as hesitation, inward tension, or growth edge.\n"
-        "Use plain text and emoji section markers ONLY (do NOT use ** or _ markdown):\n"
-        "✨ Strengths Between You — how your cards amplify each other\n"
-        "🪞 Blind Spot — subtle tension or unspoken gap to notice\n"
-        "🧭 Shared Advice — one practical step for both of you right now\n\n"
+        f"{sections_block('pair_basic', norm)}\n\n"
         f"Respond strictly in {language_instruction(norm)}."
     )
     try:
-        resp = await llm_client.chat_with_fallback(messages=[Message(role="user", content=prompt)])
-        cleaned = resp.content.replace("**", "").strip()
+        resp = await llm_client.chat_with_fallback(
+            messages=[
+                Message(role="system", content=system_prompt(norm)),
+                Message(role="user", content=prompt),
+            ]
+        )
+        cleaned = clean_llm_output(resp.content)
         if cleaned:
             return cleaned
     except Exception as exc:
@@ -256,8 +263,7 @@ async def generate_pair_deep_reading(
     safe_b = sanitize_person_name(partner_name, "Участник 2" if norm == "ru" else "Person B")
     clean_topic = sanitize_question(topic)
     prompt = (
-        "You are an empathetic, insightful Rider-Waite Tarot reader delivering a PREMIUM "
-        "dual-player deep reading.\n"
+        "Deliver a PREMIUM dual-player deep reading.\n"
         f"Mode: {pair_mode_label(mode, 'en')}\n"
         f"Context: {clean_topic or '(deep compatibility & 3-month trajectory)'}\n\n"
         f"{safe_a}'s Cards:\n{cards_a}\n\n"
@@ -271,8 +277,13 @@ async def generate_pair_deep_reading(
         "Rules: respectful, grounded, never fatalistic.\n"
         f"Respond strictly in {language_instruction(norm)}."
     )
-    resp = await llm_client.chat_with_fallback(messages=[Message(role="user", content=prompt)])
-    text = resp.content.replace("**", "").strip()
+    resp = await llm_client.chat_with_fallback(
+        messages=[
+            Message(role="system", content=system_prompt(norm)),
+            Message(role="user", content=prompt),
+        ]
+    )
+    text = clean_llm_output(resp.content)
     if not text:
         raise RuntimeError("Empty deep pair reading interpretation")
     return text
@@ -291,19 +302,24 @@ async def generate_gift_message(
     safe_sender = sanitize_person_name(sender_name, "Друг" if norm == "ru" else "A friend")
     safe_recip = sanitize_person_name(recipient_name, "Тебе" if norm == "ru" else "Friend")
     prompt = (
-        "You are a warm, encouraging Rider-Waite Tarot guide crafting a personal gift card note.\n"
+        "Write a personal gift card note.\n"
         f"Sender: {safe_sender}\n"
         f"Recipient: {safe_recip}\n"
         f"Occasion: {gift_occasion_label(occasion, 'en')}\n"
         f"Gifted Support Card: {card_name}\n\n"
         "Write 2 uplifting, grounded paragraphs (~80-120 words total) explaining why this card "
         "supports the recipient right now, signed warmly from the sender.\n"
-        "Rules: plain text only (NO ** or _ markdown), sincere, encouraging, zero fatalism.\n"
+        "Rules: no section headers; address the recipient informally; sincere and encouraging.\n"
         f"Respond strictly in {language_instruction(norm)}."
     )
     try:
-        resp = await llm_client.chat_with_fallback(messages=[Message(role="user", content=prompt)])
-        cleaned = resp.content.replace("**", "").strip()
+        resp = await llm_client.chat_with_fallback(
+            messages=[
+                Message(role="system", content=system_prompt(norm)),
+                Message(role="user", content=prompt),
+            ]
+        )
+        cleaned = clean_llm_output(resp.content)
         if cleaned:
             return cleaned
     except Exception as exc:

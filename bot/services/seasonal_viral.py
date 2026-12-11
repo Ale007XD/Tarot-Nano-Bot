@@ -11,6 +11,7 @@ from typing import Any
 
 from bot import config as bot_config
 from bot.services.llm_client import Message, llm_client
+from bot.services.prompt_style import clean_llm_output, sections_block, system_prompt
 from bot.services.tarot_prompts import language_instruction, normalize_lang
 from bot.tools.tarot_tools import CARD_FILES, FULL_DECK, MAJOR_ARCANA
 
@@ -197,20 +198,21 @@ async def generate_arcana_2027_teaser(
     """Generate a concise, grounded 2027 Major Arcana teaser paragraph (with safe fallback)."""
     norm_lang = normalize_lang(language)
     prompt = (
-        "You are a thoughtful, calm Rider-Waite Tarot guide.\n"
         f"A user whose birth day & month is {dob_mmdd} unlocked their personal Major Arcana "
         f"for {ARCANA_YEAR}: {card_name_en} ({card_name_ru}).\n\n"
         "Write one vivid, grounded preview paragraph (70-110 words) highlighting the core theme "
         "of their 2027 year and one practical reflection point.\n"
-        "Rules: plain text only (NO ** or _ markdown), warm & honest tone, zero fatalism, "
-        "no guaranteed wealth/love promises.\n"
+        "Rules: no section headers, no guaranteed wealth/love promises.\n"
         f"Respond strictly in {language_instruction(norm_lang)}."
     )
     try:
         response = await llm_client.chat_with_fallback(
-            messages=[Message(role="user", content=prompt)]
+            messages=[
+                Message(role="system", content=system_prompt(norm_lang)),
+                Message(role="user", content=prompt),
+            ]
         )
-        cleaned = response.content.replace("**", "").strip()
+        cleaned = clean_llm_output(response.content)
         if cleaned:
             return cleaned
     except Exception as exc:
@@ -239,25 +241,23 @@ async def generate_year_2027_forecast(
     """Generate the full 4-sphere 2027 yearly Tarot forecast (raises on LLM failure)."""
     norm_lang = normalize_lang(language)
     prompt = (
-        "You are an insightful, grounded Rider-Waite Tarot reader preparing a personal "
-        f"{ARCANA_YEAR} yearly forecast.\n\n"
+        f"Prepare a personal {ARCANA_YEAR} yearly forecast.\n\n"
         f"Birth Day & Month: {dob_mmdd}\n"
         f"Anchor 2027 Major Arcana: {anchor_card_en} ({anchor_card_ru})\n"
         f"4-Sphere Spread Cards:\n{cards_text}\n\n"
         "Deliver a structured, practical 2027 forecast (~340-460 words). "
         "If a card is marked (Reversed), interpret its inward lesson, delay, "
         "boundary, or obstacle thoughtfully — never as doom.\n\n"
-        "Use plain text and emoji section markers ONLY (do NOT use ** or _ markdown):\n"
-        "✨ Year Anchor — how the Major Arcana sets the tone of 2027\n"
-        "❤️ Love & Relationships — key dynamic in closeness and boundaries\n"
-        "💼 Career & Money — practical opportunities, risks, and steady moves\n"
-        "🌱 Inner Growth — mindset shift that unlocks your best year\n"
-        "🧭 Turning Point of 2027 — major crossroads and 2 concrete actions to take\n\n"
-        "Rules: honor free will; avoid vague filler or medical/legal/guaranteed financial promises.\n"
+        f"{sections_block('year_2027', norm_lang)}\n\n"
         f"Respond strictly in {language_instruction(norm_lang)}."
     )
-    response = await llm_client.chat_with_fallback(messages=[Message(role="user", content=prompt)])
-    text = response.content.replace("**", "").strip()
+    response = await llm_client.chat_with_fallback(
+        messages=[
+            Message(role="system", content=system_prompt(norm_lang)),
+            Message(role="user", content=prompt),
+        ]
+    )
+    text = clean_llm_output(response.content)
     if not text:
         raise RuntimeError("Empty 2027 forecast interpretation")
     return text
@@ -272,19 +272,19 @@ async def generate_pick_card_insight(
     """Generate concise Pick-a-Card channel reading insight (with safe fallback)."""
     norm_lang = normalize_lang(language)
     prompt = (
-        "You are a concise, thoughtful Rider-Waite Tarot reader.\n"
         f"A reader picked Card #{slot} from a social interactive post and drew: {card_name}.\n\n"
-        "Write 90-135 words with:\n"
-        "✨ Key Signal — what this card highlights for the next 7 days\n"
-        "🧭 Action Step — one concrete, grounded step to take right now\n"
-        "Rules: plain text and emoji markers ONLY (do NOT use ** or _ markdown); zero filler or doom.\n"
+        "Write 90-135 words.\n"
+        f"{sections_block('pick_card', norm_lang)}\n"
         f"Respond strictly in {language_instruction(norm_lang)}."
     )
     try:
         response = await llm_client.chat_with_fallback(
-            messages=[Message(role="user", content=prompt)]
+            messages=[
+                Message(role="system", content=system_prompt(norm_lang)),
+                Message(role="user", content=prompt),
+            ]
         )
-        cleaned = response.content.replace("**", "").strip()
+        cleaned = clean_llm_output(response.content)
         if cleaned:
             return cleaned
     except Exception as exc:

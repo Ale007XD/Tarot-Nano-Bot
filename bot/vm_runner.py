@@ -13,7 +13,8 @@ from bot.programs.card_of_the_day import CARD_OF_THE_DAY
 from bot.programs.full_reading import FULL_READING
 from bot.programs.spread_reading import SPREAD_READING
 from bot.services.llm_client import MultiProviderLLMAdapter
-from bot.services.spreads import SPREAD_CLASSIC, get_spread
+from bot.services.prompt_style import sections_block, system_prompt
+from bot.services.spreads import SPREAD_CLASSIC, get_spread, spread_instructions
 from bot.services.tarot_prompts import (
     language_instruction,
     normalize_lang,
@@ -71,6 +72,8 @@ async def run_card_of_day(
         "execution_date": execution_date,
         "salt": salt,
         "language": language_instruction(language),
+        "system_prompt": system_prompt(language),
+        "day_format": sections_block("card_of_the_day", language),
     }
     return await vm.run(CARD_OF_THE_DAY, context=context)
 
@@ -96,6 +99,8 @@ async def run_full_reading(
             "free_spreads": free_spreads,
             "paid": 0,
             "language": language_instruction(language),
+            "system_prompt": system_prompt(language),
+            "spread_instructions": spread_instructions(SPREAD_CLASSIC, language),
             "topic_label": resolved_topic_label,
             "question": resolved_question,
         }
@@ -115,7 +120,8 @@ async def run_full_reading(
         "language": language_instruction(language),
         "spread_type": spec.key,
         "spread_title": spread_title,
-        "spread_instructions": spec.prompt_instructions,
+        "spread_instructions": spread_instructions(spec.key, language),
+        "system_prompt": system_prompt(language),
         "topic_label": spread_title,
         "question": resolved_q,
     }

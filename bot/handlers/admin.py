@@ -27,6 +27,7 @@ from bot import config as bot_config
 from bot.config import ADMIN_ID
 from bot.database import (
     DB_PATH,
+    FEEDBACK_REASONS,
     create_promo_code,
     deactivate_promo_code,
     get_broadcast_recipients,
@@ -45,6 +46,7 @@ from bot.database import (
     update_payment_status,
     upsert_user_reminder,
 )
+from bot.i18n import t
 from bot.keyboards import (
     admin_broadcast_cancel_active_kb,
     admin_broadcast_confirm_kb,
@@ -1566,6 +1568,13 @@ async def admin_feedback(message: Message, command: CommandObject | None = None)
         f"• Всего оценок: {total} · 👍 {stats['likes']} / 👎 {stats['dislikes']} (CSAT: {csat_pct})",
     ]
 
+    reason_labels = {key: t(f"btn_fb_reason_{key}", "ru") for key in FEEDBACK_REASONS}
+    reasons = stats.get("reasons", {})
+    if reasons:
+        lines.extend(["", "Причины 👎:"])
+        for key, count in sorted(reasons.items(), key=lambda item: -item[1]):
+            lines.append(f"• {reason_labels.get(key, key)}: {count}")
+
     by_spread = stats.get("by_spread", [])
     if by_spread:
         lines.extend(["", "По форматам:"])
@@ -1582,6 +1591,7 @@ async def admin_feedback(message: Message, command: CommandObject | None = None)
             cards_preview = str(neg.get("cards") or "").replace("\n", ", ")[:40]
             lines.append(
                 f"• #{neg['reading_id']} | uid:{neg['user_id']} | {neg_label} | {cards_preview}"
+                + (f" | {reason_labels.get(neg['reason'], neg['reason'])}" if neg["reason"] else "")
             )
 
     await message.answer("\n".join(lines), parse_mode=None)
