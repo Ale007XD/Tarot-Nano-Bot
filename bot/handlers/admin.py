@@ -910,7 +910,7 @@ give_spreads = admin_give
 # ---------------------------------------------------------------------------
 
 _PROVIDER_EXAMPLES: dict[str, str] = {
-    "openrouter": "google/gemini-2.0-flash-001 или openai/gpt-4o-mini",
+    "openrouter": "google/gemini-2.5-flash-lite или openai/gpt-4o-mini",
     "groq": "openai/gpt-oss-20b или llama-3.3-70b-versatile",
     "openai": "gpt-4o-mini или gpt-4o",
     "gemini": "gemini-2.5-flash или gemini-2.5-pro",

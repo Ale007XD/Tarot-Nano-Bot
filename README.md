@@ -139,7 +139,7 @@ Tarot-Nano-Bot/
 | `ADMIN_ID` | Числовой Telegram ID администратора (`@userinfobot`) | `0` |
 | `SUPPORT_CONTACT` | Контакт поддержки в `/paysupport` (например `@support`) | пусто |
 | `OPENROUTER_API_KEY`, `GROQ_API_KEY`, `OPENAI_API_KEY`, `GEMINI_API_KEY` | Ключи LLM-провайдеров (можно загрузить позже через `/llm` или `/setkey`) | пусто |
-| `LLM_MODEL` | Стартовая модель для seed-конфигурации | `openrouter/google/gemini-2.0-flash-001` |
+| `LLM_MODEL` | Стартовая модель для seed-конфигурации | `openrouter/google/gemini-2.5-flash-lite` |
 | `LLM_TEMPERATURE`, `LLM_MAX_TOKENS`, `LLM_TIMEOUT` | Параметры генерации LLM | `0.7` / `1024` / `45.0` |
 | `DB_PATH` | Путь к SQLite БД (в Docker — внутри примонтированной папки `/app/data`) | `/app/data/tarot.db` (если есть `/app/data`) или `data/tarot.db` |
 | `TAROT_SALT` | Криптографическая соль детерминированной «Карты дня» | `TAROT_GOVERNANCE_SALT_2026` |

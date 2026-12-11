@@ -70,7 +70,7 @@ async def test_primary_provider_calls_litellm_with_expected_params(
     mock_acompletion = AsyncMock(
         return_value=make_litellm_response(
             content="The Star shines upon your path.",
-            model="openrouter/google/gemini-2.0-flash-001",
+            model="openrouter/google/gemini-2.5-flash-lite",
             prompt_tokens=30,
             completion_tokens=70,
             cost_usd=0.0002,
@@ -97,7 +97,7 @@ async def test_primary_provider_calls_litellm_with_expected_params(
     mock_acompletion.assert_awaited_once()
     assert mock_acompletion.await_args is not None
     call_kwargs = mock_acompletion.await_args.kwargs
-    assert call_kwargs["model"] == "openrouter/google/gemini-2.0-flash-001"
+    assert call_kwargs["model"] == "openrouter/google/gemini-2.5-flash-lite"
     assert call_kwargs["api_key"] == "or-key-11112222"
     assert call_kwargs["temperature"] == 0.6
     assert call_kwargs["max_tokens"] == 512
@@ -147,8 +147,8 @@ async def test_automatic_fallback_across_all_four_providers(
     # OpenRouter retried twice (503), Groq fast-failed once (401 -> DOWN),
     # OpenAI fast-skipped once (429 wait 45s > 15s), Gemini succeeded on attempt 1!
     assert called_models == [
-        ("openrouter/google/gemini-2.0-flash-001", "or-key-11112222"),
-        ("openrouter/google/gemini-2.0-flash-001", "or-key-11112222"),
+        ("openrouter/google/gemini-2.5-flash-lite", "or-key-11112222"),
+        ("openrouter/google/gemini-2.5-flash-lite", "or-key-11112222"),
         ("groq/openai/gpt-oss-20b", "gsk-key-33334444"),
         ("openai/gpt-4o-mini", "sk-key-55556666"),
         ("gemini/gemini-2.5-flash", "AIza-key-77778888"),
@@ -419,7 +419,7 @@ async def test_model_not_found_fast_fail_and_think_stripping(
     assert resp.content == "Clean tarot answer."
     # OpenRouter tried ONLY ONCE (fast-fail on 404), then immediately Groq!
     assert calls == [
-        "openrouter/google/gemini-2.0-flash-001",
+        "openrouter/google/gemini-2.5-flash-lite",
         "groq/openai/gpt-oss-20b",
     ]
 

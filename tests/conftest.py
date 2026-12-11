@@ -16,7 +16,7 @@ from bot.services.rate_limit import llm_guard
 
 def make_litellm_response(
     content: str = "Mocked tarot interpretation.",
-    model: str = "openrouter/google/gemini-2.0-flash-001",
+    model: str = "openrouter/google/gemini-2.5-flash-lite",
     prompt_tokens: int = 25,
     completion_tokens: int = 50,
     cost_usd: float | None = 0.0001,

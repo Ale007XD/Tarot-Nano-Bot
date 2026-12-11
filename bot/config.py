@@ -14,8 +14,8 @@ ADMIN_ID: int = int(os.getenv("ADMIN_ID", "0"))
 SUPPORT_CONTACT: str = os.getenv("SUPPORT_CONTACT", "").strip()
 
 # LLM — LiteLLM model string (OpenRouter or any LiteLLM-compatible provider)
-# Example: "openrouter/google/gemini-2.0-flash-001"
-LLM_MODEL: str = os.getenv("LLM_MODEL", "openrouter/google/gemini-2.0-flash-001")
+# Example: "openrouter/google/gemini-2.5-flash-lite"
+LLM_MODEL: str = os.getenv("LLM_MODEL", "openrouter/google/gemini-2.5-flash-lite")
 
 # Tarot determinism salt — change to rotate card assignments across all users
 TAROT_SALT: str = os.getenv("TAROT_SALT", "TAROT_GOVERNANCE_SALT_2026")

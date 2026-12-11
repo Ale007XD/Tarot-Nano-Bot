@@ -52,7 +52,7 @@ async def test_vm_card_of_day_with_provider_fallback(
 
     assert str(trace.status).upper().endswith("SUCCESS")
     assert attempted_models == [
-        "openrouter/google/gemini-2.0-flash-001",
+        "openrouter/google/gemini-2.5-flash-lite",
         "gemini/gemini-2.5-flash",
     ]
     trace_hash = get_trace_hash(trace)
@@ -212,7 +212,7 @@ async def test_legacy_llm_model_patch_compat_and_admin_override(
         assert mock_run.await_args.kwargs["model"] == "test-model"
 
     # 2) Runtime admin override: even when tarot.py passes global LLM_MODEL
-    # ("openrouter/google/gemini-2.0-flash-001"), an admin model change on OpenRouter wins!
+    # ("openrouter/google/gemini-2.5-flash-lite"), an admin model change on OpenRouter wins!
     await clean_global_llm_client.reload_provider(
         "openrouter", "or-live-key-1234", persist=False, check_health=False
     )

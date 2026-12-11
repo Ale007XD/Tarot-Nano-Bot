@@ -5,7 +5,7 @@ No database writes and no Telegram calls.
 
     python scripts/eval_prompts.py --dry-run
     python scripts/eval_prompts.py --model openrouter/google/gemini-2.0-flash-001 \
-        --model groq/llama-3.3-70b-versatile --blind --out eval.md
+        --model groq/llama-3.3-70b-versatile --delay 15 --blind --out eval.md
 """
 
 from __future__ import annotations
@@ -188,12 +188,31 @@ async def _main(args: argparse.Namespace) -> None:
     original_chat = llm_client.chat
     last: dict[str, Any] = {}
 
+    def pin(model: str | None) -> None:
+        """Route every call of this run to ONE provider/model: no silent fallback."""
+        from bot.services.llm_client import resolve_provider_name
+
+        enabled = [p for p in llm_client.providers if p.enabled and p.api_key]
+        target = enabled[0] if enabled else None
+        slug = model
+        if model and "/" in model:
+            named = resolve_provider_name(model.split("/", 1)[0])
+            found = llm_client.get_provider(named) if named else None
+            if found is not None:
+                target, slug = found, model.split("/", 1)[1]
+        if target is None:
+            raise SystemExit("no provider with an API key; use --from-db or set *_API_KEY")
+        if slug:
+            target.active_model = slug
+        for p in llm_client.providers:
+            p.enabled = p is target
+        last["pinned"] = f"{target.name}/{target.active_model}"
+
     async def recording_chat(*a: Any, **kw: Any) -> Any:
         last["messages"] = kw["messages"]
         if args.dry_run:
             return LLMResponse(content="(dry run)", model="dry-run", provider="none")
-        if args.model_override:
-            kw["model"] = args.model_override
+        kw["model"] = None
         resp = await original_chat(*a, **kw)
         last["served_by"] = f"{resp.provider}: {resp.model}"
         return resp
@@ -208,8 +227,8 @@ async def _main(args: argparse.Namespace) -> None:
         out.append(f"## {case.id} — {case.question or case.spread}\n\n{', '.join(case.cards)}\n")
         results: list[tuple[str, str]] = []
         for model in models:
-            args.model_override = model
             last.clear()
+            pin(model)
             try:
                 text = await _run_case(case, model)
             except Exception as exc:
@@ -220,12 +239,10 @@ async def _main(args: argparse.Namespace) -> None:
                     content = msg["content"] if isinstance(msg, dict) else msg.content
                     out.append(f"### {role}\n\n{content}\n")
                 break
-            requested = model or "active"
             served = last.get("served_by", "none")
-            note = ""
-            if model and model.split("/")[-1].split(":")[0] not in served:
-                note = " ⚠ served by a different model (provider fallback)"
-            results.append((f"{requested} → {served}{note}", text))
+            results.append((f"{last['pinned']} → {served}", text))
+            if args.delay:
+                await asyncio.sleep(args.delay)
         if args.blind:
             random.shuffle(results)
         for index, (label, text) in enumerate(results):
@@ -252,10 +269,10 @@ def main() -> None:
     parser.add_argument("--case", action="append", default=[], help="case id, repeatable")
     parser.add_argument("--out", help="write the Markdown report to this file")
     parser.add_argument("--blind", action="store_true", help="label answers A/B, key separately")
+    parser.add_argument("--delay", type=float, default=0, help="seconds between calls (Groq: 15)")
     parser.add_argument("--dry-run", action="store_true", help="print prompts, no API calls")
     parser.add_argument("--from-db", action="store_true", help="use keys saved via /setkey")
     args = parser.parse_args()
-    args.model_override = None
     asyncio.run(_main(args))
 
 
