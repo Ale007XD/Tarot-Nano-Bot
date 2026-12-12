@@ -90,5 +90,16 @@ LLM_TEMPERATURE: float = float(os.getenv("LLM_TEMPERATURE", "0.7"))
 LLM_MAX_TOKENS: int = int(os.getenv("LLM_MAX_TOKENS", "2048"))
 LLM_TIMEOUT: float = float(os.getenv("LLM_TIMEOUT", "45.0"))
 
+# LLM health monitor: probe = real 1-token completion on each provider's active model.
+LLM_HEALTH_INTERVAL: float = float(os.getenv("LLM_HEALTH_INTERVAL", "600"))  # sec, 0 = off
+LLM_HEALTH_PROBE: bool = os.getenv("LLM_HEALTH_PROBE", "true").strip().lower() in (
+    "1",
+    "true",
+    "yes",
+    "on",
+)
+LLM_HEALTH_FAIL_THRESHOLD: int = _int_env("LLM_HEALTH_FAIL_THRESHOLD", 2, minimum=1)
+LLM_HEALTH_ALERT_COOLDOWN: int = _int_env("LLM_HEALTH_ALERT_COOLDOWN", 3600, minimum=60)
+
 # Legacy compatibility flag
 USE_OPENROUTER: bool = os.getenv("USE_OPENROUTER", "true").lower() == "true"

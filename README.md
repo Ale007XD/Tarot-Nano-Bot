@@ -141,6 +141,7 @@ Tarot-Nano-Bot/
 | `OPENROUTER_API_KEY`, `GROQ_API_KEY`, `OPENAI_API_KEY`, `GEMINI_API_KEY` | Ключи LLM-провайдеров (можно загрузить позже через `/llm` или `/setkey`) | пусто |
 | `LLM_MODEL` | Стартовая модель для seed-конфигурации | `openrouter/google/gemini-2.5-flash-lite` |
 | `LLM_TEMPERATURE`, `LLM_MAX_TOKENS`, `LLM_TIMEOUT` | Параметры генерации LLM | `0.7` / `1024` / `45.0` |
+| `LLM_HEALTH_INTERVAL`, `LLM_HEALTH_PROBE`, `LLM_HEALTH_FAIL_THRESHOLD`, `LLM_HEALTH_ALERT_COOLDOWN` | Мониторинг LLM: интервал (сек, `0` — выкл.), реальный 1-токенный проб активной модели, число неудач до алерта админу, пауза между алертами (сек) | `600` / `true` / `2` / `3600` |
 | `DB_PATH` | Путь к SQLite БД (в Docker — внутри примонтированной папки `/app/data`) | `/app/data/tarot.db` (если есть `/app/data`) или `data/tarot.db` |
 | `TAROT_SALT` | Криптографическая соль детерминированной «Карты дня» | `TAROT_GOVERNANCE_SALT_2026` |
 | `READING_PRICE_STARS` | Цена расклада «Прошлое • Настоящее • Будущее» (`full_reading`) | `69` |

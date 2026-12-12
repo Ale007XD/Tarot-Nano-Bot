@@ -12,7 +12,7 @@ from aiogram.enums import ParseMode
 from aiogram.types import BotCommand, BotCommandScopeAllPrivateChats
 from aiogram.utils.backoff import BackoffConfig
 
-from bot.config import REMINDER_ENABLED, TELEGRAM_TOKEN
+from bot.config import ADMIN_ID, REMINDER_ENABLED, TELEGRAM_TOKEN
 from bot.database import init_db, load_user_languages_from_db
 from bot.handlers import (
     admin,
@@ -114,6 +114,14 @@ async def main() -> None:
 
     await llm_client.load_from_db()
     await load_prices_from_db()
+
+    if ADMIN_ID:
+
+        async def _alert_admin(text: str) -> None:
+            await bot.send_message(ADMIN_ID, text, parse_mode=None)
+
+        llm_client.alert_callback = _alert_admin
+    llm_client._start_health_monitor()
 
     me = await bot.get_me()
     if me.username:

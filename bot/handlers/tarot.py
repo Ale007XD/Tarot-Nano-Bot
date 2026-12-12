@@ -422,6 +422,8 @@ async def _execute_card_of_day_inner(
         logging.debug(f"[tarot] card_of_day cache lookup skipped: {e}")
         cached = None
 
+    if cached is not None and not str(cached[1]).strip():
+        cached = None  # poisoned by an empty LLM answer: regenerate the same card
     if cached is not None:
         card_name, interpretation, card_file, _ = cached
         await _safe_log_event(user_id, "card_of_day", meta="cache")
@@ -488,6 +490,8 @@ async def _execute_card_of_day_inner(
         return
 
     result = _extract_card_of_day(trace)
+    if result is not None and not result[1].strip():
+        result = None
     if result is None:
         await _safe_answer(target_message, t("err_card_extract", lang))
         return

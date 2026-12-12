@@ -96,7 +96,11 @@ def _make_pre_checkout(payload_json: str, query_id: str = "q1") -> MagicMock:
 @pytest.mark.asyncio
 async def test_draw_success_saves_reading() -> None:
     step = _make_step_with_card("The Star", "Надежда и вдохновение")
-    trace = _make_trace("SUCCESS", steps=[step])
+    llm_step = MagicMock()
+    llm_step.step_id = "llm_interpret"
+    llm_step.id = "llm_interpret"
+    llm_step.output = "Надежда и вдохновение"
+    trace = _make_trace("SUCCESS", steps=[step, llm_step])
 
     with (
         patch("bot.handlers.tarot.run_card_of_day", new=AsyncMock(return_value=trace)),
@@ -118,6 +122,25 @@ async def test_draw_success_saves_reading() -> None:
     cb.message.answer.assert_awaited_once()
     text = cb.message.answer.call_args.args[0]
     assert "The Star" in text
+
+
+@pytest.mark.asyncio
+async def test_draw_empty_interpretation_is_not_saved_or_shown() -> None:
+    trace = _make_trace("SUCCESS", steps=[_make_step_with_card("Judgement", "")])
+
+    with (
+        patch("bot.handlers.tarot.run_card_of_day", new=AsyncMock(return_value=trace)),
+        patch("bot.handlers.tarot.save_reading", new=AsyncMock()) as mock_save,
+        patch("bot.handlers.tarot.save_card_of_day_cache", new=AsyncMock()) as mock_cache,
+    ):
+        from bot.handlers.tarot import draw
+
+        cb = _make_callback()
+        await draw(cb)
+
+    mock_save.assert_not_awaited()
+    mock_cache.assert_not_awaited()
+    assert "Judgement" not in cb.message.answer.call_args.args[0]
 
 
 @pytest.mark.asyncio

@@ -11,7 +11,7 @@ import logging
 import re
 import sys
 import time
-from collections.abc import Sequence
+from collections.abc import Awaitable, Callable, Sequence
 from dataclasses import dataclass, field
 from datetime import datetime
 from enum import Enum
@@ -28,6 +28,10 @@ from bot.services.prompt_style import clean_llm_output
 litellm.suppress_debug_info = True
 
 logger = logging.getLogger(__name__)
+
+
+class EmptyCompletionError(RuntimeError):
+    """Provider answered successfully but returned no text (e.g. reasoning ate the budget)."""
 
 
 class LLMConfigurationError(RuntimeError):
@@ -146,6 +150,8 @@ class Provider:
     error_count: int = 0
     last_used: datetime | None = None
     response_time_ms: float = 0.0
+    probe_failures: int = 0
+    alerted: bool = False
 
 
 @dataclass
@@ -269,7 +275,12 @@ class MultiProviderLLMClient:
         self.providers: list[Provider] = []
         self.retry_delay: float = 2.0
         self.timeout: float = float(getattr(bot_config, "LLM_TIMEOUT", 45.0))
-        self.health_check_interval: float = 60.0
+        self.health_check_interval: float = float(getattr(bot_config, "LLM_HEALTH_INTERVAL", 600))
+        self.health_probe: bool = bool(getattr(bot_config, "LLM_HEALTH_PROBE", True))
+        self.alert_threshold: int = int(getattr(bot_config, "LLM_HEALTH_FAIL_THRESHOLD", 2))
+        self.alert_cooldown: float = float(getattr(bot_config, "LLM_HEALTH_ALERT_COOLDOWN", 3600))
+        self.alert_callback: Callable[[str], Awaitable[None]] | None = None
+        self._last_alert_at: dict[str, float] = {}
         self._health_monitor_started: bool = False
         self._health_monitor_task: asyncio.Task[None] | None = None
         self._setup_providers(env_keys=env_keys)
@@ -658,8 +669,11 @@ class MultiProviderLLMClient:
 
         async def health_check_loop() -> None:
             while True:
+                try:
+                    await self._check_providers_health()
+                except Exception as exc:  # the monitor must never die silently
+                    logger.error("Health monitor cycle failed: %s", exc)
                 await asyncio.sleep(self.health_check_interval)
-                await self._check_providers_health()
 
         try:
             loop = asyncio.get_running_loop()
@@ -700,7 +714,9 @@ class MultiProviderLLMClient:
             provider.response_time_ms = (time.monotonic() - start_time) * 1000.0
 
             if response.status_code == 200:
-                if provider.model_invalid:
+                if self.health_probe:
+                    await self._probe_model(provider)
+                elif provider.model_invalid:
                     provider.status = ProviderStatus.DEGRADED
                 else:
                     provider.status = ProviderStatus.HEALTHY
@@ -717,11 +733,85 @@ class MultiProviderLLMClient:
             provider.last_error = str(e)
             logger.warning("Health check failed for %s: %s", provider.name, e)
 
+    async def _probe_model(self, provider: Provider) -> None:
+        """Send a real 1-token completion to the ACTIVE model: key checks cannot see retired models."""
+        litellm_model = self._format_litellm_model(provider, provider.active_model)
+        try:
+            await asyncio.wait_for(
+                self._make_request(
+                    provider=provider,
+                    messages=[{"role": "user", "content": "ping"}],
+                    litellm_model=litellm_model,
+                    provider_model=provider.active_model,
+                    temperature=0.0,
+                    max_tokens=1,
+                ),
+                timeout=20.0,
+            )
+        except Exception as e:
+            if _rate_limit_wait(e) is not None or "429" in str(e):
+                return  # throttled means alive; do not flap status on quota noise
+            provider.last_error = f"probe: {str(e)[:300]}"
+            if _is_auth_error(e):
+                provider.status = ProviderStatus.DOWN
+            elif _is_model_error(e):
+                provider.model_invalid = True
+                provider.status = ProviderStatus.DEGRADED
+            else:
+                provider.status = ProviderStatus.DEGRADED
+            # Dead model / bad key will not heal by itself: alert on the first probe.
+            definite = _is_auth_error(e) or _is_model_error(e)
+            provider.probe_failures += self.alert_threshold if definite else 1
+            logger.warning("Probe failed for %s/%s: %s", provider.name, provider.active_model, e)
+            return
+        provider.model_invalid = False
+        provider.status = ProviderStatus.HEALTHY
+        provider.error_count = 0
+        provider.last_error = None
+        provider.probe_failures = 0
+
+    async def _notify_admin(self, key: str, text: str) -> None:
+        """Send an alert at most once per cooldown per key; failures never propagate."""
+        callback = self.alert_callback
+        now = time.monotonic()
+        if callback is None or now - self._last_alert_at.get(key, -1e9) < self.alert_cooldown:
+            return
+        self._last_alert_at[key] = now
+        try:
+            await callback(text)
+        except Exception as exc:
+            logger.error("LLM alert delivery failed: %s", exc)
+
+    async def _evaluate_alerts(self) -> None:
+        for p in self.providers:
+            if not (p.enabled and p.api_key):
+                continue
+            if p.status != ProviderStatus.HEALTHY and p.probe_failures >= self.alert_threshold:
+                p.alerted = True
+                await self._notify_admin(
+                    f"down:{p.name}",
+                    f"🚨 LLM: {p.display_name} / {p.active_model} недоступен "
+                    f"({p.status.value}, подряд проверок: {p.probe_failures}).\n"
+                    f"{p.last_error or ''}\nСмена модели: /setmodel {p.name} <model>",
+                )
+            elif p.status == ProviderStatus.HEALTHY and p.alerted:
+                p.alerted = False
+                self._last_alert_at.pop(f"down:{p.name}", None)
+                await self._notify_admin(
+                    f"up:{p.name}", f"✅ LLM: {p.display_name} / {p.active_model} снова работает."
+                )
+
     async def _check_providers_health(self) -> None:
         """Check health of all enabled providers that have an API key."""
         for provider in self.providers:
             if provider.enabled and provider.api_key:
                 await self._check_single_provider(provider)
+        await self._evaluate_alerts()
+        usable = [p for p in self.providers if p.enabled and p.api_key]
+        if usable and all(p.status != ProviderStatus.HEALTHY for p in usable):
+            await self._notify_admin(
+                "all_down", "🔥 LLM: НИ ОДИН провайдер не здоров — расклады не работают."
+            )
 
     async def check_health(self) -> None:
         """Public API: trigger immediate health check for all configured providers."""
@@ -857,6 +947,11 @@ class MultiProviderLLMClient:
                         reasoning_effort=reasoning_effort,
                     )
 
+                    if not tools and not str(response.get("content") or "").strip():
+                        raise EmptyCompletionError(
+                            f"empty completion (finish_reason={response.get('finish_reason')})"
+                        )
+
                     response_time = (time.monotonic() - start_time) * 1000.0
                     provider.last_used = datetime.now()
                     provider.response_time_ms = response_time
@@ -893,6 +988,10 @@ class MultiProviderLLMClient:
                     if "json_validate_failed" in str(e):
                         json_failed = True
                         break
+
+                    if isinstance(e, EmptyCompletionError):
+                        provider.error_count += 1
+                        break  # retrying the same model will not help; try the next provider
 
                     if _is_auth_error(e):
                         provider.error_count += 1
@@ -945,6 +1044,11 @@ class MultiProviderLLMClient:
                                 provider.error_count,
                             )
 
+        asyncio.ensure_future(
+            self._notify_admin(
+                "chat_failed", f"🔥 LLM: все провайдеры упали на запросе: {last_error}"
+            )
+        )
         error_msg = f"All providers failed. Last error: {last_error}"
         if json_failed and "json_validate_failed" not in error_msg:
             error_msg += " [json_validate_failed]"
@@ -1014,6 +1118,8 @@ class MultiProviderLLMClient:
         if response_format and provider.name in ("groq", "openai", "gemini", "openrouter"):
             params["response_format"] = response_format
 
+        if reasoning_effort is None and provider_model.startswith("openai/gpt-oss"):
+            reasoning_effort = "low"
         if (
             reasoning_effort
             and provider.name == "groq"

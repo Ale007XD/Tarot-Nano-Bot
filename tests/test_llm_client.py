@@ -252,6 +252,7 @@ async def test_health_checks_per_provider_auth_headers(
 
     monkeypatch.setattr("bot.services.llm_client.httpx.AsyncClient", DummyAsyncClient)
 
+    client.health_probe = False  # this test covers key checks only; probe has its own tests
     await client.check_health()
 
     by_url = {url: hdrs for url, hdrs in recorded_requests}
