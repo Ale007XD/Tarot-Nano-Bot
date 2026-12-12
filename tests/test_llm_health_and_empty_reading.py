@@ -70,13 +70,35 @@ async def test_empty_completion_falls_through_to_next_provider() -> None:
     async def fake(provider: Any, **_: Any) -> dict[str, Any]:
         calls.append(provider.name)
         text = "" if provider.name == "openrouter" else "Готово"
-        return {"content": text, "model": "m", "finish_reason": "length"}
+        # Empty without a length cut: doubling the budget cannot help.
+        return {"content": text, "model": "m", "finish_reason": None}
 
     client._make_request = fake  # type: ignore[method-assign]
     resp = await client.chat_with_fallback(messages=[{"role": "user", "content": "x"}])
 
     assert resp.content == "Готово"
     assert calls == ["openrouter", "groq"]  # no pointless same-model retries
+
+
+async def test_empty_completion_at_length_doubles_budget_once() -> None:
+    client = _client({"openrouter": "k1", "groq": "k2"})
+    client.retry_delay = 0
+    seen_budgets: list[int] = []
+
+    async def fake(provider: Any, max_tokens: int, **_: Any) -> dict[str, Any]:
+        seen_budgets.append(max_tokens)
+        # Thinking model burns the default budget, then succeeds on the doubled one.
+        if max_tokens < 4096:
+            return {"content": "", "model": "m", "finish_reason": "length"}
+        return {"content": "Готово", "model": "m", "finish_reason": "stop"}
+
+    client._make_request = fake  # type: ignore[method-assign]
+    resp = await client.chat_with_fallback(messages=[{"role": "user", "content": "x"}])
+
+    assert resp.content == "Готово"
+    assert seen_budgets == [2048, 4096]  # one doubled retry, then no more
+    provider = client.get_provider("openrouter")
+    assert provider is not None and provider.name == resp.provider
 
 
 def test_empty_completion_is_a_runtime_error() -> None:

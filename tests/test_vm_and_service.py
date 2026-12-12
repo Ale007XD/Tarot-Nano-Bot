@@ -53,7 +53,7 @@ async def test_vm_card_of_day_with_provider_fallback(
     assert str(trace.status).upper().endswith("SUCCESS")
     assert attempted_models == [
         "openrouter/google/gemini-2.5-flash-lite",
-        "gemini/gemini-2.5-flash",
+        "gemini/gemini-2.5-flash-lite",
     ]
     trace_hash = get_trace_hash(trace)
     assert trace_hash is not None and len(trace_hash) >= 16

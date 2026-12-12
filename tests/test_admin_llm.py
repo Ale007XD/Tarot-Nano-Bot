@@ -192,7 +192,7 @@ async def test_interactive_inline_menu_and_fsm_flows(
 
     cb_prio = _make_mock_callback("adm_llm:prio:gemini:up", message=panel_msg)
     await admin_module.handle_admin_llm_callback(cb_prio, state=state)
-    assert clean_global_llm_client.get_provider("gemini").priority == 3  # type: ignore[union-attr]
+    assert clean_global_llm_client.get_provider("gemini").priority == 1  # type: ignore[union-attr]
 
     # Verify Dispatcher end-to-end blocks non-admin update cleanly
     dp = Dispatcher(storage=MemoryStorage())

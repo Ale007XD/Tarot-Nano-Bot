@@ -105,7 +105,7 @@ async def test_primary_provider_calls_litellm_with_expected_params(
 
 
 @pytest.mark.asyncio
-async def test_automatic_fallback_across_all_four_providers(
+async def test_automatic_fallback_across_all_providers(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     client = MultiProviderLLMClient(
@@ -114,6 +114,8 @@ async def test_automatic_fallback_across_all_four_providers(
             "groq": "gsk-key-33334444",
             "openai": "sk-key-55556666",
             "gemini": "AIza-key-77778888",
+            "cerebras": "csk-key-99990000",
+            "zai": "zk-key-12123434",
         }
     )
     client.retry_delay = 0.0
@@ -124,13 +126,17 @@ async def test_automatic_fallback_across_all_four_providers(
         called_models.append((kwargs["model"], kwargs["api_key"]))
         if kwargs["model"].startswith("openrouter/"):
             raise RuntimeError("503 OpenRouter overloaded")
-        if kwargs["model"].startswith("groq/"):
+        if kwargs["model"].startswith("gemini/"):
+            raise RuntimeError("503 Google overloaded")
+        if kwargs["model"].startswith("cerebras/"):
+            raise RuntimeError("429 Rate limit: try again in 45s")
+        if kwargs["model"].startswith("zai/"):
             raise RuntimeError("401 Invalid API Key")
-        if kwargs["model"].startswith("openai/"):
+        if kwargs["model"].startswith("groq/"):
             raise RuntimeError("429 Rate limit: try again in 45s")
         return make_litellm_response(
-            content="Gemini oracle speaks.",
-            model="gemini/gemini-2.5-flash",
+            content="OpenAI oracle speaks.",
+            model="openai/gpt-4o-mini",
         )
 
     monkeypatch.setattr(llm_module, "acompletion", fake_acompletion)
@@ -141,19 +147,23 @@ async def test_automatic_fallback_across_all_four_providers(
     )
 
     assert isinstance(resp, LLMResponse)
-    assert resp.provider == "gemini"
-    assert resp.content == "Gemini oracle speaks."
+    assert resp.provider == "openai"
+    assert resp.content == "OpenAI oracle speaks."
 
-    # OpenRouter retried twice (503), Groq fast-failed once (401 -> DOWN),
-    # OpenAI fast-skipped once (429 wait 45s > 15s), Gemini succeeded on attempt 1!
+    # OpenRouter and Gemini retried twice (503), Cerebras and Groq fast-skipped
+    # once (429 wait 45s > 15s), Z.AI fast-failed once (401 -> DOWN),
+    # OpenAI succeeded on attempt 1.
     assert called_models == [
         ("openrouter/google/gemini-2.5-flash-lite", "or-key-11112222"),
         ("openrouter/google/gemini-2.5-flash-lite", "or-key-11112222"),
+        ("gemini/gemini-2.5-flash-lite", "AIza-key-77778888"),
+        ("gemini/gemini-2.5-flash-lite", "AIza-key-77778888"),
+        ("cerebras/qwen-3.8-27b", "csk-key-99990000"),
+        ("zai/glm-4.7-flash", "zk-key-12123434"),
         ("groq/openai/gpt-oss-20b", "gsk-key-33334444"),
         ("openai/gpt-4o-mini", "sk-key-55556666"),
-        ("gemini/gemini-2.5-flash", "AIza-key-77778888"),
     ]
-    assert client.get_provider("groq").status == ProviderStatus.DOWN  # type: ignore[union-attr]
+    assert client.get_provider("zai").status == ProviderStatus.DOWN  # type: ignore[union-attr]
 
 
 @pytest.mark.asyncio
@@ -438,3 +448,65 @@ async def test_model_not_found_fast_fail_and_think_stripping(
     await client.set_custom_model("openrouter", "openai/gpt-4o-mini", persist=False)
     assert or_prov.model_invalid is False
     assert or_prov.status == ProviderStatus.HEALTHY
+
+
+def test_backup_provider_templates_and_aliases() -> None:
+    client = MultiProviderLLMClient(
+        env_keys={
+            "openrouter": "",
+            "groq": "",
+            "openai": "",
+            "gemini": "",
+            "cerebras": "csk-key-11112222",
+            "zai": "zk-key-33334444",
+        }
+    )
+    cerebras = client.get_provider("cerebras")
+    zai = client.get_provider("zai")
+    groq = client.get_provider("groq")
+    assert cerebras is not None and zai is not None and groq is not None
+    assert client._format_litellm_model(cerebras, cerebras.active_model) == "cerebras/qwen-3.8-27b"
+    assert client._format_litellm_model(zai, zai.active_model) == "zai/glm-4.7-flash"
+    assert resolve_provider_name("z.ai") == "zai"
+    assert resolve_provider_name("glm") == "zai"
+    assert resolve_provider_name("cbs") == "cerebras"
+    # Backup channels outrank the tightly throttled Groq free tier.
+    assert cerebras.priority < groq.priority
+    assert zai.priority < groq.priority
+
+
+@pytest.mark.asyncio
+async def test_thinking_model_on_openrouter_gets_low_reasoning_effort(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    client = MultiProviderLLMClient(
+        env_keys={"openrouter": "or-key", "groq": "", "openai": "", "gemini": ""}
+    )
+    client.retry_delay = 0.0
+
+    captured: dict[str, Any] = {}
+
+    async def fake_acompletion(**kwargs: Any) -> Any:
+        captured.update(kwargs)
+        return make_litellm_response(content="Ответ", model=kwargs["model"])
+
+    monkeypatch.setattr(llm_module, "acompletion", fake_acompletion)
+
+    resp = await client.chat(
+        messages=[Message(role="user", content="x")],
+        model="qwen/qwen3.8-27b",
+    )
+
+    assert isinstance(resp, LLMResponse)
+    assert captured["model"] == "openrouter/qwen/qwen3.8-27b"
+    assert captured["reasoning_effort"] == "low"
+
+
+def test_thinking_model_detection() -> None:
+    from bot.services.llm_client import _is_thinking_model
+
+    assert _is_thinking_model("qwen/qwen3.8-27b")
+    assert _is_thinking_model("qwen-3.8-27b")
+    assert _is_thinking_model("openai/gpt-oss-20b")
+    assert not _is_thinking_model("qwen/qwen-2.5-72b-instruct")
+    assert not _is_thinking_model("google/gemini-2.5-flash-lite")

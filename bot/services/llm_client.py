@@ -1,6 +1,6 @@
 """Multi-Provider LLM Client via LiteLLM with automatic fallback, health checks, and DB persistence.
 
-Supports: OpenRouter, Groq, OpenAI, Google Gemini.
+Supports: OpenRouter, Google Gemini, Cerebras, Z.AI (GLM), Groq, OpenAI.
 """
 
 from __future__ import annotations
@@ -32,6 +32,10 @@ logger = logging.getLogger(__name__)
 
 MAX_FAILOVER_PROBES = 5
 
+# Upper bound for the doubled-budget retry when a thinking model burns the whole
+# completion budget on hidden reasoning (finish_reason=length, empty content).
+MAX_EMPTY_COMPLETION_TOKENS = 8192
+
 
 class EmptyCompletionError(RuntimeError):
     """Provider answered successfully but returned no text (e.g. reasoning ate the budget)."""
@@ -54,11 +58,57 @@ PROVIDER_TEMPLATES: dict[str, dict[str, Any]] = {
         "default_model": "google/gemini-2.5-flash-lite",
         "models": [
             "google/gemini-2.5-flash-lite",
-            "google/gemini-2.5-flash",
+            "google/gemini-3.1-flash-lite",
             "qwen/qwen-2.5-72b-instruct",
-            "deepseek/deepseek-chat-v3-0324:free",
-            "meta-llama/llama-3.3-70b-instruct:free",
             "openai/gpt-4o-mini",
+            "qwen/qwen3.8-27b",
+        ],
+    },
+    "gemini": {
+        "display_name": "Google Gemini",
+        "litellm_prefix": "gemini",
+        "key_attr": "GEMINI_API_KEY",
+        "base_url": "https://generativelanguage.googleapis.com/v1beta",
+        "health_url": "https://generativelanguage.googleapis.com/v1beta/models",
+        "health_auth": "x-goog-api-key",
+        "priority": 2,
+        "default_model": "gemini-2.5-flash-lite",
+        "models": [
+            "gemini-2.5-flash-lite",
+            "gemini-3.1-flash-lite",
+            "gemini-2.5-flash",
+            "gemini-3.5-flash",
+        ],
+    },
+    "cerebras": {
+        "display_name": "Cerebras",
+        "litellm_prefix": "cerebras",
+        "key_attr": "CEREBRAS_API_KEY",
+        "base_url": "https://api.cerebras.ai/v1",
+        "health_url": "https://api.cerebras.ai/v1/models",
+        "health_auth": "bearer",
+        "priority": 3,
+        "default_model": "qwen-3.8-27b",
+        "models": [
+            "qwen-3.8-27b",
+            "gpt-oss-120b",
+            "inkling-2-small",
+        ],
+    },
+    "zai": {
+        "display_name": "Z.AI (GLM)",
+        "litellm_prefix": "zai",
+        "key_attr": "ZAI_API_KEY",
+        "base_url": "https://api.z.ai/api/paas/v4",
+        "health_url": "https://api.z.ai/api/paas/v4/models",
+        "health_auth": "bearer",
+        "priority": 4,
+        "default_model": "glm-4.7-flash",
+        "models": [
+            "glm-4.7-flash",
+            "glm-4.5-flash",
+            "glm-5.3-flash",
+            "glm-4.6",
         ],
     },
     "groq": {
@@ -68,7 +118,7 @@ PROVIDER_TEMPLATES: dict[str, dict[str, Any]] = {
         "base_url": "https://api.groq.com/openai/v1",
         "health_url": "https://api.groq.com/openai/v1/models",
         "health_auth": "bearer",
-        "priority": 2,
+        "priority": 5,
         "default_model": "openai/gpt-oss-20b",
         "models": [
             "openai/gpt-oss-20b",
@@ -84,28 +134,13 @@ PROVIDER_TEMPLATES: dict[str, dict[str, Any]] = {
         "base_url": "https://api.openai.com/v1",
         "health_url": "https://api.openai.com/v1/models",
         "health_auth": "bearer",
-        "priority": 3,
+        "priority": 6,
         "default_model": "gpt-4o-mini",
         "models": [
             "gpt-4o-mini",
             "gpt-4o",
             "gpt-4.1-mini",
             "gpt-3.5-turbo",
-        ],
-    },
-    "gemini": {
-        "display_name": "Google Gemini",
-        "litellm_prefix": "gemini",
-        "key_attr": "GEMINI_API_KEY",
-        "base_url": "https://generativelanguage.googleapis.com/v1beta",
-        "health_url": "https://generativelanguage.googleapis.com/v1beta/models",
-        "health_auth": "x-goog-api-key",
-        "priority": 4,
-        "default_model": "gemini-2.5-flash",
-        "models": [
-            "gemini-2.5-flash",
-            "gemini-2.5-pro",
-            "gemini-2.0-flash",
         ],
     },
 }
@@ -122,6 +157,12 @@ PROVIDER_ALIASES: dict[str, str] = {
     "google": "gemini",
     "googlegemini": "gemini",
     "google_gemini": "gemini",
+    "cerebras": "cerebras",
+    "cbs": "cerebras",
+    "zai": "zai",
+    "z.ai": "zai",
+    "z_ai": "zai",
+    "glm": "zai",
 }
 
 
@@ -264,6 +305,18 @@ def mask_api_key(key: str) -> str:
     if len(clean) <= 8:
         return "*" * len(clean)
     return f"{clean[:4]}...{clean[-4:]}"
+
+
+def _is_thinking_model(model_id: str) -> bool:
+    """Hybrid reasoning models that may spend the budget on hidden thinking."""
+    lowered = model_id.lower()
+    return (
+        "gpt-oss" in lowered
+        or "qwen3" in lowered
+        or "qwen-3" in lowered
+        or "thinking" in lowered
+        or "-r1" in lowered
+    )
 
 
 def resolve_provider_name(name: str) -> str | None:
@@ -978,6 +1031,7 @@ class MultiProviderLLMClient:
 
         last_error: Exception | None = None
         json_failed = False
+        budget_doubled = False
 
         for provider in healthy_providers:
             for attempt in range(max_attempts):
@@ -1051,6 +1105,25 @@ class MultiProviderLLMClient:
 
                     if isinstance(e, EmptyCompletionError):
                         provider.error_count += 1
+                        # A thinking model can burn the whole completion budget on
+                        # hidden reasoning and return no text (finish_reason=length).
+                        # One retry with a doubled budget often rescues the reading.
+                        if (
+                            "finish_reason=length" in str(e)
+                            and not budget_doubled
+                            and resolved_max_tokens < MAX_EMPTY_COMPLETION_TOKENS
+                        ):
+                            budget_doubled = True
+                            resolved_max_tokens = min(
+                                resolved_max_tokens * 2, MAX_EMPTY_COMPLETION_TOKENS
+                            )
+                            logger.warning(
+                                "%s: empty completion at token limit — "
+                                "retrying with max_tokens=%d",
+                                provider.name,
+                                resolved_max_tokens,
+                            )
+                            continue
                         break  # retrying the same model will not help; try the next provider
 
                     if _is_auth_error(e):
@@ -1180,12 +1253,12 @@ class MultiProviderLLMClient:
         if response_format and provider.name in ("groq", "openai", "gemini", "openrouter"):
             params["response_format"] = response_format
 
-        if reasoning_effort is None and provider_model.startswith("openai/gpt-oss"):
+        if reasoning_effort is None and _is_thinking_model(provider_model):
             reasoning_effort = "low"
         if (
             reasoning_effort
-            and provider.name == "groq"
-            and provider_model.startswith("openai/gpt-oss")
+            and provider.name in ("groq", "openrouter")
+            and _is_thinking_model(provider_model)
         ):
             params["reasoning_effort"] = reasoning_effort
 

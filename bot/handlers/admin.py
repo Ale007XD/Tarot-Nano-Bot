@@ -906,14 +906,16 @@ give_spreads = admin_give
 
 
 # ---------------------------------------------------------------------------
-# Multi-Provider LLM Management (OpenRouter, Groq, OpenAI, Google Gemini)
+# Multi-Provider LLM Management (OpenRouter, Gemini, Cerebras, Z.AI, Groq, OpenAI)
 # ---------------------------------------------------------------------------
 
 _PROVIDER_EXAMPLES: dict[str, str] = {
-    "openrouter": "google/gemini-2.5-flash-lite или openai/gpt-4o-mini",
+    "openrouter": "google/gemini-2.5-flash-lite или google/gemini-3.1-flash-lite",
     "groq": "openai/gpt-oss-20b или llama-3.3-70b-versatile",
     "openai": "gpt-4o-mini или gpt-4o",
-    "gemini": "gemini-2.5-flash или gemini-2.5-pro",
+    "gemini": "gemini-2.5-flash-lite или gemini-3.1-flash-lite",
+    "cerebras": "qwen-3.8-27b или gpt-oss-120b",
+    "zai": "glm-4.7-flash или glm-5.3-flash",
 }
 
 
