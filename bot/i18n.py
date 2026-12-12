@@ -47,6 +47,13 @@ _TEXTS: dict[str, dict[str, str]] = {
         "btn_topic_custom": "✍️ Ask My Question",
         "btn_topic_skip": "⏭ General Outlook",
         "btn_topic_cancel": "❌ Cancel",
+        "migration_notice": (
+            "🔮 *We've moved!*\n\n"
+            "This bot is no longer updated. We continue in the new bot: *{new_bot}*\n\n"
+            "Tap the button below — your readings, Card of the Day and everything "
+            "else are already there."
+        ),
+        "btn_migration_open": "🚀 Open the new bot",
         "topic_picker_title": (
             "🔮 What would you like to explore in your Full Reading?\n\n"
             "Pick a topic in one tap or ask your own question:"
@@ -485,6 +492,12 @@ _TEXTS: dict[str, dict[str, str]] = {
         "btn_topic_custom": "✍️ Задать свой вопрос",
         "btn_topic_skip": "⏭ Общий прогноз",
         "btn_topic_cancel": "❌ Отмена",
+        "migration_notice": (
+            "🔮 *Мы переехали!*\n\n"
+            "Этот бот больше не обновляется. Мы продолжаем работу в новом боте: *{new_bot}*\n\n"
+            "Жмите кнопку ниже — расклады, карта дня и всё остальное уже там."
+        ),
+        "btn_migration_open": "🚀 Открыть новый бот",
         "topic_picker_title": (
             "🔮 На что делаем полный расклад?\n\n"
             "Выберите тему в одно нажатие или задайте свой вопрос:"

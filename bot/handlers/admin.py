@@ -56,6 +56,7 @@ from bot.keyboards import (
     admin_provider_detail_kb,
     admin_provider_models_kb,
     get_bot_username,
+    migration_announce_confirm_kb,
     provider_status_icon,
 )
 from bot.observatory.trace_analyzer import TraceAnalyzer
@@ -69,6 +70,13 @@ from bot.services.broadcast import (
     parse_broadcast_command,
 )
 from bot.services.llm_client import llm_client, mask_api_key, resolve_provider_name
+from bot.services.migration import (
+    announce_state,
+    announce_status_text,
+    migration_notice,
+    request_announce_cancel,
+    start_announce,
+)
 from bot.services.ops import create_db_snapshot, read_log_tail_bytes, resolve_log_path
 from bot.services.pricing import (
     DEFAULT_SKU,
@@ -431,6 +439,104 @@ async def handle_admin_broadcast_callback(callback: CallbackQuery) -> None:
                 ),
                 reply_markup=admin_broadcast_cancel_active_kb(),
             )
+        await callback.answer("Рассылка запущена")
+        return
+
+    await callback.answer()
+
+
+@router.message(Command("announce_migration"))
+async def admin_announce_migration(message: Message, command: CommandObject | None = None) -> None:
+    """Broadcast the localized migration notice with a deep-link button to all users."""
+    raw_args = (command.args if (command is not None and command.args is not None) else "").strip()
+    lower_args = raw_args.lower()
+
+    if lower_args == "status":
+        await _safe_admin_answer(message, announce_status_text(), parse_mode=None)
+        return
+
+    if lower_args == "cancel":
+        if request_announce_cancel():
+            await _safe_admin_answer(
+                message,
+                "🛑 Запрос на остановку рассылки миграции отправлен.",
+                parse_mode=None,
+            )
+        else:
+            await _safe_admin_answer(
+                message,
+                "ℹ️ Сейчас нет активной рассылки миграции.",
+                parse_mode=None,
+            )
+        return
+
+    if announce_state.running:
+        await _safe_admin_answer(message, announce_status_text(), parse_mode=None)
+        return
+
+    recipients = await get_broadcast_recipients("all")
+    if not recipients:
+        await _safe_admin_answer(
+            message,
+            "ℹ️ Нет получателей: таблица users пуста.",
+            parse_mode=None,
+        )
+        return
+
+    preview_en = migration_notice("en")
+    preview_ru = migration_notice("ru")
+    await _safe_admin_answer(
+        message,
+        (
+            "📢 Рассылка уведомления о переезде\n\n"
+            f"• Получателей: {len(recipients)}\n"
+            "• Текст локализуется по языку пользователя (RU / EN),"
+            " для остальных — двуязычный\n"
+            "• К каждому сообщению крепится кнопка с диплинком на нового бота\n\n"
+            f"— EN —\n{preview_en}\n\n— RU —\n{preview_ru}"
+        ),
+        reply_markup=migration_announce_confirm_kb(len(recipients)),
+        parse_mode=None,
+    )
+
+
+@router.callback_query(lambda c: bool(c.data and c.data.startswith("migm_bc:")))
+async def handle_migration_announce_callback(callback: CallbackQuery) -> None:
+    """Confirm or cancel the pending migration announcement broadcast."""
+    if not callback.data:
+        await callback.answer()
+        return
+    action = callback.data.split(":", 1)[1]
+    target_msg = (
+        callback.message
+        if isinstance(callback.message, Message)
+        else cast("Message", callback.message)
+    )
+
+    if action == "cancel":
+        await _safe_edit_text(target_msg, "❌ Рассылка миграции отменена.")
+        await callback.answer("Отменено")
+        return
+
+    if action == "confirm":
+        if announce_state.running:
+            await callback.answer("Рассылка уже идёт", show_alert=True)
+            return
+        if callback.bot is None:
+            await callback.answer("Bot недоступен")
+            return
+        admin_chat_id = (
+            _resolve_admin_chat_id(target_msg) if callback.message is not None else ADMIN_ID
+        )
+        start_announce(callback.bot, admin_chat_id)
+        await _safe_edit_text(
+            target_msg,
+            (
+                "🚀 Рассылка уведомления о переезде запущена\n\n"
+                "Отчёт придёт отдельным сообщением по завершении.\n"
+                "Управление: /announce_migration status · /announce_migration cancel"
+            ),
+        )
         await callback.answer("Рассылка запущена")
         return
 

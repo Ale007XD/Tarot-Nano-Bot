@@ -20,6 +20,7 @@ from bot.handlers import (
     followup,
     history,
     lang,
+    migration,
     payment,
     referral,
     reminder,
@@ -90,6 +91,9 @@ async def main() -> None:
 
     dp = Dispatcher()
 
+    # Migration tombstone first: when MIGRATION_ENABLED is on it answers every
+    # non-admin message with the new-bot notice; admin traffic still passes through.
+    dp.include_router(migration.router)
     dp.include_router(admin.router)
     dp.include_router(start.router)
     dp.include_router(lang.router)

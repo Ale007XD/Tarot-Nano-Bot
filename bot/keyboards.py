@@ -665,6 +665,24 @@ def admin_broadcast_cancel_active_kb() -> InlineKeyboardMarkup:
     )
 
 
+def migration_announce_confirm_kb(recipient_count: int) -> InlineKeyboardMarkup:
+    """Confirm or cancel the migration announcement broadcast."""
+    return InlineKeyboardMarkup(
+        inline_keyboard=[
+            [
+                InlineKeyboardButton(
+                    text=f"✅ Отправить ({recipient_count})",
+                    callback_data="migm_bc:confirm",
+                ),
+                InlineKeyboardButton(
+                    text="❌ Отмена",
+                    callback_data="migm_bc:cancel",
+                ),
+            ]
+        ]
+    )
+
+
 def language_picker_kb(current_lang: str = "en") -> InlineKeyboardMarkup:
     """Inline RU / EN language selector with checkmark on the active language."""
     norm = "ru" if (current_lang or "").strip().lower().startswith("ru") else "en"

@@ -117,3 +117,23 @@ LLM_HEALTH_ALERT_COOLDOWN: int = _int_env("LLM_HEALTH_ALERT_COOLDOWN", 3600, min
 
 # Legacy compatibility flag
 USE_OPENROUTER: bool = os.getenv("USE_OPENROUTER", "true").lower() == "true"
+
+# Migration notice: point users of THIS bot to its successor (handlers/migration.py).
+# MIGRATION_ENABLED=true turns the old bot into a tombstone — every non-admin
+# message/callback gets the migration notice with a button to MIGRATION_NEW_BOT;
+# /announce_migration broadcasts the notice to all users.
+MIGRATION_ENABLED: bool = os.getenv("MIGRATION_ENABLED", "false").strip().lower() in (
+    "1",
+    "true",
+    "yes",
+    "on",
+)
+MIGRATION_NEW_BOT: str = (
+    os.getenv("MIGRATION_NEW_BOT", "@destiny_oracle_bot").strip() or "@destiny_oracle_bot"
+)
+# Deep link is t.me/<new_bot>?start=src_<MIGRATION_LINK_TAG> — the tag shows up
+# in the new bot's /sources attribution funnel, so migration uptake is measurable.
+MIGRATION_LINK_TAG: str = os.getenv("MIGRATION_LINK_TAG", "migration").strip() or "migration"
+MIGRATION_NOTICE_COOLDOWN_HOURS: float = float(
+    os.getenv("MIGRATION_NOTICE_COOLDOWN_HOURS", "12") or "12"
+)

@@ -12,6 +12,7 @@ from dataclasses import dataclass
 
 from aiogram import Bot
 from aiogram.exceptions import TelegramBadRequest, TelegramForbiddenError, TelegramRetryAfter
+from aiogram.types import InlineKeyboardMarkup
 
 __all__ = [
     "BROADCAST_SEGMENTS",
@@ -110,6 +111,7 @@ async def _send_single_message(
     text: str,
     *,
     max_retries: int = 3,
+    reply_markup: InlineKeyboardMarkup | None = None,
 ) -> tuple[str, int]:
     """Send one broadcast message with 429 retry-after backoff and Markdown fallback."""
     retries = 0
@@ -117,9 +119,9 @@ async def _send_single_message(
     for _ in range(max_retries + 2):
         try:
             if parse_mode_none:
-                await bot.send_message(user_id, text, parse_mode=None)
+                await bot.send_message(user_id, text, parse_mode=None, reply_markup=reply_markup)
             else:
-                await bot.send_message(user_id, text)
+                await bot.send_message(user_id, text, reply_markup=reply_markup)
             return "sent", retries
         except TelegramRetryAfter as e:
             retries += 1
@@ -152,6 +154,7 @@ async def run_broadcast(
     *,
     segment: str = "all",
     job_id: str = "",
+    reply_markup: InlineKeyboardMarkup | None = None,
     send_delay: float = 0.05,
     cancel_event: asyncio.Event | None = None,
     on_blocked: Callable[[int], Awaitable[None]] | None = None,
@@ -166,7 +169,7 @@ async def run_broadcast(
             break
 
         uid = int(raw_uid)
-        outcome, retries = await _send_single_message(bot, uid, text)
+        outcome, retries = await _send_single_message(bot, uid, text, reply_markup=reply_markup)
         result.retries += retries
         if outcome == "sent":
             result.sent += 1

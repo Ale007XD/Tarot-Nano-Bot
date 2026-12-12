@@ -145,6 +145,7 @@ Tarot-Nano-Bot/
 | `LLM_MODEL_LITE`, `LLM_MODEL_PREMIUM` | Опциональные пины моделей по тирам SKU: LITE — бесплатные/дешёвые форматы (карта дня, да/нет, уточнение, weekly, pair/gift-тизеры), PREMIUM — платные глубокие расклады (full, choice, love, pair_deep, 2027). Пусто — использовать `LLM_MODEL` и рантайм `/setmodel` | пусто |
 | `LLM_TEMPERATURE`, `LLM_MAX_TOKENS`, `LLM_TIMEOUT` | Параметры генерации LLM | `0.7` / `1024` / `45.0` |
 | `LLM_HEALTH_INTERVAL`, `LLM_HEALTH_PROBE`, `LLM_HEALTH_FAIL_THRESHOLD`, `LLM_HEALTH_ALERT_COOLDOWN` | Мониторинг LLM: интервал (сек, `0` — выкл.), реальный 1-токенный проб активной модели, число неудач до алерта админу, пауза между алертами (сек) | `600` / `true` / `2` / `3600` |
+| `MIGRATION_ENABLED`, `MIGRATION_NEW_BOT`, `MIGRATION_LINK_TAG`, `MIGRATION_NOTICE_COOLDOWN_HOURS` | Уведомление о переезде на нового бота: включить режим заглушки (каждое сообщение пользователя получает уведомление с кнопкой-диплинком), имя нового бота, тег атрибуции диплинка (`t.me/<new_bot>?start=src_<tag>` виден в `/sources` нового бота), окно повторного уведомления одного пользователя (часы) | `false` / `@destiny_oracle_bot` / `migration` / `12` |
 | `DB_PATH` | Путь к SQLite БД (в Docker — внутри примонтированной папки `/app/data`) | `/app/data/tarot.db` (если есть `/app/data`) или `data/tarot.db` |
 | `TAROT_SALT` | Криптографическая соль детерминированной «Карты дня» | `TAROT_GOVERNANCE_SALT_2026` |
 | `READING_PRICE_STARS` | Цена расклада «Прошлое • Настоящее • Будущее» (`full_reading`) | `69` |
@@ -265,6 +266,7 @@ sudo systemctl status tarot-bot
 - `/stats` — выручка, конверсия, оценки качества, активные напоминания/серии и график продаж
 - `/sources [дни]`, `/funnel [дни|all]`, `/link <метка>`, `/link pick <метка>` — атрибуция по каналам, ссылки интерактива 1-2-3 для каналов и когорты D1/D7
 - `/broadcast [all|ru|en|unpaid|reminders] <текст>`, `/broadcast status`, `/broadcast cancel` — фоновая сегментированная рассылка с подтверждением и обработкой `429`
+- `/announce_migration`, `/announce_migration status`, `/announce_migration cancel` — рассылка уведомления о переезде на нового бота (`MIGRATION_NEW_BOT`): текст локализуется по `users.language` (RU / EN, остальным — двуязычный), к сообщению крепится кнопка-диплинк с тегом атрибуции `src_<MIGRATION_LINK_TAG>`; при `MIGRATION_ENABLED=true` старый бот дополнительно отвечает уведомлением на любое сообщение пользователя (раз в `MIGRATION_NOTICE_COOLDOWN_HOURS` часов, админ-команды работают как обычно)
 - `/users`, `/traces`, `/payments`, `/refund <user_id> <charge_id>`, `/give <user_id> <кол-во>`, `/getdb` (WAL-снапшот), `/getlogs` (последние 500 строк `bot.log`)
 
 ---
