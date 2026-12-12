@@ -81,3 +81,69 @@ async def test_empty_completion_falls_through_to_next_provider() -> None:
 
 def test_empty_completion_is_a_runtime_error() -> None:
     assert issubclass(EmptyCompletionError, RuntimeError)
+
+
+async def test_failover_switches_to_next_working_model_and_alerts() -> None:
+    client = _client({"openrouter": "k"})
+    sent: list[str] = []
+
+    async def alert(text: str) -> None:
+        sent.append(text)
+
+    client.alert_callback = alert
+    provider = client.get_provider("openrouter")
+    assert provider is not None
+    provider.models = ["m/dead", "m/also-dead", "m/alive", "m/later"]
+    provider.active_model = "m/dead"
+    tried: list[str] = []
+
+    async def fake(provider: Any, provider_model: str, **_: Any) -> dict[str, Any]:
+        tried.append(provider_model)
+        if provider_model in ("m/dead", "m/also-dead"):
+            raise RuntimeError(f"{provider_model} is no longer available: no provider serves")
+        return {"content": "p"}
+
+    client._make_request = fake  # type: ignore[method-assign]
+    await client._probe_model(provider)
+
+    assert provider.active_model == "m/alive"
+    assert provider.status == ProviderStatus.HEALTHY and provider.dead_models >= {"m/dead"}
+    assert tried == ["m/dead", "m/also-dead", "m/alive"]  # stops at the first working model
+    assert len(sent) == 1 and "m/alive" in sent[0]
+
+    # A dead model is not re-probed on the next failover.
+    provider.active_model = "m/alive"
+    tried.clear()
+    assert await client._failover_model(provider) is True and tried == ["m/later"]
+
+
+async def test_failover_disabled_or_exhausted_keeps_alerting_path() -> None:
+    client = _client({"openrouter": "k"})
+    provider = client.get_provider("openrouter")
+    assert provider is not None
+
+    async def dead(**_: Any) -> dict[str, Any]:
+        raise RuntimeError("model not found")
+
+    client._make_request = dead  # type: ignore[method-assign]
+    client.auto_failover = False
+    assert await client._failover_model(provider) is False
+
+    client.auto_failover = True
+    assert await client._failover_model(provider) is False  # nothing works anywhere
+    await client._probe_model(provider)
+    assert provider.status == ProviderStatus.DEGRADED and provider.model_invalid
+
+
+async def test_failover_gives_up_on_auth_error() -> None:
+    client = _client({"openrouter": "k"})
+    provider = client.get_provider("openrouter")
+    assert provider is not None
+    before = provider.active_model
+
+    async def bad_key(**_: Any) -> dict[str, Any]:
+        raise RuntimeError("401 invalid api key")
+
+    client._make_request = bad_key  # type: ignore[method-assign]
+    assert await client._failover_model(provider) is False
+    assert provider.active_model == before

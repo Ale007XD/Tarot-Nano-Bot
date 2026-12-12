@@ -98,6 +98,12 @@ LLM_HEALTH_PROBE: bool = os.getenv("LLM_HEALTH_PROBE", "true").strip().lower() i
     "yes",
     "on",
 )
+LLM_AUTO_MODEL_FAILOVER: bool = os.getenv("LLM_AUTO_MODEL_FAILOVER", "true").strip().lower() in (
+    "1",
+    "true",
+    "yes",
+    "on",
+)
 LLM_HEALTH_FAIL_THRESHOLD: int = _int_env("LLM_HEALTH_FAIL_THRESHOLD", 2, minimum=1)
 LLM_HEALTH_ALERT_COOLDOWN: int = _int_env("LLM_HEALTH_ALERT_COOLDOWN", 3600, minimum=60)
 

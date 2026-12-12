@@ -30,6 +30,9 @@ litellm.suppress_debug_info = True
 logger = logging.getLogger(__name__)
 
 
+MAX_FAILOVER_PROBES = 5
+
+
 class EmptyCompletionError(RuntimeError):
     """Provider answered successfully but returned no text (e.g. reasoning ate the budget)."""
 
@@ -152,6 +155,7 @@ class Provider:
     response_time_ms: float = 0.0
     probe_failures: int = 0
     alerted: bool = False
+    dead_models: set[str] = field(default_factory=set)
 
 
 @dataclass
@@ -279,6 +283,8 @@ class MultiProviderLLMClient:
         self.health_probe: bool = bool(getattr(bot_config, "LLM_HEALTH_PROBE", True))
         self.alert_threshold: int = int(getattr(bot_config, "LLM_HEALTH_FAIL_THRESHOLD", 2))
         self.alert_cooldown: float = float(getattr(bot_config, "LLM_HEALTH_ALERT_COOLDOWN", 3600))
+        self.auto_failover: bool = bool(getattr(bot_config, "LLM_AUTO_MODEL_FAILOVER", True))
+        self._failover_locks: dict[str, asyncio.Lock] = {}
         self.alert_callback: Callable[[str], Awaitable[None]] | None = None
         self._last_alert_at: dict[str, float] = {}
         self._health_monitor_started: bool = False
@@ -572,6 +578,7 @@ class MultiProviderLLMClient:
             return False
 
         provider.active_model = provider.models[model_idx]
+        provider.dead_models.discard(provider.active_model)
         provider.model_invalid = False
         provider.status = ProviderStatus.HEALTHY
         provider.error_count = 0
@@ -606,6 +613,7 @@ class MultiProviderLLMClient:
             provider.custom_models.append(norm)
 
         provider.active_model = norm
+        provider.dead_models.discard(norm)
         provider.model_invalid = False
         provider.status = ProviderStatus.HEALTHY
         provider.error_count = 0
@@ -733,21 +741,71 @@ class MultiProviderLLMClient:
             provider.last_error = str(e)
             logger.warning("Health check failed for %s: %s", provider.name, e)
 
+    async def _probe_call(self, provider: Provider, model: str) -> None:
+        await asyncio.wait_for(
+            self._make_request(
+                provider=provider,
+                messages=[{"role": "user", "content": "ping"}],
+                litellm_model=self._format_litellm_model(provider, model),
+                provider_model=model,
+                temperature=0.0,
+                max_tokens=1,
+            ),
+            timeout=20.0,
+        )
+
+    async def _failover_model(self, provider: Provider) -> bool:
+        """Retired active model: switch to the first working model from the provider's list."""
+        if not self.auto_failover:
+            return False
+        lock = self._failover_locks.setdefault(provider.name, asyncio.Lock())
+        if lock.locked():
+            return False
+        async with lock:
+            retired = provider.active_model
+            provider.dead_models.add(retired)
+            probed = 0
+            for cand in list(provider.models):
+                if cand in provider.dead_models:
+                    continue
+                if probed >= MAX_FAILOVER_PROBES:
+                    break
+                probed += 1
+                try:
+                    await self._probe_call(provider, cand)
+                except Exception as e:
+                    if _is_auth_error(e):
+                        return False
+                    throttled = _rate_limit_wait(e) is not None or "429" in str(e)
+                    if not throttled:
+                        if _is_model_error(e):
+                            provider.dead_models.add(cand)
+                        continue  # throttled models are alive and fall through to the switch
+                provider.active_model = cand
+                provider.model_invalid = False
+                provider.status = ProviderStatus.HEALTHY
+                provider.error_count = 0
+                provider.probe_failures = 0
+                provider.last_error = None
+                logger.warning("Auto-failover %s: %s -> %s", provider.name, retired, cand)
+                try:
+                    await self._persist_provider(provider)
+                except Exception as exc:
+                    logger.error("Failover persist failed: %s", exc)
+                await self._notify_admin(
+                    f"failover:{provider.name}:{retired}",
+                    f"🔁 LLM: {provider.display_name} / {retired} снята с обслуживания. "
+                    f"Автоматически переключено на {cand}.\n"
+                    f"Выбрать другую: /setmodel {provider.name} <model>",
+                )
+                return True
+        logger.error("Auto-failover %s: no working model found after %s", provider.name, retired)
+        return False
+
     async def _probe_model(self, provider: Provider) -> None:
         """Send a real 1-token completion to the ACTIVE model: key checks cannot see retired models."""
-        litellm_model = self._format_litellm_model(provider, provider.active_model)
         try:
-            await asyncio.wait_for(
-                self._make_request(
-                    provider=provider,
-                    messages=[{"role": "user", "content": "ping"}],
-                    litellm_model=litellm_model,
-                    provider_model=provider.active_model,
-                    temperature=0.0,
-                    max_tokens=1,
-                ),
-                timeout=20.0,
-            )
+            await self._probe_call(provider, provider.active_model)
         except Exception as e:
             if _rate_limit_wait(e) is not None or "429" in str(e):
                 return  # throttled means alive; do not flap status on quota noise
@@ -762,6 +820,8 @@ class MultiProviderLLMClient:
             # Dead model / bad key will not heal by itself: alert on the first probe.
             definite = _is_auth_error(e) or _is_model_error(e)
             provider.probe_failures += self.alert_threshold if definite else 1
+            if _is_model_error(e) and await self._failover_model(provider):
+                return
             logger.warning("Probe failed for %s/%s: %s", provider.name, provider.active_model, e)
             return
         provider.model_invalid = False
@@ -1014,6 +1074,8 @@ class MultiProviderLLMClient:
                             provider_model,
                             provider.name,
                         )
+                        if provider_model == provider.active_model:
+                            asyncio.ensure_future(self._failover_model(provider))
                         break
 
                     wait = _rate_limit_wait(e)
