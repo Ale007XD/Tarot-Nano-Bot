@@ -1118,8 +1118,7 @@ class MultiProviderLLMClient:
                                 resolved_max_tokens * 2, MAX_EMPTY_COMPLETION_TOKENS
                             )
                             logger.warning(
-                                "%s: empty completion at token limit — "
-                                "retrying with max_tokens=%d",
+                                "%s: empty completion at token limit — retrying with max_tokens=%d",
                                 provider.name,
                                 resolved_max_tokens,
                             )

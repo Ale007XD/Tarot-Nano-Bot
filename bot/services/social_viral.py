@@ -11,7 +11,9 @@ from typing import Any
 
 from bot.services.followup import extract_drawn_card_names
 from bot.services.llm_client import Message, llm_client
+from bot.services.model_tiers import TIER_LITE, model_for_sku, model_for_tier
 from bot.services.prompt_style import clean_llm_output, sections_block, system_prompt
+from bot.services.spreads import SPREAD_PAIR, SPREAD_PAIR_DEEP
 from bot.services.tarot_prompts import language_instruction, normalize_lang, sanitize_question
 from bot.tools.tarot_tools import CARD_FILES, FULL_DECK
 
@@ -169,10 +171,11 @@ async def generate_pair_half_teaser(
     )
     try:
         resp = await llm_client.chat_with_fallback(
+            model=model_for_sku(SPREAD_PAIR),
             messages=[
                 Message(role="system", content=system_prompt(norm)),
                 Message(role="user", content=prompt),
-            ]
+            ],
         )
         cleaned = clean_llm_output(resp.content)
         if cleaned:
@@ -220,10 +223,11 @@ async def generate_pair_basic_synthesis(
     )
     try:
         resp = await llm_client.chat_with_fallback(
+            model=model_for_sku(SPREAD_PAIR),
             messages=[
                 Message(role="system", content=system_prompt(norm)),
                 Message(role="user", content=prompt),
-            ]
+            ],
         )
         cleaned = clean_llm_output(resp.content)
         if cleaned:
@@ -278,10 +282,11 @@ async def generate_pair_deep_reading(
         f"Respond strictly in {language_instruction(norm)}."
     )
     resp = await llm_client.chat_with_fallback(
+        model=model_for_sku(SPREAD_PAIR_DEEP),
         messages=[
             Message(role="system", content=system_prompt(norm)),
             Message(role="user", content=prompt),
-        ]
+        ],
     )
     text = clean_llm_output(resp.content)
     if not text:
@@ -314,10 +319,11 @@ async def generate_gift_message(
     )
     try:
         resp = await llm_client.chat_with_fallback(
+            model=model_for_tier(TIER_LITE),
             messages=[
                 Message(role="system", content=system_prompt(norm)),
                 Message(role="user", content=prompt),
-            ]
+            ],
         )
         cleaned = clean_llm_output(resp.content)
         if cleaned:

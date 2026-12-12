@@ -46,10 +46,11 @@ from bot.keyboards import (
     topic_custom_cancel_kb,
     topic_picker_kb,
 )
+from bot.services.model_tiers import model_for_sku
 from bot.services.pricing import get_price_stars
 from bot.services.rate_limit import llm_guard
 from bot.services.retention import days_until_next_reward
-from bot.services.spreads import SPREAD_CLASSIC, get_spread, is_valid_spread
+from bot.services.spreads import SPREAD_CARD_OF_DAY, SPREAD_CLASSIC, get_spread, is_valid_spread
 from bot.services.tarot_prompts import extract_inline_question, sanitize_question, topic_label
 from bot.services.teaser import draw_teaser_preview
 from bot.tools.tarot_tools import CARDS_DIR
@@ -476,7 +477,7 @@ async def _execute_card_of_day_inner(
             user_id=user_id,
             execution_date=execution_date,
             salt=TAROT_SALT,
-            model=LLM_MODEL,
+            model=model_for_sku(SPREAD_CARD_OF_DAY, default=LLM_MODEL),
             language=lang,
         )
     except Exception as e:
@@ -627,13 +628,14 @@ async def _execute_full_reading_inner(
 
     free_spreads = int(user[3]) if user else 0
     effective_free = free_spreads if spec.allow_free else 0
+    tier_model = model_for_sku(spec.key, default=LLM_MODEL)
 
     try:
         if spec.key != SPREAD_CLASSIC:
             trace = await run_full_reading(
                 user_id=user_id,
                 free_spreads=effective_free,
-                model=LLM_MODEL,
+                model=tier_model,
                 language=lang,
                 question=question,
                 topic=topic,
@@ -643,7 +645,7 @@ async def _execute_full_reading_inner(
             trace = await run_full_reading(
                 user_id=user_id,
                 free_spreads=effective_free,
-                model=LLM_MODEL,
+                model=tier_model,
                 language=lang,
                 question=question,
                 topic=topic,
@@ -652,7 +654,7 @@ async def _execute_full_reading_inner(
             trace = await run_full_reading(
                 user_id=user_id,
                 free_spreads=effective_free,
-                model=LLM_MODEL,
+                model=tier_model,
                 language=lang,
             )
     except Exception as e:

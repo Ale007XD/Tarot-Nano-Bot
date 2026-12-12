@@ -6,6 +6,7 @@ import random
 from typing import Any
 
 from bot.services.llm_client import Message, llm_client
+from bot.services.model_tiers import model_for_sku
 from bot.services.prompt_style import clean_llm_output, sections_block, system_prompt
 from bot.services.spreads import SPREAD_FOLLOWUP, spread_display_name
 from bot.services.tarot_prompts import language_instruction, normalize_lang, sanitize_question
@@ -129,10 +130,11 @@ async def generate_followup_reading(
         language=language,
     )
     response = await llm_client.chat_with_fallback(
+        model=model_for_sku(SPREAD_FOLLOWUP),
         messages=[
             Message(role="system", content=system_prompt(language)),
             Message(role="user", content=prompt),
-        ]
+        ],
     )
     text = clean_llm_output(response.content)
     if not text:

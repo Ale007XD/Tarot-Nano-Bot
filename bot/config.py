@@ -17,6 +17,12 @@ SUPPORT_CONTACT: str = os.getenv("SUPPORT_CONTACT", "").strip()
 # Example: "openrouter/google/gemini-2.5-flash-lite"
 LLM_MODEL: str = os.getenv("LLM_MODEL", "openrouter/google/gemini-2.5-flash-lite")
 
+# Per-SKU model tiers (optional pins; empty = follow LLM_MODEL / runtime /setmodel).
+# LITE — free & cheap SKUs: Card of the Day, Yes/No, clarifier, weekly, pair/gift teasers.
+# PREMIUM — paid deep readings: Past•Present•Future, Choice A/B, Deep Love, pair deep, 2027.
+LLM_MODEL_LITE: str = os.getenv("LLM_MODEL_LITE", "").strip()
+LLM_MODEL_PREMIUM: str = os.getenv("LLM_MODEL_PREMIUM", "").strip()
+
 # Tarot determinism salt — change to rotate card assignments across all users
 TAROT_SALT: str = os.getenv("TAROT_SALT", "TAROT_GOVERNANCE_SALT_2026")
 

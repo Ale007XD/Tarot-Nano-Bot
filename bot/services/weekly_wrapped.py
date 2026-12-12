@@ -8,8 +8,10 @@ from collections import Counter
 from typing import Any
 
 from bot.services.llm_client import Message, llm_client
+from bot.services.model_tiers import model_for_sku
 from bot.services.prompt_style import clean_llm_output, sections_block, system_prompt
 from bot.services.seasonal_viral import MAJOR_ARCANA_RU
+from bot.services.spreads import SPREAD_WEEKLY
 from bot.services.tarot_prompts import language_instruction, normalize_lang
 from bot.tools.tarot_tools import CARD_FILES, FULL_DECK, MAJOR_ARCANA
 
@@ -110,10 +112,11 @@ async def generate_weekly_wrapped_text(
     )
     try:
         resp = await llm_client.chat_with_fallback(
+            model=model_for_sku(SPREAD_WEEKLY),
             messages=[
                 Message(role="system", content=system_prompt(norm)),
                 Message(role="user", content=prompt),
-            ]
+            ],
         )
         cleaned = clean_llm_output(resp.content)
         if cleaned:

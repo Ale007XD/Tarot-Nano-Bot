@@ -55,6 +55,7 @@ from bot.services.followup import (
     generate_followup_reading,
     parse_followup_reading_id,
 )
+from bot.services.model_tiers import model_for_sku
 from bot.services.seasonal_viral import (
     YEAR_2027_SKU,
     draw_arcana_2027,
@@ -789,13 +790,14 @@ async def process_successful_payment(message: Message) -> None:
     if pending_spread != spec.key:
         pending_topic = None
         pending_question = None
+    tier_model = model_for_sku(spec.key, default=LLM_MODEL)
 
     try:
         if spec.key != SPREAD_CLASSIC:
             resumed = await run_full_reading(
                 user_id=user_id,
                 free_spreads=1,
-                model=LLM_MODEL,
+                model=tier_model,
                 language=lang,
                 question=pending_question,
                 topic=pending_topic,
@@ -805,7 +807,7 @@ async def process_successful_payment(message: Message) -> None:
             resumed = await run_full_reading(
                 user_id=user_id,
                 free_spreads=1,
-                model=LLM_MODEL,
+                model=tier_model,
                 language=lang,
                 question=pending_question,
                 topic=pending_topic,
@@ -814,7 +816,7 @@ async def process_successful_payment(message: Message) -> None:
             resumed = await run_full_reading(
                 user_id=user_id,
                 free_spreads=1,
-                model=LLM_MODEL,
+                model=tier_model,
                 language=lang,
             )
     except Exception as e:

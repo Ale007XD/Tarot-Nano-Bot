@@ -58,6 +58,7 @@ Telegram-бот для таро-раскладов с детерминирова
 
 ### LLM, аналитика и детерминизм
 - **Мультипровайдерный LLM-клиент (`LiteLLM`)**: **OpenRouter**, **Groq**, **OpenAI**, **Google Gemini** с приоритетным фоллбэком, обработкой `429 Rate Limit`, автопроверкой здоровья (`healthy` / `degraded` / `down`) и горячим управлением из Telegram (`/llm`, `/setkey`, `/setmodel`, `/setpriority`).
+- **Пер-тировый роутинг моделей по SKU (`LLM_MODEL_LITE` / `LLM_MODEL_PREMIUM`)**: дешёвая модель для бесплатных и лёгких SKU («Карта дня», «Да/Нет», уточнение, weekly, pair/gift-тизеры) и сильная модель для платных глубоких раскладов (`full_reading`, `choice_ab`, `love_deep`, `pair_deep`, прогноз 2027). Оба тира опциональны: пустые значения — всё идёт через `LLM_MODEL` и рантайм `/setmodel` (легаси-поведение); пин-модель с чужим префиксом провайдера автоматически откатывается на его `active_model`, так что фоллбэк между провайдерами сохраняется.
 - **Атрибуция трафика и продуктовая воронка**: разбор диплинков и Mini App (`docs/index.html`) — `/start ref_<id>`, `/start src_<tag>`, `/start utm_<tag>`, `/start _tgr_...`, `/start miniapp`, `/start pick_<1..3>_<tag>`, `/start view_<hash>`, `/start pair_<token>`, `/start gift_<token>`, first-touch сохранение очищенного payload в `users.ref_source` и нормализация канала в `users.source` (`tg_affiliate`, `miniapp`, `share_view`, `pair`, `gift`), когорты `D1`/`D7` retention и отчёты `/sources`, `/funnel`, `/link`, `/stats`.
 - **Динамические цены**: базовые цены задаются в `.env`, а меняются мгновенно без рестарта через SQLite (`/price`, `/setprice`).
 - **Прозрачная верификация колоды**: `/my_traces`, `/verify <hash>`, `/trace <hash>`, `/fairness`.
@@ -96,6 +97,7 @@ Tarot-Nano-Bot/
 │   ├── services/
 │   │   ├── llm_client.py            # MultiProviderLLMClient + MultiProviderLLMAdapter (LiteLLM)
 │   │   ├── llm_service.py           # Сервисная обёртка генерации расклада
+│   │   ├── model_tiers.py           # Пер-SKU LLM-роутинг: тиры lite/premium с фоллбэком на LLM_MODEL
 │   │   ├── spreads.py               # Каталог форматов раскладов и промпт-правила позиций
 │   │   ├── social_viral.py          # Логика парного расклада «Зеркало связи» и подарочных карт/сертификатов
 │   │   ├── weekly_wrapped.py        # Архетип недели и синтез 7-Day Weekly Tarot Wrapped
@@ -140,6 +142,7 @@ Tarot-Nano-Bot/
 | `SUPPORT_CONTACT` | Контакт поддержки в `/paysupport` (например `@support`) | пусто |
 | `OPENROUTER_API_KEY`, `GROQ_API_KEY`, `OPENAI_API_KEY`, `GEMINI_API_KEY`, `CEREBRAS_API_KEY`, `ZAI_API_KEY` | Ключи LLM-провайдеров (можно загрузить позже через `/llm` или `/setkey`) | пусто |
 | `LLM_MODEL` | Стартовая модель для seed-конфигурации | `openrouter/google/gemini-2.5-flash-lite` |
+| `LLM_MODEL_LITE`, `LLM_MODEL_PREMIUM` | Опциональные пины моделей по тирам SKU: LITE — бесплатные/дешёвые форматы (карта дня, да/нет, уточнение, weekly, pair/gift-тизеры), PREMIUM — платные глубокие расклады (full, choice, love, pair_deep, 2027). Пусто — использовать `LLM_MODEL` и рантайм `/setmodel` | пусто |
 | `LLM_TEMPERATURE`, `LLM_MAX_TOKENS`, `LLM_TIMEOUT` | Параметры генерации LLM | `0.7` / `1024` / `45.0` |
 | `LLM_HEALTH_INTERVAL`, `LLM_HEALTH_PROBE`, `LLM_HEALTH_FAIL_THRESHOLD`, `LLM_HEALTH_ALERT_COOLDOWN` | Мониторинг LLM: интервал (сек, `0` — выкл.), реальный 1-токенный проб активной модели, число неудач до алерта админу, пауза между алертами (сек) | `600` / `true` / `2` / `3600` |
 | `DB_PATH` | Путь к SQLite БД (в Docker — внутри примонтированной папки `/app/data`) | `/app/data/tarot.db` (если есть `/app/data`) или `data/tarot.db` |

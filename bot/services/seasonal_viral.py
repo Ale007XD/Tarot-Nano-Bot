@@ -11,7 +11,9 @@ from typing import Any
 
 from bot import config as bot_config
 from bot.services.llm_client import Message, llm_client
+from bot.services.model_tiers import TIER_LITE, model_for_sku, model_for_tier
 from bot.services.prompt_style import clean_llm_output, sections_block, system_prompt
+from bot.services.spreads import SPREAD_YEAR_2027
 from bot.services.tarot_prompts import language_instruction, normalize_lang
 from bot.tools.tarot_tools import CARD_FILES, FULL_DECK, MAJOR_ARCANA
 
@@ -207,10 +209,11 @@ async def generate_arcana_2027_teaser(
     )
     try:
         response = await llm_client.chat_with_fallback(
+            model=model_for_tier(TIER_LITE),
             messages=[
                 Message(role="system", content=system_prompt(norm_lang)),
                 Message(role="user", content=prompt),
-            ]
+            ],
         )
         cleaned = clean_llm_output(response.content)
         if cleaned:
@@ -252,10 +255,11 @@ async def generate_year_2027_forecast(
         f"Respond strictly in {language_instruction(norm_lang)}."
     )
     response = await llm_client.chat_with_fallback(
+        model=model_for_sku(SPREAD_YEAR_2027),
         messages=[
             Message(role="system", content=system_prompt(norm_lang)),
             Message(role="user", content=prompt),
-        ]
+        ],
     )
     text = clean_llm_output(response.content)
     if not text:
@@ -279,10 +283,11 @@ async def generate_pick_card_insight(
     )
     try:
         response = await llm_client.chat_with_fallback(
+            model=model_for_tier(TIER_LITE),
             messages=[
                 Message(role="system", content=system_prompt(norm_lang)),
                 Message(role="user", content=prompt),
-            ]
+            ],
         )
         cleaned = clean_llm_output(response.content)
         if cleaned:
