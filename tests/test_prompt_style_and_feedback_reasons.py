@@ -149,3 +149,23 @@ def test_sections_block_marks_notes_private_in_both_languages() -> None:
     for lang in ("ru", "en"):
         block = sections_block("past_present_future", lang)
         assert "never print it" in block and "  [" in block
+
+
+def test_eval_lint_flags_artifacts_seen_in_real_runs() -> None:
+    import importlib.util
+    import pathlib
+    import sys
+
+    spec = importlib.util.spec_from_file_location(
+        "eval_prompts", pathlib.Path(__file__).parent.parent / "scripts" / "eval_prompts.py"
+    )
+    assert spec and spec.loader
+    mod = importlib.util.module_from_spec(spec)
+    sys.modules["eval_prompts"] = mod  # dataclasses resolve annotations via sys.modules
+    spec.loader.exec_module(mod)
+
+    bad = "найти н адежную альтернативу. Вселенная и гармония **вместе** , c onvey"
+    result = mod.lint(bad)
+    assert result["broken_words"] == 2 and result["stamps"] == 2 and result["markdown"] == 4
+    clean = "Сначала решите в чём дело. Потом к врачу, с утра, у друга."
+    assert mod.lint(clean)["broken_words"] == 0

@@ -14,6 +14,7 @@ import argparse
 import asyncio
 import os
 import random
+import re
 import sys
 from collections.abc import Callable
 from dataclasses import dataclass
@@ -130,6 +131,33 @@ CASES: tuple[Case, ...] = (
 )
 
 
+_STAMPS = re.compile(
+    r"вселенн|гармони|трансформаци|путешестви|новая глава|новую главу|доверьтесь процессу|"
+    r"энерги[яию]\s+(?:приглашает|зовёт)|universe|embrace|your journey|trust the process|"
+    r"new chapter|transformation|harmony",
+    re.IGNORECASE,
+)
+# Single consonant stranded in front of a word: "н адежную", "c onvey" (not "в", "к", "с", "у").
+_BROKEN = re.compile(r"(?<![\w'’-])[бгджзйлмнпртфхцчшщъыьэюbcdfghjklmnpqrstvwxz] [а-яёa-z]{3,}")
+_STRAY_PUNCT = re.compile(r"\w [,.;:!?]")
+_MARKDOWN = re.compile(r"[*_`#]|^\s*[-*] ", re.MULTILINE)
+
+
+def lint(text: str) -> dict[str, int]:
+    """Cheap objective defects, comparable across models and prompt revisions."""
+    from bot.services.prompt_style import _SECTIONS
+
+    notes = {n for per_lang in _SECTIONS.values() for pairs in per_lang.values() for _, n in pairs}
+    return {
+        "words": len(text.split()),
+        "leaked_notes": sum(1 for n in notes if n in text),
+        "markdown": len(_MARKDOWN.findall(text)),
+        "broken_words": len(_BROKEN.findall(text)) + len(_STRAY_PUNCT.findall(text)),
+        "stamps": len(_STAMPS.findall(text)),
+        "errors": int(text.startswith("ERROR:")),
+    }
+
+
 async def _run_case(case: Case, model: str | None) -> str:
     """Run one case through the same program or service the bot uses."""
     from bot import vm_runner
@@ -223,6 +251,7 @@ async def _main(args: argparse.Namespace) -> None:
     models: list[str | None] = list(args.model) or [None]
     out: list[str] = []
     key: list[str] = []
+    totals: dict[str, dict[str, int]] = {}
     for case in cases:
         out.append(f"## {case.id} — {case.question or case.spread}\n\n{', '.join(case.cards)}\n")
         results: list[tuple[str, str]] = []
@@ -240,7 +269,12 @@ async def _main(args: argparse.Namespace) -> None:
                     out.append(f"### {role}\n\n{content}\n")
                 break
             served = last.get("served_by", "none")
-            results.append((f"{last['pinned']} → {served}", text))
+            label = f"{last['pinned']} → {served}"
+            results.append((label, text))
+            row = totals.setdefault(label, {"cases": 0})
+            row["cases"] += 1
+            for name, value in lint(text).items():
+                row[name] = row.get(name, 0) + value
             if args.delay:
                 await asyncio.sleep(args.delay)
         if args.blind:
@@ -251,6 +285,20 @@ async def _main(args: argparse.Namespace) -> None:
             if args.blind:
                 key.append(f"{case.id} {title}: {label}")
         print(f"done: {case.id}", file=sys.stderr)
+
+    if totals:
+        cols = ["cases", "words", "leaked_notes", "markdown", "broken_words", "stamps", "errors"]
+        table = [
+            "## Summary (sums over cases; words = average)\n",
+            "| model | " + " | ".join(cols) + " |",
+            "|---|" + "---|" * len(cols),
+        ]
+        for label, row in totals.items():
+            vals = {c: row.get(c, 0) for c in cols}
+            vals["words"] = round(vals["words"] / max(1, vals["cases"]))
+            table.append(f"| {label} | " + " | ".join(str(vals[c]) for c in cols) + " |")
+        out.insert(0, "\n".join(table) + "\n")
+        print("\n".join(table), file=sys.stderr)
 
     report = "\n".join(out)
     if args.out:
