@@ -92,14 +92,14 @@ _SECTIONS: dict[str, dict[str, tuple[tuple[str, str], ...]]] = {
             ("🕰 Прошлое", "откуда выросла ситуация"),
             ("✨ Настоящее", "что сейчас движет, напрягает или помогает"),
             ("🌅 Будущее", "куда всё идёт, если ничего не менять"),
-            ("🔮 Общий вывод", "свяжи три карты в прямой ответ на вопрос"),
+            ("🔮 Общий вывод", "три карты вместе как прямой ответ на вопрос"),
             ("🧭 Что сделать", "два конкретных реалистичных шага"),
         ),
         "en": (
             ("🕰 Past", "root causes behind this situation"),
             ("✨ Present", "active dynamic, tension, or resource right now"),
             ("🌅 Future", "likely trajectory if the current course continues"),
-            ("🔮 Synthesis", "weave all 3 cards into a clear answer to the question"),
+            ("🔮 Synthesis", "all 3 cards combined into a clear answer to the question"),
             ("🧭 Practical Advice", "2 concrete, realistic steps"),
         ),
     },
@@ -138,7 +138,7 @@ _SECTIONS: dict[str, dict[str, tuple[tuple[str, str], ...]]] = {
             ("🔗 The Bond", "the core dynamic connecting you two"),
             ("🧱 Main Obstacle", "friction pattern or unspoken fear"),
             ("🌅 Near Outlook", "how this develops if current patterns stay"),
-            ("🔮 Synthesis", "unified answer to the question"),
+            ("🔮 Synthesis", "a unified answer to the question"),
             ("🧭 Practical Advice", "2 grounded steps"),
         ),
     },
@@ -216,17 +216,39 @@ def system_prompt(language: str | None) -> str:
 
 
 def sections_block(key: str, language: str | None) -> str:
-    """Return format rules with section headers already written in the reply language."""
+    """Format rules: headers in the reply language, per-section notes marked as private."""
     lines = "\n".join(
-        f"{header} — {guidance}" for header, guidance in _SECTIONS[key][normalize_lang(language)]
+        f"{header}  [{guidance}]" for header, guidance in _SECTIONS[key][normalize_lang(language)]
     )
     return (
         "Use plain text and emoji section markers ONLY (do NOT use ** or _ markdown).\n"
-        "Put each header on its own line exactly as written before the dash. The text after "
-        "the dash says what to cover; do not copy it.\n"
+        "Output exactly these headers, each alone on its line, with the section text on the "
+        "lines below it. The note in square brackets after each header is for you only: "
+        "never print it.\n"
         f"{lines}"
     )
 
+
+def _build_note_res() -> list[tuple[re.Pattern[str], str]]:
+    """Header + private note, in every shape models copy it (dash, colon, brackets)."""
+    pairs = {
+        pair for per_lang in _SECTIONS.values() for pairs in per_lang.values() for pair in pairs
+    }
+    return [
+        (
+            re.compile(
+                re.escape(header) + r"[ \t]*(?:[—:-][ \t]*)?[\[(]?" + re.escape(note) + r"[\])]?"
+            ),
+            header,
+        )
+        for header, note in sorted(pairs, key=lambda hn: -len(hn[1]))
+    ]
+
+
+_NOTE_RES = _build_note_res()
+# A header left dangling with a trailing dash/colon ("✨ Today's Focus —").
+_DANGLING_RE = re.compile(r"(?<=\S)[ \t]+[—:-][ \t]*$", re.MULTILINE)
+_DOUBLE_SPACE_RE = re.compile(r"(?<=\S) {2,}(?=\S)")
 
 _FENCE_LINE_RE = re.compile(r"^[ \t]*```.*$", re.MULTILINE)
 _LINK_RE = re.compile(r"\[([^\]\n]+)\]\((https?://[^)\s]+)\)")
@@ -240,6 +262,10 @@ _BLANK_LINES_RE = re.compile(r"\n{3,}")
 def clean_llm_output(text: str) -> str:
     """Remove Markdown that would show up raw or break Telegram's legacy Markdown parser."""
     cleaned = text.replace("\r\n", "\n")
+    for pattern, header in _NOTE_RES:
+        cleaned = pattern.sub(header, cleaned)
+    cleaned = _DANGLING_RE.sub("", cleaned)
+    cleaned = _DOUBLE_SPACE_RE.sub(" ", cleaned)
     cleaned = _FENCE_LINE_RE.sub("", cleaned)
     cleaned = _LINK_RE.sub(r"\1: \2", cleaned)
     cleaned = _HEADING_RE.sub("", cleaned)

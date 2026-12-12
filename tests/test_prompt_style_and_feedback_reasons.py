@@ -122,3 +122,30 @@ async def test_reason_requires_own_thumbs_down(db_path: str) -> None:
     assert await set_feedback_reason(reading_id, 7, "other") is True
     with pytest.raises(ValueError):
         await set_feedback_reason(reading_id, 7, "nonsense")
+
+
+@pytest.mark.parametrize(
+    ("raw", "expected"),
+    [
+        (
+            "🔮 Общий вывод — три карты вместе как прямой ответ на вопрос\nДа.",
+            "🔮 Общий вывод\nДа.",
+        ),
+        ("🧭 Что сделать [два конкретных реалистичных шага]\n1. x", "🧭 Что сделать\n1. x"),
+        ("✨ Today's Focus —\nYou carry a lot.", "✨ Today's Focus\nYou carry a lot."),
+        ("⚡ Ответ — Нет, сейчас не время.", "⚡ Ответ — Нет, сейчас не время."),
+        ("тихом  месте и  or  convey", "тихом месте и or convey"),
+    ],
+)
+def test_clean_llm_output_strips_copied_notes_but_keeps_real_answers(
+    raw: str, expected: str
+) -> None:
+    assert clean_llm_output(raw) == expected
+
+
+def test_sections_block_marks_notes_private_in_both_languages() -> None:
+    from bot.services.prompt_style import sections_block
+
+    for lang in ("ru", "en"):
+        block = sections_block("past_present_future", lang)
+        assert "never print it" in block and "  [" in block
