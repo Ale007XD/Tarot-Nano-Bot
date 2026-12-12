@@ -14,7 +14,7 @@ from __future__ import annotations
 import time
 
 from aiogram import Router
-from aiogram.types import CallbackQuery, Message
+from aiogram.types import CallbackQuery, Message, PreCheckoutQuery
 
 from bot import config as bot_config
 from bot.i18n import lang_from_user
@@ -39,6 +39,9 @@ def _migration_active(user: object) -> bool:
 
 
 async def _guard_message(message: Message) -> bool:
+    # A charge that already went through must reach the payment router.
+    if message.successful_payment is not None:
+        return False
     return _migration_active(message.from_user)
 
 
@@ -46,7 +49,12 @@ async def _guard_callback(callback: CallbackQuery) -> bool:
     return _migration_active(callback.from_user)
 
 
+async def _guard_pre_checkout(query: PreCheckoutQuery) -> bool:
+    return _migration_active(query.from_user)
+
+
 router.message.filter(_guard_message)
+router.pre_checkout_query.filter(_guard_pre_checkout)
 router.callback_query.filter(_guard_callback)
 
 
@@ -85,3 +93,10 @@ async def migration_notice_callback(callback: CallbackQuery) -> None:
             reply_markup=migration_keyboard(lang),
         )
     await callback.answer()
+
+
+@router.pre_checkout_query()
+async def migration_reject_checkout(query: PreCheckoutQuery) -> None:
+    """Refuse new charges on old invoices: the balance would stay in the old bot."""
+    lang = lang_from_user(query.from_user)
+    await query.answer(ok=False, error_message=migration_notice(lang).replace("*", ""))

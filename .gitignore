@@ -37,3 +37,4 @@ tarot.db
 *.db-wal
 *.db-shm
 data/
+data-new/

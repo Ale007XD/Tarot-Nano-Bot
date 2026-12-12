@@ -12,3 +12,18 @@ services:
       interval: 30s
       timeout: 10s
       retries: 3
+
+  # Новый бот на время переезда: тот же код, свой токен и своя БД
+  tarot-bot-new:
+    build: .
+    container_name: tarot-bot-new
+    restart: always
+    env_file:
+      - .env.new
+    volumes:
+      - ./data-new:/app/data
+    healthcheck:
+      test: ["CMD", "python", "healthcheck.py"]
+      interval: 30s
+      timeout: 10s
+      retries: 3

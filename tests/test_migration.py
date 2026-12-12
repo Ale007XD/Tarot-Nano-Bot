@@ -207,3 +207,22 @@ async def test_run_announce_cancel_stops_early(monkeypatch: pytest.MonkeyPatch) 
     assert announce_state.sent == 0
     assert "остановлена админом" in bot.send_message.await_args_list[-1].args[1]
     assert announce_state.running is False
+
+
+@pytest.mark.asyncio
+async def test_migration_lets_paid_message_through_and_rejects_checkout(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(bot_config, "MIGRATION_ENABLED", True)
+    monkeypatch.setattr(bot_config, "ADMIN_ID", 1)
+    user = SimpleNamespace(id=42, language_code="ru")
+
+    paid = MagicMock(from_user=user, successful_payment=object())
+    assert await migration_handlers._guard_message(paid) is False
+    plain = MagicMock(from_user=user, successful_payment=None)
+    assert await migration_handlers._guard_message(plain) is True
+
+    query = MagicMock(from_user=user, answer=AsyncMock())
+    assert await migration_handlers._guard_pre_checkout(query) is True
+    await migration_handlers.migration_reject_checkout(query)
+    assert query.answer.await_args.kwargs["ok"] is False

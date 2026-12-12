@@ -17,6 +17,8 @@ pip-delete-this-directory.txt
 .gitlab-ci.yml
 .env
 .env.*
+data/
+data-new/
 *.pem
 
 # --- IDE и ОС ---
