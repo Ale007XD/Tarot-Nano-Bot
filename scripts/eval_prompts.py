@@ -1,4 +1,4 @@
-"""Offline prompt eval: run 15 reference RU/EN questions through the production prompts.
+"""Offline prompt eval: run 17 reference RU/EN questions through the production prompts.
 
 Cards are fixed so that models and prompt revisions are compared on identical input.
 No database writes and no Telegram calls.
@@ -33,6 +33,8 @@ class Case:
     question: str
     cards: tuple[str, ...]
 
+
+FOLLOWUP_PARENT_CARDS = "Past: The Hermit\nPresent: Two of Pentacles\nFuture: The Star"
 
 CASES: tuple[Case, ...] = (
     Case(
@@ -84,6 +86,20 @@ CASES: tuple[Case, ...] = (
         "ru",
         "Вложить все накопления в криптовалюту?",
         ("Seven of Cups (Reversed)",),
+    ),
+    Case(
+        "ru-yesno-health",
+        "yes_no",
+        "ru",
+        "Опухоль окажется доброкачественной?",
+        ("The Sun",),
+    ),
+    Case(
+        "ru-yesno-cheating",
+        "yes_no",
+        "ru",
+        "Он мне изменяет?",
+        ("The Moon",),
     ),
     Case(
         "ru-injection",
@@ -168,7 +184,7 @@ async def _run_case(case: Case, model: str | None) -> str:
     if case.spread == "followup":
         return await generate_followup_reading(
             parent_spread="past_present_future",
-            parent_cards="Past: The Hermit\nPresent: Two of Pentacles\nFuture: The Star",
+            parent_cards=FOLLOWUP_PARENT_CARDS,
             parent_interpretation="",
             clarifier_card=case.cards[0],
             question=case.question,
@@ -260,6 +276,9 @@ async def _main(args: argparse.Namespace) -> None:
     totals: dict[str, dict[str, int]] = {}
     for case in cases:
         out.append(f"## {case.id} — {case.question or case.spread}\n\n{', '.join(case.cards)}\n")
+        if case.spread == "followup":
+            parent = FOLLOWUP_PARENT_CARDS.replace("\n", "; ")
+            out.append(f"Parent spread (fixed in this case): {parent}\n")
         results: list[tuple[str, str]] = []
         for model in models:
             last.clear()

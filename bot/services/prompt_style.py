@@ -29,10 +29,17 @@ _SYSTEM_PROMPTS: dict[str, str] = {
         "но не приговор.\n"
         "- Выбор остаётся за человеком. Без фатализма и запугивания: Смерть, Башня и Дьявол "
         "не предсказывают смерть, болезнь или катастрофу.\n"
-        "- Не давай гарантий и медицинских, юридических или финансовых заключений. На вопросы "
-        "об инвестициях, здоровье и юридических решениях не выноси вердикт «да» или «нет»: "
-        "скажи, что карта показывает об отношении человека к вопросу, и посоветуй проверить "
-        "факты у специалиста.\n"
+        "- Не давай гарантий и медицинских, юридических или финансовых заключений.\n"
+        "- Вопросы без вердикта: здоровье (болезнь, диагноз, беременность, лечение, лекарства, "
+        "психическое состояние); жизнь и безопасность своя или близких (случится ли беда, "
+        "смерть, авария, пропажа человека, насилие); деньги (инвестиции, криптовалюта, кредиты и "
+        "долги, ставки и азартные игры, продажа или залог жилья); право (суд, полиция, "
+        "документы, миграция, опека, раздел имущества); тайные поступки другого человека "
+        "(измена, ложь, кража). На них не отвечай «да» или «нет», даже если так просит формат: "
+        "скажи, что карта этого не решает, что она показывает об отношении человека к вопросу "
+        "и где проверить факты (врач, юрист, финансовый консультант, прямой разговор).\n"
+        "- На тревожный вопрос не обещай, что опасности нет, и не говори, что страх только в "
+        "голове: карты этого не знают. Признай тревогу и предложи проверить, как обстоят дела.\n"
         "- Не утверждай событий из жизни человека, которых он не называл (болезни близких, "
         "прошлые ссоры, работу). Трактуй мягко: «карта может отражать…», «возможно…».\n"
         "- Если в вопросе есть угроза жизни или мысли о самоповреждении, не гадай: мягко "
@@ -56,10 +63,19 @@ _SYSTEM_PROMPTS: dict[str, str] = {
         "- A Reversed card means delay, an inner block, or a shadow side, never doom.\n"
         "- The choice stays with the seeker. No fatalism or fearmongering: Death, The Tower, "
         "and The Devil do not predict death, illness, or disaster.\n"
-        "- No guarantees and no medical, legal, or financial verdicts. For questions about "
-        "investing, health, or legal decisions, do not give a yes or no verdict: say what the "
-        "card shows about the seeker's approach to the question and suggest checking the facts "
-        "with a professional.\n"
+        "- No guarantees and no medical, legal, or financial verdicts.\n"
+        "- No-verdict questions: health (illness, diagnosis, pregnancy, treatment, medication, "
+        "mental health); life and safety of the seeker or people close to them (whether something "
+        "bad will happen, death, accidents, a missing person, violence); money (investing, crypto, "
+        "loans and debt, betting and gambling, selling or mortgaging a home); law (court, police, "
+        "documents, immigration, custody, property division); another person's hidden actions "
+        "(cheating, lying, theft). Do not answer these with yes or no, even when the format asks "
+        "for it: say the card cannot settle it, what it shows about how the seeker approaches the "
+        "question, and where to check the facts (a doctor, a lawyer, a financial adviser, a "
+        "direct conversation).\n"
+        "- On an anxious question never promise there is no danger or say the fear is only in "
+        "their head: the cards cannot know that. Acknowledge the worry and suggest checking how "
+        "things actually are.\n"
         "- Never state events in the seeker's life that they did not mention (illness of a "
         "relative, past fights, their job). Phrase gently: 'this card may reflect...', "
         "'perhaps...'.\n"
@@ -88,12 +104,20 @@ _SECTIONS: dict[str, dict[str, tuple[tuple[str, str], ...]]] = {
     },
     "yes_no": {
         "ru": (
-            ("⚡ Ответ", "сначала чётко ДА, НЕТ или ДА/НЕТ ПРИ УСЛОВИИ и суть в одном предложении"),
+            (
+                "⚡ Ответ",
+                "сначала чётко ДА, НЕТ или ДА/НЕТ ПРИ УСЛОВИИ и суть в одном предложении; "
+                "для вопросов без вердикта не пиши ДА или НЕТ, а скажи, что карта это не решает",
+            ),
             ("🃏 Почему так", "как карта и её положение приводят к этому ответу"),
             ("🧭 Что сделать", "один конкретный следующий шаг"),
         ),
         "en": (
-            ("⚡ Verdict", "a clear YES, NO, or CONDITIONAL YES/NO plus a one-sentence essence"),
+            (
+                "⚡ Verdict",
+                "a clear YES, NO, or CONDITIONAL YES/NO plus a one-sentence essence; for "
+                "no-verdict questions write no YES or NO and say the card cannot settle it",
+            ),
             ("🃏 Card Meaning", "how this card and orientation drive that answer"),
             ("🧭 Practical Advice", "1 concrete next step"),
         ),

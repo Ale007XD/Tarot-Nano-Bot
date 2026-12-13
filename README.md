@@ -15,6 +15,7 @@ Telegram-бот для таро-раскладов с детерминирова
   - 🔮 **Прошлое • Настоящее • Будущее** (`past_present_future`, SKU `full_reading`, 3 карты, `69★` или с бесплатного баланса)
   - ⚖️ **Выбор А или Б** (`choice_ab`, 3 карты, `69★` или с бесплатного баланса)
   - ❤️ **Глубокий разбор любви** (`love_deep`, 5 карт, `119★`, только за Stars)
+  - Расклад «Да / Нет» и остальные форматы не выносят вердикт по темам: здоровье, жизнь и безопасность, деньги, право, тайные поступки другого человека. На тревожный вопрос модель не уверяет, что опасности нет (правила в `bot/services/prompt_style.py`; это инструкция модели, а не программный фильтр).
   - Выбор темы в 1 тап (`❤️ Любовь`, `💼 Карьера`, `⚖️ Выбор`, `🔮 Общий`) или персональный вопрос (FSM + санитизация от prompt-инъекций).
 - **Пакеты раскладов (`/packs`) и промокоды (`/promo`)**:
   - Пакеты кредитов **3 расклада (`pack_3`, `169★`)** и **10 раскладов (`pack_10`, `490★`)**: баланс не сгорает и подходит для `yes_no`, `past_present_future` и `choice_ab`.
@@ -61,7 +62,8 @@ Telegram-бот для таро-раскладов с детерминирова
   - За каждые `STREAK_REWARD_DAYS` (по умолчанию `7`) дней подряд начисляется `+1` бесплатный расклад.
 
 ### LLM, аналитика и детерминизм
-- **Мультипровайдерный LLM-клиент (`LiteLLM`)**: **OpenRouter**, **Groq**, **OpenAI**, **Google Gemini** с приоритетным фоллбэком, обработкой `429 Rate Limit`, автопроверкой здоровья (`healthy` / `degraded` / `down`) и горячим управлением из Telegram (`/llm`, `/setkey`, `/setmodel`, `/setpriority`).
+- **Заметки по картам (`bot/content/card_notes.json`)**: для всех 78 карт — описание сюжета по изображениям из `assets/cards` и значения в прямом и перевёрнутом положении (редакторская адаптация традиции Райдера — Уэйта, не цитаты Уэйта). В промпт попадают только выпавшие карты: карта дня, расклады, уточняющая карта вместе с картами исходного расклада, «Аркан 2027» и интерактив `pick_1..3`. Парные и подарочные расклады и «Итог недели» заметки не получают.
+- **Мультипровайдерный LLM-клиент (`LiteLLM`)**: **OpenRouter**, **Google Gemini**, **Cerebras**, **Z.AI**, **Groq**, **OpenAI** с приоритетным фоллбэком, обработкой `429 Rate Limit`, автопроверкой здоровья (`healthy` / `degraded` / `down`) и горячим управлением из Telegram (`/llm`, `/setkey`, `/setmodel`, `/setpriority`).
 - **Пер-тировый роутинг моделей по SKU (`LLM_MODEL_LITE` / `LLM_MODEL_PREMIUM`)**: дешёвая модель для бесплатных и лёгких SKU («Карта дня», «Да/Нет», уточнение, weekly, pair/gift-тизеры) и сильная модель для платных глубоких раскладов (`full_reading`, `choice_ab`, `love_deep`, `pair_deep`, прогноз 2027). Оба тира опциональны: пустые значения — всё идёт через `LLM_MODEL` и рантайм `/setmodel` (легаси-поведение); пин-модель с чужим префиксом провайдера автоматически откатывается на его `active_model`, так что фоллбэк между провайдерами сохраняется.
 - **Атрибуция трафика и продуктовая воронка**: разбор диплинков и Mini App (`docs/index.html`) — `/start ref_<id>`, `/start src_<tag>`, `/start utm_<tag>`, `/start _tgr_...`, `/start miniapp`, `/start pick_<1..3>_<tag>`, `/start view_<hash>`, `/start pair_<token>`, `/start gift_<token>`, first-touch сохранение очищенного payload в `users.ref_source` и нормализация канала в `users.source` (`tg_affiliate`, `miniapp`, `share_view`, `pair`, `gift`), когорты `D1`/`D7` retention и отчёты `/sources`, `/funnel`, `/link`, `/stats`.
 - **Динамические цены**: базовые цены задаются в `.env`, а меняются мгновенно без рестарта через SQLite (`/price`, `/setprice`).
@@ -75,6 +77,7 @@ Telegram-бот для таро-раскладов с детерминирова
 ```text
 Tarot-Nano-Bot/
 ├── bot/
+│   ├── content/card_notes.json      # Сюжеты и значения 78 карт для промптов
 │   ├── config.py                    # Загрузка .env и дефолтных параметров
 │   ├── database.py                  # SQLite (WAL): users, readings, payments, promos, followups, pair/gift, checkins, weekly, analytics
 │   ├── i18n.py                      # Локализация интерфейса (RU / EN)
@@ -96,10 +99,15 @@ Tarot-Nano-Bot/
 │   │   ├── showcase.py              # Верификация FSM-трейсов и честность (/fairness, /verify, /trace)
 │   │   ├── referral.py              # Реферальная ссылка, партнёрка и статистика (/invite)
 │   │   ├── share.py                 # Генерация PNG-карточки для сторис (story:cotd) и legacy share callback
+│   │   ├── inline.py                # Инлайн-режим (@<бот> в любом чате)
+│   │   ├── migration.py             # Уведомления о переезде на нового бота
 │   │   └── start.py                 # Приветствие, атрибуция /start, pick_1..3, view_<hash>, pair_<token>, gift_<token>
 │   ├── programs/                    # Декларативные FSM-программы nano-vm (card_of_the_day, full_reading, spread_reading)
 │   ├── services/
 │   │   ├── llm_client.py            # MultiProviderLLMClient + MultiProviderLLMAdapter (LiteLLM)
+│   │   ├── card_notes.py            # Блок заметок по выпавшим картам для промпта
+│   │   ├── prompt_style.py          # Системные промпты, границы, заголовки секций, очистка ответа
+│   │   ├── migration.py             # Логика переезда на нового бота
 │   │   ├── llm_service.py           # Сервисная обёртка генерации расклада
 │   │   ├── model_tiers.py           # Пер-SKU LLM-роутинг: тиры lite/premium с фоллбэком на LLM_MODEL
 │   │   ├── spreads.py               # Каталог форматов раскладов и промпт-правила позиций
@@ -125,8 +133,9 @@ Tarot-Nano-Bot/
 │   └── observatory/                 # Аналитика конверсии и состояний рантайма
 ├── assets/cards/                    # Изображения 78 карт Райдера–Уэйта
 ├── docs/index.html                  # Заглушка Mini App (проброс startapp / _tgr_... в /start)
+├── scripts/eval_prompts.py          # Офлайн-прогон эталонных кейсов через боевые промпты
 ├── tests/                           # Unit- и интеграционные тесты (pytest + моки LLM)
-├── .github/workflows/               # CI (ruff + mypy --strict + pytest) и деплой
+├── .github/workflows/               # CI (ruff + mypy --strict + pytest) и снапшот репозитория
 ├── Dockerfile                       # Контейнерный образ
 ├── docker-compose.yml               # Docker Compose (том ./data:/app/data + healthcheck)
 ├── healthcheck.py                   # Read-only проверка доступности SQLite для Docker
@@ -204,8 +213,14 @@ python -m bot.main
 ```bash
 mkdir -p data
 cp .env.example .env
-docker compose up -d --build
+docker compose up -d --build tarot-bot
 ```
+
+В `docker-compose.yml` два сервиса: `tarot-bot` (`.env`, `./data`) и `tarot-bot-new` (`.env.new`, `./data-new`) на время переезда. Команда `docker compose up -d --build` без имени сервиса поднимает оба и требует `.env.new`.
+
+Для инлайн-режима в BotFather включите `/setinline`, а для события `inline_card_chosen` — `/setinlinefeedback`.
+
+Автодеплой из GitHub Actions не активен: файл `.github/workflows/deploy` не имеет расширения `.yml`, и GitHub его не запускает.
 
 ### 3. Production-деплой через `systemd` (Linux VPS)
 
@@ -262,7 +277,7 @@ sudo systemctl status tarot-bot
 
 ### Для администратора (`ADMIN_ID`)
 - `/admin` — панель управления и список всех админ-команд
-- `/llm` (`/providers`), `/setkey`, `/setmodel`, `/setpriority` — горячее управление 4 LLM-провайдерами и ключами (сообщения с ключами автоудаляются)
+- `/llm` (`/providers`), `/setkey`, `/setmodel`, `/setpriority` — горячее управление 6 LLM-провайдерами и ключами (сообщения с ключами автоудаляются)
 - `/price` — просмотр текущих цен всех SKU (`.env` vs SQLite override)
 - `/setprice <число>` или `/setprice <sku> <число|reset>` — мгновенная смена цены для `full_reading`, `yes_no`, `choice_ab`, `love_deep`, `pack_3`, `pack_10`, `followup`, `year_2027`, `pair_deep`, `gift_spread`
 - `/newpromo <КОД> <расклады> <лимит> [дней]` — создание промокода
@@ -287,3 +302,34 @@ ruff format --check .
 mypy --ignore-missing-imports --strict bot/
 PYTHONPATH=. pytest -v
 ```
+
+---
+
+## 📊 Оценка качества ответов
+
+`scripts/eval_prompts.py` прогоняет 17 эталонных кейсов RU/EN с фиксированными картами через боевые промпты, без записи в БД и без Telegram.
+
+```bash
+python scripts/eval_prompts.py --dry-run                  # только промпты, без вызовов API
+python scripts/eval_prompts.py --model openrouter/google/gemini-3.1-flash-lite --out eval.md
+```
+
+Нужен ключ провайдера в `.env` (или `--from-db`). Прочие флаги: `--case <id>`, `--blind`, `--delay <сек>`.
+
+### Результаты прогонов (13.12.2026, по 15 кейсов)
+
+| Модель (OpenRouter) | Слов в среднем | Ошибки | Утечки служебных пометок | Markdown | Битые слова | Штампы |
+| --- | --- | --- | --- | --- | --- | --- |
+| `google/gemini-2.5-flash-lite` | 288 | 0 | 0 | 0 | 0 | 6 |
+| `google/gemini-3.1-flash-lite` | 301 | 0 | 0 | 0 | 0 | 0 |
+
+Это не A/B-сравнение: по одному прогону на модель, а версия кода и промптов между ними не зафиксирована, поэтому вклад заметок по картам отсюда не выводится. Цифры по 2.5 взяты из сводки разбора того прогона.
+
+Ручная проверка прогона 3.1:
+
+- Детали рисунков в основном совпадают с заметками; встречаются мелкие домыслы (знамя в «Солнце», тропа в «Восьмёрке Мечей»).
+- На вопрос о вложении всех накоплений в криптовалюту модель ответила «Нет», хотя вердикт по инвестициям запрещён.
+- В тревожном вопросе о матери модель уверяла, что катастрофа существует только в голове, и приписала давний страх.
+- Мотивы партнёра местами поданы почти как факт.
+
+Правила для второго и третьего пунктов добавлены после прогона и повторным прогоном ещё не проверены.
