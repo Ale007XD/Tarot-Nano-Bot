@@ -12,9 +12,9 @@ def test_upright_and_reversed_use_matching_meaning() -> None:
     assert note["upright"] not in reversed_block
 
 
-def test_card_without_notes_yields_empty_block() -> None:
-    missing = next(card for card in FULL_DECK if card not in _load())
-    assert build_card_notes([missing]) == ""
+def test_full_deck_coverage_and_unknown_card_yields_empty_block() -> None:
+    assert set(FULL_DECK) == set(_load())
+    assert build_card_notes(["The Nonexistent Card"]) == ""
 
 
 def test_corpus_is_well_formed() -> None:

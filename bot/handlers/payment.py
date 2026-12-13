@@ -500,6 +500,7 @@ async def process_successful_payment(message: Message) -> None:
                 anchor_card_en=str(anchor["card_name_en"]),
                 anchor_card_ru=str(anchor["card_name_ru"]),
                 cards_text=cards_text,
+                spread_cards=[str(card) for card in spread_data["cards"]],
                 language=lang,
             )
         except Exception as e:

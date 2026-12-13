@@ -7,9 +7,11 @@ import hashlib
 import logging
 import random
 import re
+from collections.abc import Sequence
 from typing import Any
 
 from bot import config as bot_config
+from bot.services.card_notes import build_card_notes
 from bot.services.llm_client import Message, llm_client
 from bot.services.model_tiers import TIER_LITE, model_for_sku, model_for_tier
 from bot.services.prompt_style import clean_llm_output, sections_block, system_prompt
@@ -201,7 +203,8 @@ async def generate_arcana_2027_teaser(
     norm_lang = normalize_lang(language)
     prompt = (
         f"A user whose birth day & month is {dob_mmdd} unlocked their personal Major Arcana "
-        f"for {ARCANA_YEAR}: {card_name_en} ({card_name_ru}).\n\n"
+        f"for {ARCANA_YEAR}: {card_name_en} ({card_name_ru}).\n"
+        f"{build_card_notes([card_name_en])}\n"
         "Write one vivid, grounded preview paragraph (70-110 words) highlighting the core theme "
         "of their 2027 year and one practical reflection point.\n"
         "Rules: no section headers, no guaranteed wealth/love promises.\n"
@@ -239,6 +242,7 @@ async def generate_year_2027_forecast(
     anchor_card_en: str,
     anchor_card_ru: str,
     cards_text: str,
+    spread_cards: Sequence[str] = (),
     language: str = "ru",
 ) -> str:
     """Generate the full 4-sphere 2027 yearly Tarot forecast (raises on LLM failure)."""
@@ -247,7 +251,8 @@ async def generate_year_2027_forecast(
         f"Prepare a personal {ARCANA_YEAR} yearly forecast.\n\n"
         f"Birth Day & Month: {dob_mmdd}\n"
         f"Anchor 2027 Major Arcana: {anchor_card_en} ({anchor_card_ru})\n"
-        f"4-Sphere Spread Cards:\n{cards_text}\n\n"
+        f"4-Sphere Spread Cards:\n{cards_text}\n"
+        f"{build_card_notes([anchor_card_en, *spread_cards])}\n"
         "Deliver a structured, practical 2027 forecast (~340-460 words). "
         "If a card is marked (Reversed), interpret its inward lesson, delay, "
         "boundary, or obstacle thoughtfully — never as doom.\n\n"
@@ -276,7 +281,8 @@ async def generate_pick_card_insight(
     """Generate concise Pick-a-Card channel reading insight (with safe fallback)."""
     norm_lang = normalize_lang(language)
     prompt = (
-        f"A reader picked Card #{slot} from a social interactive post and drew: {card_name}.\n\n"
+        f"A reader picked Card #{slot} from a social interactive post and drew: {card_name}.\n"
+        f"{build_card_notes([card_name])}\n"
         "Write 90-135 words.\n"
         f"{sections_block('pick_card', norm_lang)}\n"
         f"Respond strictly in {language_instruction(norm_lang)}."
