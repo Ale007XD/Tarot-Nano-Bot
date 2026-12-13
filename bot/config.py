@@ -73,6 +73,10 @@ VALUE_FIRST_TEASER_ENABLED: bool = os.getenv(
 # Production hardening (per-user LLM rate limiting & rotating log file)
 LLM_RATE_LIMIT_MAX: int = _int_env("LLM_RATE_LIMIT_MAX", 5, minimum=1)
 LLM_RATE_LIMIT_WINDOW_SECONDS: int = _int_env("LLM_RATE_LIMIT_WINDOW_SECONDS", 60, minimum=1)
+# Inline mode throttle: inline queries are public (any chat can summon the bot),
+# so they get their own pool, separate from the expensive LLM flows.
+INLINE_RATE_LIMIT_MAX: int = _int_env("INLINE_RATE_LIMIT_MAX", 20, minimum=1)
+INLINE_RATE_LIMIT_WINDOW_SECONDS: int = _int_env("INLINE_RATE_LIMIT_WINDOW_SECONDS", 60, minimum=1)
 LOG_FILE: str = os.getenv("LOG_FILE", "bot.log").strip() or "bot.log"
 LOG_MAX_BYTES: int = _int_env("LOG_MAX_BYTES", 5 * 1024 * 1024, minimum=65536)
 LOG_BACKUP_COUNT: int = _int_env("LOG_BACKUP_COUNT", 3, minimum=1)

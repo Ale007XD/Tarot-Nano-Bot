@@ -10,7 +10,7 @@ from dataclasses import dataclass
 
 from bot import config as bot_config
 
-__all__ = ["GuardDecision", "UserRequestGuard", "llm_guard"]
+__all__ = ["GuardDecision", "UserRequestGuard", "llm_guard", "inline_guard"]
 
 
 @dataclass(frozen=True)
@@ -110,3 +110,11 @@ class UserRequestGuard:
 
 
 llm_guard = UserRequestGuard()
+
+# Public inline queries (any chat can summon the bot via @<username>): cheap to answer
+# (no LLM call) but must be throttled separately so a flood of group taps cannot
+# crowd the Telegram API or be used as a probing vector.
+inline_guard = UserRequestGuard(
+    max_requests=max(1, int(getattr(bot_config, "INLINE_RATE_LIMIT_MAX", 20))),
+    window_seconds=max(1, int(getattr(bot_config, "INLINE_RATE_LIMIT_WINDOW_SECONDS", 60))),
+)

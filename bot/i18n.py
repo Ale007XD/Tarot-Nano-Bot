@@ -54,6 +54,14 @@ _TEXTS: dict[str, dict[str, str]] = {
             "else are already there."
         ),
         "btn_migration_open": "🚀 Open the new bot",
+        # inline mode (@<bot> in any chat)
+        "inline_pick_title": "🃏 Card of Fate #{slot}",
+        "inline_pick_description": "The deck is already shuffling — reveal yours in the bot",
+        "inline_msg": '<b>🃏 Card of Fate</b>\n\n<a href="{url}">Tap to reveal yours</a>',
+        "inline_arcana_title": "✨ Major Arcana 2027",
+        "inline_arcana_description": "Your personal card of the year — free in the bot",
+        "inline_arcana_msg": '<b>✨ Major Arcana 2027</b>\n\n<a href="{url}">Reveal your year card</a>',
+        "inline_switch_pm": "🚀 Open the bot",
         "topic_picker_title": (
             "🔮 What would you like to explore in your Full Reading?\n\n"
             "Pick a topic in one tap or ask your own question:"
@@ -498,6 +506,14 @@ _TEXTS: dict[str, dict[str, str]] = {
             "Жмите кнопку ниже — расклады, карта дня и всё остальное уже там."
         ),
         "btn_migration_open": "🚀 Открыть новый бот",
+        # инлайн-режим (@<бот> в любом чате)
+        "inline_pick_title": "🃏 Карта судьбы №{slot}",
+        "inline_pick_description": "Колода уже тасуется — открой свою в боте",
+        "inline_msg": '<b>🃏 Карта судьбы</b>\n\n<a href="{url}">Открыть свою карту</a>',
+        "inline_arcana_title": "✨ Аркан 2027 года",
+        "inline_arcana_description": "Личная карта года — бесплатно в боте",
+        "inline_arcana_msg": '<b>✨ Аркан 2027 года</b>\n\n<a href="{url}">Открыть карту года</a>',
+        "inline_switch_pm": "🚀 Открыть бота",
         "topic_picker_title": (
             "🔮 На что делаем полный расклад?\n\n"
             "Выберите тему в одно нажатие или задайте свой вопрос:"

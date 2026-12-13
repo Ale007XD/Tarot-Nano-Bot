@@ -19,6 +19,7 @@ from bot.handlers import (
     feedback,
     followup,
     history,
+    inline,
     lang,
     migration,
     payment,
@@ -96,6 +97,7 @@ async def main() -> None:
     dp.include_router(migration.router)
     dp.include_router(admin.router)
     dp.include_router(start.router)
+    dp.include_router(inline.router)
     dp.include_router(lang.router)
     dp.include_router(history.router)
     dp.include_router(showcase.router)
