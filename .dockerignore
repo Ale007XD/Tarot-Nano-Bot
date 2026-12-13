@@ -7,37 +7,47 @@ __pycache__/
 env/
 venv/
 .venv/
+env.bak/
+venv.bak/
 pip-log.txt
 pip-delete-this-directory.txt
 
-# --- Docker & Environment ---
+# --- Git и секреты ---
+.git/
+.gitlab-ci.yml
 .env
 .env.*
-!.env.example
-docker-compose.override.yml
-# Если используете локальные БД в контейнерах:
-*.sqlite3
-*.sqlite3-journal
+data/
+data-new/
+*.pem
 
-# --- IDE & OS ---
-.vscode/
+# --- IDE и ОС ---
 .idea/
+.vscode/
+*.swp
+*.swo
 .DS_Store
 Thumbs.db
 
-# --- Logs & Temp ---
-*.log
-logs/
-temp/
+# --- Тесты и документация (часто занимают много места) ---
+tests/
+test/
+docs/
+*.md
+README*
+LICENSE
 
-# Патчи
-patches/
-# Database & runtime data
-tarot.db
-*.db-wal
-*.db-shm
-data/
-data-new/
-A.md
-C.md
-scripts/pair.py
+# --- Архивы и бинарники (чтобы случайно не затянуть в билд) ---
+*.tar
+*.tar.gz
+*.zip
+*.whl
+*.exe
+*.dll
+*.so
+
+# --- Actions Runner (строгие правила) ---
+# Игнорируем папку и всё её содержимое рекурсивно
+actions-runner
+actions-runner/**
+_work/

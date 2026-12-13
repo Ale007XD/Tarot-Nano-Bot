@@ -38,3 +38,12 @@ tarot.db
 *.db-shm
 data/
 data-new/
+
+# Eval runs (local)
+A.md
+C.md
+pairs.md
+pairs.key.txt
+eval*.md
+eval*.key.txt
+scripts/pair.py
