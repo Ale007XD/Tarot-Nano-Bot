@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from bot.services.card_notes import _load, build_card_notes
+from bot.services.followup import build_followup_prompt
 from bot.tools.tarot_tools import FULL_DECK, draw_custom_spread
 
 
@@ -28,3 +29,19 @@ def test_draw_tool_exposes_notes_separately_from_history_text() -> None:
     result = draw_custom_spread(spread_type="past_present_future")
     assert "card_notes" in result
     assert "Scene:" not in str(result["cards_text"])
+
+
+def test_followup_prompt_has_notes_for_clarifier_and_parent_cards() -> None:
+    prompt = build_followup_prompt(
+        parent_spread="past_present_future",
+        parent_cards="Past: The Hermit (Reversed)\nPresent: Two of Pentacles\nFuture: The Star",
+        parent_interpretation="",
+        clarifier_card="Ace of Wands (Reversed)",
+        question=None,
+    )
+    notes = _load()
+    for name in ("The Hermit", "Ace of Wands"):
+        assert notes[name]["reversed"] in prompt
+        assert notes[name]["upright"] not in prompt
+    for name in ("Two of Pentacles", "The Star"):
+        assert notes[name]["upright"] in prompt
