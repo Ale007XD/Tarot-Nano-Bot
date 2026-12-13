@@ -1,0 +1,164 @@
+{
+  "_meta": {
+    "deck": "Rider-Waite-Smith, images in assets/cards",
+    "scene": "Described from the deck images",
+    "meanings": "Editorial adaptation of the RWS tradition (A. E. Waite, The Pictorial Key to the Tarot, and later usage). Not verbatim Waite."
+  },
+  "cards": {
+    "The Fool": {
+      "scene": "A young traveller in a flowered tunic steps toward a cliff edge, face turned to the sky, a white rose in one hand and a bundle on a staff over the shoulder; a small white dog leaps at the heels.",
+      "upright": "a fresh start, openness, trust before knowing the outcome",
+      "reversed": "hesitation or carelessness; a step not thought through"
+    },
+    "The Magician": {
+      "scene": "A figure in a red cloak raises a white wand with one hand and points to the ground with the other; a cup, sword and pentacle lie on the table, a lemniscate hovers above the head, roses and lilies grow around.",
+      "upright": "skill and will; the means are already at hand; turning intention into action",
+      "reversed": "scattered or unused ability; words that outrun action; possible manipulation"
+    },
+    "The Lovers": {
+      "scene": "A naked man and woman stand apart under a great winged angel; behind her a fruit tree with a serpent, behind him a tree of flames, a mountain between them; she looks up at the angel, he looks at her.",
+      "upright": "attraction and a choice made with the whole self; honesty between two people",
+      "reversed": "misalignment of values; a choice postponed or made half-heartedly"
+    },
+    "The Chariot": {
+      "scene": "An armoured charioteer with a wand stands in a stone chariot under a starry canopy; a black sphinx and a white sphinx rest in front; there are no reins; a walled city lies behind.",
+      "upright": "direction and self-command; holding opposing forces on one course",
+      "reversed": "pulled two ways; force without direction; a stalled advance"
+    },
+    "The Hermit": {
+      "scene": "An old man in a grey hooded cloak stands on a snowy height, holding up a lantern with a six-pointed star and leaning on a yellow staff, head bowed.",
+      "upright": "stepping back to think; searching for one's own answer; patient guidance",
+      "reversed": "isolation or avoidance; refusing advice; caution that has become fear"
+    },
+    "Justice": {
+      "scene": "A crowned figure in red sits between two pillars before a purple veil, an upright sword in one hand and balanced scales in the other.",
+      "upright": "fairness, facts weighed honestly, consequences that match actions",
+      "reversed": "bias or one-sided judgement; a matter that stays unresolved"
+    },
+    "Death": {
+      "scene": "A skeleton in black armour rides a white horse carrying a black banner with a white rose; a king lies fallen, a bishop pleads, a woman turns away and a child looks up; a sun rises between two towers.",
+      "upright": "an ending that makes room for what comes next; letting a finished stage go",
+      "reversed": "holding on to what is over; a change that is delayed"
+    },
+    "Temperance": {
+      "scene": "A winged angel pours liquid between two cups, one foot on land and one in a pool; irises grow nearby and a path leads to a shining height.",
+      "upright": "patient blending, measure, finding a workable proportion",
+      "reversed": "excess or impatience; parts that do not yet mix"
+    },
+    "The Devil": {
+      "scene": "A horned, bat-winged figure sits on a block, one hand raised; a naked man and woman stand below, loosely chained by the neck to the block.",
+      "upright": "attachment, habit or temptation that limits freedom, though the chains are loose",
+      "reversed": "starting to see the hold and loosen it; or denying it exists"
+    },
+    "The Tower": {
+      "scene": "Lightning knocks a crown off a tall tower on a crag; flames burst from the windows and two figures fall headfirst against a black sky.",
+      "upright": "a sudden break in a structure that was not sound; truth coming out",
+      "reversed": "a shake-up delayed or felt inwardly; patching what needs rebuilding"
+    },
+    "The Star": {
+      "scene": "A naked woman kneels with one knee on land and a foot on the water, pouring from two jugs into the pool and onto the ground; one large star and seven small ones shine; a bird sits in a tree.",
+      "upright": "hope, calm recovery, openness after difficulty",
+      "reversed": "discouragement; doubting one's own prospects"
+    },
+    "The Moon": {
+      "scene": "A moon with a face hangs between two towers; a dog and a wolf howl at it and a crayfish crawls out of a pool where a path begins.",
+      "upright": "uncertainty, imagination and fears that blur what is real",
+      "reversed": "fog starting to lift; or self-deception that persists"
+    },
+    "The Sun": {
+      "scene": "A naked child with open arms rides a white horse, a long red banner flying; behind are a stone wall with sunflowers and a large sun with a face.",
+      "upright": "clarity, warmth, plain joy and vitality",
+      "reversed": "joy that is dimmed or delayed; forced optimism"
+    },
+    "The World": {
+      "scene": "A dancer draped in a purple scarf, a wand in each hand, moves inside a laurel wreath; the heads of a human, an eagle, a bull and a lion fill the corners.",
+      "upright": "completion, a whole cycle brought together",
+      "reversed": "a loose end; a finish that is close but not closed"
+    },
+    "Five of Wands": {
+      "scene": "Five young men brandish long staves against one another in a jumble; nobody appears wounded.",
+      "upright": "rivalry, friction, many voices competing",
+      "reversed": "conflict avoided or turned inward; petty quarrels that drag on"
+    },
+    "Six of Wands": {
+      "scene": "A rider wearing a laurel wreath carries a staff with a second wreath; people on foot walk alongside with raised staves.",
+      "upright": "recognition, a success others can see",
+      "reversed": "waiting for approval; doubts behind a public win"
+    },
+    "Ten of Wands": {
+      "scene": "A man bends forward, clutching ten heavy staves that block his view, walking toward a town.",
+      "upright": "too much carried at once; responsibility close to its destination",
+      "reversed": "setting part of the load down; or refusing to share it"
+    },
+    "Two of Cups": {
+      "scene": "A woman and a man face each other, exchanging cups; above them rises a caduceus topped by a winged lion head.",
+      "upright": "mutual feeling, agreement, meeting as equals",
+      "reversed": "imbalance or a misunderstanding between two people"
+    },
+    "Four of Cups": {
+      "scene": "A young man sits cross-armed under a tree, facing three cups on the grass; a hand from a cloud offers a fourth that he does not take.",
+      "upright": "apathy or discontent; an offer going unnoticed",
+      "reversed": "interest returning; readiness to look at something new"
+    },
+    "Five of Cups": {
+      "scene": "A figure in a black cloak stands head bowed over three spilled cups; two cups stand upright behind; a river, a bridge and a house lie beyond.",
+      "upright": "regret over a loss while something still remains",
+      "reversed": "beginning to turn toward what is left; return or reconnection"
+    },
+    "Six of Cups": {
+      "scene": "In a courtyard with old houses, a child holds out a cup filled with white flowers to a smaller child; other flower-filled cups stand around.",
+      "upright": "memory, the past returning, simple kindness",
+      "reversed": "moving on from the past; or being stuck in nostalgia"
+    },
+    "Seven of Cups": {
+      "scene": "A dark silhouette faces seven cups floating in clouds, holding a head, a shrouded figure, a snake, a castle, jewels, a wreath and a dragon.",
+      "upright": "many tempting options, some of them illusions",
+      "reversed": "the picture narrowing; choosing, or clinging to one fantasy"
+    },
+    "Queen of Cups": {
+      "scene": "A crowned woman on a throne at the water's edge, decorated with cherubs, gazes closely at an ornate lidded cup.",
+      "upright": "empathy, intuition, attention to feelings",
+      "reversed": "feelings that overwhelm or are hidden; blurred boundaries"
+    },
+    "Two of Swords": {
+      "scene": "A blindfolded woman in white sits on a stone bench, arms crossed, balancing two swords; behind her are water with rocks and a crescent moon.",
+      "upright": "a standoff; a decision held in suspense to keep the peace",
+      "reversed": "the deadlock breaking; information that can no longer be ignored"
+    },
+    "Eight of Swords": {
+      "scene": "A blindfolded woman, loosely bound, stands among eight swords planted in wet ground; a castle sits on a cliff behind.",
+      "upright": "feeling trapped, with limits partly built from fear",
+      "reversed": "finding a way out; seeing options again"
+    },
+    "Nine of Swords": {
+      "scene": "A person sits up in bed, face in hands, nine swords hanging across the black wall; the quilt carries roses and astrological signs.",
+      "upright": "worry and sleepless thoughts that loom larger at night",
+      "reversed": "anxiety easing or being kept hidden; a reason to share it"
+    },
+    "Knight of Swords": {
+      "scene": "An armoured knight charges on a white horse, sword raised, against torn clouds and bent trees.",
+      "upright": "speed, directness, pushing ahead with an argument",
+      "reversed": "haste, sharp words, a charge without a plan"
+    },
+    "Four of Pentacles": {
+      "scene": "A crowned man sits hugging one pentacle, another on his crown and one under each foot; a city stands behind him.",
+      "upright": "holding tight to security and control",
+      "reversed": "loosening the grip; or fear of loss growing stronger"
+    },
+    "Five of Pentacles": {
+      "scene": "Two ragged people, one on crutches, pass through falling snow beneath a lit stained-glass window.",
+      "upright": "hardship and feeling left outside, with shelter perhaps close by",
+      "reversed": "slow recovery; accepting help"
+    },
+    "Eight of Pentacles": {
+      "scene": "A craftsman on a bench hammers a design into a pentacle; finished ones hang on a post beside him and one lies on the ground.",
+      "upright": "practice, careful work, building skill",
+      "reversed": "routine without purpose; cut corners or perfectionism"
+    },
+    "Ten of Pentacles": {
+      "scene": "Under an archway an old man in a richly patterned robe sits with two dogs; a couple and a child stand nearby, a town behind.",
+      "upright": "lasting stability, family, what is passed on",
+      "reversed": "family or property tensions; security that feels shaky"
+    }
+  }
+}

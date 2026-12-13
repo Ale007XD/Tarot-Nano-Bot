@@ -22,7 +22,8 @@ CARD_OF_THE_DAY: Program = Program(
             type=StepType.LLM,
             system="$system_prompt",
             prompt=(
-                "Card of the Day: $draw_card.output.card_name\n\n"
+                "Card of the Day: $draw_card.output.card_name\n"
+                "$draw_card.output.card_notes\n"
                 "Write a vivid, specific daily reading for the seeker (~110-145 words).\n"
                 "$day_format\n\n"
                 "Respond strictly in $language."

@@ -161,6 +161,7 @@ def lint(text: str) -> dict[str, int]:
 async def _run_case(case: Case, model: str | None) -> str:
     """Run one case through the same program or service the bot uses."""
     from bot import vm_runner
+    from bot.services.card_notes import build_card_notes
     from bot.services.followup import generate_followup_reading
     from bot.services.spreads import get_spread
 
@@ -175,12 +176,17 @@ async def _run_case(case: Case, model: str | None) -> str:
         )
 
     def draw_single(**_: Any) -> dict[str, Any]:
-        return {"card_name": case.cards[0], "card_index": 0, "execution_date": "2027-01-01"}
+        return {
+            "card_name": case.cards[0],
+            "card_notes": build_card_notes(case.cards[:1]),
+            "card_index": 0,
+            "execution_date": "2027-01-01",
+        }
 
     def draw_spread(**_: Any) -> dict[str, Any]:
         positions = get_spread(case.spread).positions_en
         text = "\n".join(f"{pos}: {card}" for pos, card in zip(positions, case.cards, strict=True))
-        return {"cards_text": text}
+        return {"cards_text": text, "card_notes": build_card_notes(case.cards)}
 
     stubs: dict[str, Callable[..., Any]] = {
         "draw_deterministic_card": draw_single,

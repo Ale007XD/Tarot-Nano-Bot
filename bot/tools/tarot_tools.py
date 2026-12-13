@@ -7,6 +7,7 @@ import random
 from datetime import date
 from pathlib import Path
 
+from bot.services.card_notes import build_card_notes
 from bot.services.spreads import get_spread
 
 # ---------------------------------------------------------------------------
@@ -139,6 +140,7 @@ def draw_deterministic_card(
     return {
         "card_index": card_index,
         "card_name": card_name,
+        "card_notes": build_card_notes([card_name]),
         "card_file": CARD_FILES[card_index],
         "execution_date": today,
         "algorithm": "SHA-256",
@@ -166,6 +168,7 @@ def draw_three_card_spread(**kwargs: object) -> dict[str, object]:
         "cards_text": f"Past: {cards[0]}\nPresent: {cards[1]}\nFuture: {cards[2]}",
         "card_indices": drawn_indices,
         "card_files": card_files,
+        "card_notes": build_card_notes(cards),
     }
 
 
@@ -193,4 +196,5 @@ def draw_custom_spread(
         "cards_text": cards_text,
         "card_indices": drawn_indices,
         "card_files": card_files,
+        "card_notes": build_card_notes(cards),
     }
