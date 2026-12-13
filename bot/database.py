@@ -240,6 +240,14 @@ async def init_db() -> None:
             "CREATE INDEX IF NOT EXISTS idx_payments_user_id ON payments(user_id, created_at DESC)"
         )
 
+        await db.execute("""
+            CREATE TABLE IF NOT EXISTS terms_acceptance(
+                user_id     INTEGER PRIMARY KEY,
+                version     INTEGER NOT NULL,
+                accepted_at INTEGER NOT NULL DEFAULT (unixepoch())
+            )
+        """)
+
         # Transient user topic & custom question preserved while Stars invoice is open
         await db.execute("""
             CREATE TABLE IF NOT EXISTS pending_questions(
@@ -1177,6 +1185,36 @@ async def update_payment_status(
         updated = (cursor.rowcount or 0) > 0
         await db.commit()
         return updated
+
+
+async def get_accepted_terms_version(user_id: int) -> int:
+    """Latest Terms version the user accepted, 0 if none."""
+    async with aiosqlite.connect(DB_PATH) as db:
+        cursor = await db.execute(
+            "SELECT version FROM terms_acceptance WHERE user_id = ?", (user_id,)
+        )
+        row = await cursor.fetchone()
+    return int(row[0]) if row is not None else 0
+
+
+async def record_terms_acceptance(user_id: int, version: int) -> None:
+    async with aiosqlite.connect(DB_PATH) as db:
+        await db.execute(
+            "INSERT OR REPLACE INTO terms_acceptance(user_id, version) VALUES(?, ?)",
+            (user_id, version),
+        )
+        await db.commit()
+
+
+async def get_processing_payments() -> list[tuple[str, int, int, str, int]]:
+    """Unfinished payments as (charge_id, user_id, amount_stars, sku, created_at)."""
+    async with aiosqlite.connect(DB_PATH) as db:
+        cursor = await db.execute(
+            "SELECT telegram_payment_charge_id, user_id, amount_stars, sku, created_at"
+            " FROM payments WHERE status = 'processing' ORDER BY created_at"
+        )
+        rows = await cursor.fetchall()
+    return [(str(r[0]), int(r[1]), int(r[2]), str(r[3]), int(r[4])) for r in rows]
 
 
 async def get_payment_by_charge_id(telegram_payment_charge_id: str) -> dict[str, Any] | None:

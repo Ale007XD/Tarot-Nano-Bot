@@ -36,6 +36,7 @@ from bot.handlers import (
 from bot.keyboards import set_bot_username
 from bot.services.broadcast import broadcast_manager
 from bot.services.ops import setup_logging
+from bot.services.payment_recovery import recover_stuck_payments
 from bot.services.reminder_scheduler import reminder_loop
 
 _USER_COMMANDS_RU = [
@@ -55,6 +56,7 @@ _USER_COMMANDS_RU = [
     BotCommand(command="invite", description="🎁 Пригласить друга (+1 расклад)"),
     BotCommand(command="fairness", description="🔐 Честная колода"),
     BotCommand(command="paysupport", description="⭐ Поддержка по оплате"),
+    BotCommand(command="terms", description="📄 Условия сервиса"),
 ]
 
 _USER_COMMANDS_EN = [
@@ -74,6 +76,7 @@ _USER_COMMANDS_EN = [
     BotCommand(command="invite", description="🎁 Invite a friend (+1 reading)"),
     BotCommand(command="fairness", description="🔐 Fair deck & verification"),
     BotCommand(command="paysupport", description="⭐ Payment support"),
+    BotCommand(command="terms", description="📄 Terms of service"),
 ]
 
 _POLLING_BACKOFF = BackoffConfig(min_delay=5.5, max_delay=30.0, factor=1.5, jitter=0.2)
@@ -129,6 +132,11 @@ async def main() -> None:
         llm_client.alert_callback = _alert_admin
     llm_client._start_health_monitor()
 
+    try:
+        await recover_stuck_payments(bot, ADMIN_ID)
+    except Exception as e:
+        logging.error("Stuck payment recovery failed: %s", e)
+
     me = await bot.get_me()
     if me.username:
         set_bot_username(me.username)
@@ -148,7 +156,6 @@ async def main() -> None:
     try:
         await dp.start_polling(
             bot,
-            drop_pending_updates=True,
             polling_timeout=25,
             backoff_config=_POLLING_BACKOFF,
         )

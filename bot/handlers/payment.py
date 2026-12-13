@@ -9,7 +9,7 @@ from typing import Any
 from aiogram import F, Router
 from aiogram.exceptions import TelegramBadRequest
 from aiogram.filters import Command
-from aiogram.types import Message, PreCheckoutQuery
+from aiogram.types import CallbackQuery, Message, PreCheckoutQuery
 from pydantic import BaseModel, Field
 
 from bot import config as bot_config
@@ -36,6 +36,7 @@ from bot.database import (
     log_analytics_event,
     mark_pair_deep_unlocked,
     record_payment_if_new,
+    record_terms_acceptance,
     save_reading,
     update_payment_status,
 )
@@ -47,6 +48,7 @@ from bot.keyboards import (
     pair_result_kb,
     share_after_payment_kb,
 )
+from bot.services import terms
 from bot.services.bundles import get_bundle
 from bot.services.followup import (
     FOLLOWUP_SKU,
@@ -56,6 +58,7 @@ from bot.services.followup import (
     parse_followup_reading_id,
 )
 from bot.services.model_tiers import model_for_sku
+from bot.services.pricing import get_price_stars
 from bot.services.seasonal_viral import (
     YEAR_2027_SKU,
     draw_arcana_2027,
@@ -151,6 +154,70 @@ async def _safe_compensate_user(user_id: int, username: str | None) -> bool:
     except Exception as e:
         logging.error(f"[Payment] auto-compensation failed for user={user_id}: {e}")
         return False
+
+
+async def _handle_failed_delivery(
+    message: Message,
+    user_id: int,
+    username: str | None,
+    charge_id: str,
+    amount_stars: int,
+    lang: str,
+) -> None:
+    """Paid but not delivered: refund Stars above the classic price, else credit a reading.
+
+    A credit is one classic reading, so it would short-change pricier SKUs. If the refund
+    call fails, the credit is still given.
+    """
+    if charge_id and message.bot and amount_stars > get_price_stars("full_reading"):
+        refunded = False
+        try:
+            refunded = (
+                await message.bot.refund_star_payment(
+                    user_id=user_id, telegram_payment_charge_id=charge_id
+                )
+                is True
+            )
+        except Exception as e:
+            logging.error(f"[Payment] auto-refund failed for charge={charge_id}: {e}")
+        if refunded:
+            await _safe_update_payment_status(charge_id, "refunded")
+            await _safe_answer(
+                message, t("err_payment_refunded", lang, charge_id=charge_id), parse_mode=None
+            )
+            return
+
+    compensated = await _safe_compensate_user(user_id, username)
+    await _safe_update_payment_status(charge_id, "compensated" if compensated else "failed")
+    err_key = "err_payment_compensated" if compensated else "err_payment_failed_with_id"
+    await _safe_answer(message, t(err_key, lang, charge_id=charge_id or "n/a"), parse_mode=None)
+
+
+@router.message(Command("terms"))
+async def cmd_terms(message: Message) -> None:
+    if not message.from_user:
+        return
+    lang = lang_from_user(message.from_user)
+    accepted = await terms.has_accepted_terms(message.from_user.id)
+    await _safe_answer(
+        message,
+        t("terms_text", lang),
+        reply_markup=None if accepted else terms.terms_keyboard(lang),
+        parse_mode=None,
+    )
+
+
+@router.callback_query(F.data == terms.ACCEPT_CALLBACK)
+async def accept_terms(callback: CallbackQuery) -> None:
+    user_id = callback.from_user.id
+    lang = lang_from_user(callback.from_user)
+    await record_terms_acceptance(user_id, terms.TERMS_VERSION)
+    send_invoice = terms.pop_pending_invoice(user_id)
+    await callback.answer(t("terms_accepted", lang))
+    if send_invoice is not None:
+        await send_invoice()
+    elif callback.bot:
+        await callback.bot.send_message(user_id, t("terms_accepted_retry", lang), parse_mode=None)
 
 
 async def _safe_get_pending_reading_context(
@@ -275,6 +342,13 @@ async def process_pre_checkout_query(pre_checkout_query: PreCheckoutQuery) -> No
         pq_currency = getattr(pre_checkout_query, "currency", None)
         if isinstance(pq_currency, str) and pq_currency != "XTR":
             raise ValueError(f"unsupported currency: {pq_currency}")
+
+        if not await terms.has_accepted_terms(payload.user_id):
+            lang = lang_from_user(from_user) if from_user else "en"
+            await pre_checkout_query.answer(
+                ok=False, error_message=t("terms_required_precheckout", lang)
+            )
+            return
 
         await pre_checkout_query.answer(ok=True)
     except Exception as e:
@@ -412,12 +486,7 @@ async def process_successful_payment(message: Message) -> None:
             )
         except Exception as e:
             logging.error(f"[Payment] generate_followup_reading after payment failed: {e}")
-            compensated = await _safe_compensate_user(user_id, username)
-            await _safe_update_payment_status(charge_id, "compensated" if compensated else "failed")
-            err_key = "err_payment_compensated" if compensated else "err_payment_failed_with_id"
-            await _safe_answer(
-                message, t(err_key, lang, charge_id=charge_id or "n/a"), parse_mode=None
-            )
+            await _handle_failed_delivery(message, user_id, username, charge_id, amount_stars, lang)
             return
 
         raw_fu_id: object = await save_reading(
@@ -505,12 +574,7 @@ async def process_successful_payment(message: Message) -> None:
             )
         except Exception as e:
             logging.error(f"[Payment] generate_year_2027_forecast failed: {e}")
-            compensated = await _safe_compensate_user(user_id, username)
-            await _safe_update_payment_status(charge_id, "compensated" if compensated else "failed")
-            err_key = "err_payment_compensated" if compensated else "err_payment_failed_with_id"
-            await _safe_answer(
-                message, t(err_key, lang, charge_id=charge_id or "n/a"), parse_mode=None
-            )
+            await _handle_failed_delivery(message, user_id, username, charge_id, amount_stars, lang)
             return
 
         year_trace_hash = hashlib.sha256(
@@ -578,12 +642,7 @@ async def process_successful_payment(message: Message) -> None:
         token = parse_pair_deep_token(payload.execution_id)
         pair = await get_pair_reading(token) if token is not None else None
         if token is None or pair is None or str(pair["status"]) != "completed":
-            compensated = await _safe_compensate_user(user_id, username)
-            await _safe_update_payment_status(charge_id, "compensated" if compensated else "failed")
-            err_key = "err_payment_compensated" if compensated else "err_payment_failed_with_id"
-            await _safe_answer(
-                message, t(err_key, lang, charge_id=charge_id or "n/a"), parse_mode=None
-            )
+            await _handle_failed_delivery(message, user_id, username, charge_id, amount_stars, lang)
             return
 
         partner_disp = str(
@@ -602,12 +661,7 @@ async def process_successful_payment(message: Message) -> None:
             )
         except Exception as e:
             logging.error(f"[Payment] generate_pair_deep_reading failed: {e}")
-            compensated = await _safe_compensate_user(user_id, username)
-            await _safe_update_payment_status(charge_id, "compensated" if compensated else "failed")
-            err_key = "err_payment_compensated" if compensated else "err_payment_failed_with_id"
-            await _safe_answer(
-                message, t(err_key, lang, charge_id=charge_id or "n/a"), parse_mode=None
-            )
+            await _handle_failed_delivery(message, user_id, username, charge_id, amount_stars, lang)
             return
 
         await mark_pair_deep_unlocked(token, user_id, deep_text)
@@ -746,12 +800,7 @@ async def process_successful_payment(message: Message) -> None:
             )
         except Exception as e:
             logging.error(f"[Payment] gift_spread creation failed: {e}")
-            compensated = await _safe_compensate_user(user_id, username)
-            await _safe_update_payment_status(charge_id, "compensated" if compensated else "failed")
-            err_key = "err_payment_compensated" if compensated else "err_payment_failed_with_id"
-            await _safe_answer(
-                message, t(err_key, lang, charge_id=charge_id or "n/a"), parse_mode=None
-            )
+            await _handle_failed_delivery(message, user_id, username, charge_id, amount_stars, lang)
             return
 
         await clear_pending_gift(user_id)
@@ -822,19 +871,13 @@ async def process_successful_payment(message: Message) -> None:
             )
     except Exception as e:
         logging.error(f"[Payment] run_full_reading after payment failed: {e}")
-        compensated = await _safe_compensate_user(user_id, username)
-        await _safe_update_payment_status(charge_id, "compensated" if compensated else "failed")
-        err_key = "err_payment_compensated" if compensated else "err_payment_failed_with_id"
-        await _safe_answer(message, t(err_key, lang, charge_id=charge_id or "n/a"), parse_mode=None)
+        await _handle_failed_delivery(message, user_id, username, charge_id, amount_stars, lang)
         return
 
     status = str(getattr(resumed, "status", "")).upper()
     if not status.endswith("SUCCESS"):
         logging.error(f"[Payment] run ended with status={status}")
-        compensated = await _safe_compensate_user(user_id, username)
-        await _safe_update_payment_status(charge_id, "compensated" if compensated else "failed")
-        err_key = "err_payment_compensated" if compensated else "err_payment_failed_with_id"
-        await _safe_answer(message, t(err_key, lang, charge_id=charge_id or "n/a"), parse_mode=None)
+        await _handle_failed_delivery(message, user_id, username, charge_id, amount_stars, lang)
         return
 
     cards_text = ""

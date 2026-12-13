@@ -11,10 +11,12 @@ from bot.services.bundles import get_bundle
 from bot.services.followup import FOLLOWUP_SKU
 from bot.services.pricing import get_price_stars
 from bot.services.spreads import SPREAD_CLASSIC, get_spread_by_sku
+from bot.services.terms import requires_terms
 
 _READING_AMOUNT = 69
 
 
+@requires_terms
 async def create_reading_invoice(
     bot: Bot,
     user_id: int,
@@ -59,6 +61,7 @@ async def create_reading_invoice(
     )
 
 
+@requires_terms
 async def create_bundle_invoice(
     bot: Bot,
     user_id: int,
@@ -99,6 +102,7 @@ async def create_bundle_invoice(
     )
 
 
+@requires_terms
 async def create_followup_invoice(
     bot: Bot,
     user_id: int,
@@ -139,6 +143,7 @@ async def create_followup_invoice(
     )
 
 
+@requires_terms
 async def create_year_2027_invoice(
     bot: Bot,
     user_id: int,
@@ -184,6 +189,7 @@ async def create_year_2027_invoice(
     )
 
 
+@requires_terms
 async def create_pair_deep_invoice(
     bot: Bot,
     user_id: int,
@@ -225,6 +231,7 @@ async def create_pair_deep_invoice(
     )
 
 
+@requires_terms
 async def create_gift_spread_invoice(
     bot: Bot,
     user_id: int,

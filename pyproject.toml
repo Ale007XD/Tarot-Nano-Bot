@@ -8,3 +8,4 @@ ignore = ["E501"]
 [tool.pytest.ini_options]
 asyncio_mode = "auto"
 testpaths = ["tests"]
+markers = ["real_terms: run with the real Terms of Service gate"]

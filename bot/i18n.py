@@ -100,6 +100,28 @@ _TEXTS: dict[str, dict[str, str]] = {
         "err_payment_incomplete": (
             "⚠️ Payment received, but reading did not complete. Please contact support."
         ),
+        "terms_text": (
+            "📄 Terms of Service\n\n"
+            "• The bot sells digital Tarot readings written by AI, for reflection and entertainment. "
+            "They are not medical, legal, financial or psychological advice and predict nothing "
+            "for certain.\n"
+            "• Prices are in Telegram Stars and shown before payment. A reading is delivered right "
+            "after payment.\n"
+            "• If we fail to deliver, you get your Stars back or a free full reading for the "
+            "cheaper formats.\n"
+            "• Payment questions and refund requests: /paysupport. Telegram support cannot help "
+            "with purchases made in this bot.\n"
+            "• We store your questions, reading history and, for the 2027 forecast, your birth day "
+            "and month. Text needed to write a reading is sent to third-party AI providers."
+        ),
+        "terms_accept_btn": "✅ I have read and agree",
+        "terms_accepted": "Accepted",
+        "terms_accepted_retry": "✅ Terms accepted. Tap the purchase button again.",
+        "terms_required_precheckout": "Please accept the terms first: send /terms to the bot.",
+        "err_payment_refunded": (
+            "⚠️ We could not deliver your reading, so your Stars have been refunded.\n"
+            "Payment ID: {charge_id}"
+        ),
         "err_payment_compensated": (
             "⚠️ Payment received, but a temporary generation error occurred.\n\n"
             "🎁 We automatically credited +1 free full reading to your balance — "
@@ -116,8 +138,8 @@ _TEXTS: dict[str, dict[str, str]] = {
         "paysupport_header": (
             "⭐ Destiny Oracle — Telegram Stars Payment Support\n\n"
             "• Readings are digital services delivered immediately after payment.\n"
-            "• If a generation error occurs after paying, +1 full reading is credited "
-            "automatically to your balance (/full_reading).\n"
+            "• If delivery fails after paying, pricier formats are refunded automatically; "
+            "for the others +1 full reading is credited (/full_reading). Terms: /terms\n"
             "• For help or a Stars refund, include your User ID and Payment ID below."
         ),
         "paysupport_contact_line": "Support contact: {contact}",
@@ -558,6 +580,28 @@ _TEXTS: dict[str, dict[str, str]] = {
         "err_payment_incomplete": (
             "⚠️ Оплата получена, но расклад не завершился корректно. Обратитесь в поддержку."
         ),
+        "terms_text": (
+            "📄 Условия сервиса\n\n"
+            "• Бот продаёт цифровые расклады Таро, которые пишет ИИ, для размышления и "
+            "развлечения. Это не медицинская, юридическая, финансовая или психологическая "
+            "консультация и не достоверный прогноз.\n"
+            "• Цены указаны в Telegram Stars и видны до оплаты. Расклад выдаётся сразу после "
+            "оплаты.\n"
+            "• Если расклад не доставлен, мы вернём Stars, а для недорогих форматов можем "
+            "начислить бесплатный полный расклад.\n"
+            "• Вопросы по оплате и возврат: /paysupport. Поддержка Telegram не помогает с "
+            "покупками в этом боте.\n"
+            "• Мы храним ваши вопросы, историю раскладов и, для прогноза на 2027 год, день и "
+            "месяц рождения. Текст, нужный для расклада, передаётся сторонним ИИ-провайдерам."
+        ),
+        "terms_accept_btn": "✅ Прочитал(а) и согласен(на)",
+        "terms_accepted": "Принято",
+        "terms_accepted_retry": "✅ Условия приняты. Нажмите кнопку покупки ещё раз.",
+        "terms_required_precheckout": "Сначала примите условия: отправьте боту /terms.",
+        "err_payment_refunded": (
+            "⚠️ Расклад доставить не удалось, поэтому мы вернули ваши Stars.\n"
+            "ID платежа: {charge_id}"
+        ),
         "err_payment_compensated": (
             "⚠️ Оплата получена, но при генерации расклада произошёл временный сбой.\n\n"
             "🎁 Мы автоматически начислили +1 бесплатный полный расклад на ваш баланс — "
@@ -574,8 +618,8 @@ _TEXTS: dict[str, dict[str, str]] = {
         "paysupport_header": (
             "⭐ Destiny Oracle — Поддержка по оплате Telegram Stars\n\n"
             "• Расклады — цифровой сервис, который предоставляется сразу после оплаты.\n"
-            "• При техническом сбое после оплаты +1 расклад автоматически начисляется "
-            "на баланс (/full_reading).\n"
+            "• При сбое после оплаты за дорогие форматы Stars возвращаются автоматически, "
+            "за остальные начисляется +1 расклад (/full_reading). Условия: /terms\n"
             "• Для помощи или возврата Stars укажите ваш User ID и ID платежа ниже."
         ),
         "paysupport_contact_line": "Контакт поддержки: {contact}",

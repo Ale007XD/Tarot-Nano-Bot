@@ -74,3 +74,15 @@ def clean_global_llm_client(monkeypatch: pytest.MonkeyPatch) -> Iterator[MultiPr
     yield llm_client
     llm_client.stop_health_monitor()
     llm_client._setup_providers(env_keys={"openrouter": "", "groq": "", "openai": "", "gemini": ""})
+
+
+@pytest.fixture(autouse=True)
+def _terms_accepted(request: pytest.FixtureRequest, monkeypatch: pytest.MonkeyPatch) -> None:
+    """Treat the terms as accepted, except in tests marked `real_terms`."""
+    if request.node.get_closest_marker("real_terms"):
+        return
+
+    async def _accepted(user_id: int) -> bool:
+        return True
+
+    monkeypatch.setattr("bot.services.terms.has_accepted_terms", _accepted)
