@@ -12,7 +12,7 @@ from aiogram.types import CallbackQuery, Message
 
 from bot.database import add_user, get_user, log_analytics_event, redeem_promo_code
 from bot.i18n import lang_from_user, t
-from bot.keyboards import bundle_after_purchase_kb, packs_kb
+from bot.keyboards import bundle_after_purchase_kb, packs_kb, stars_guide_kb
 from bot.services.bundles import is_bundle_sku
 from bot.services.payment_service import create_bundle_invoice
 from bot.services.pricing import get_price_stars
@@ -100,6 +100,40 @@ async def handle_packs_menu(callback: CallbackQuery) -> None:
         t("packs_menu_title", lang, balance=str(balance)),
         reply_markup=packs_kb(lang),
         parse_mode=None,
+    )
+    await _safe_callback_answer(callback)
+
+
+@router.message(Command("stars"))
+async def cmd_stars_guide(message: Message) -> None:
+    """Show concise 30-second Telegram Stars top-up guide."""
+    if not message.from_user:
+        return
+    user_id = message.from_user.id
+    lang = lang_from_user(message.from_user)
+    await _safe_log_event(user_id, "stars_guide_opened", meta="cmd")
+    await message.answer(
+        t("stars_guide_text", lang),
+        reply_markup=stars_guide_kb(lang),
+    )
+
+
+@router.callback_query(lambda c: c.data == "shop:stars_guide")
+async def handle_stars_guide(callback: CallbackQuery) -> None:
+    """Show concise 30-second Telegram Stars top-up guide from teaser or packs menu."""
+    if not callback.from_user or not callback.message:
+        return
+    target_msg = (
+        callback.message
+        if isinstance(callback.message, Message)
+        else cast("Message", callback.message)
+    )
+    user_id = callback.from_user.id
+    lang = lang_from_user(callback.from_user)
+    await _safe_log_event(user_id, "stars_guide_opened", meta="button")
+    await target_msg.answer(
+        t("stars_guide_text", lang),
+        reply_markup=stars_guide_kb(lang),
     )
     await _safe_callback_answer(callback)
 

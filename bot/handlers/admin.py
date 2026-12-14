@@ -34,6 +34,7 @@ from bot.database import (
     get_daily_sales_series,
     get_feedback_stats,
     get_funnel_and_retention_stats,
+    get_growth_and_monetization_stats,
     get_payment_by_charge_id,
     get_recent_payments,
     get_recent_traces,
@@ -938,6 +939,58 @@ async def admin_funnel(message: Message, command: CommandObject) -> None:
     ]
     if days is None and users_total > 0:
         lines.append(f"• K-factor: {referrals_activated / users_total:.2f}")
+
+    try:
+        growth = await get_growth_and_monetization_stats(days=days)
+    except Exception:
+        growth = None
+
+    if growth is not None:
+        total_pay = int(growth["total_payments"])
+        unique_pay = int(growth["unique_payers"])
+        repeat_pay = int(growth["repeat_payers"])
+        aov = float(growth["aov_stars"])
+        arppu = float(growth["arppu_stars"])
+        lines.extend(
+            [
+                "",
+                "💳 Монетизация и LTV:",
+                (
+                    f"• Платежей: {total_pay} · Платящих: {unique_pay} · "
+                    f"Повторных: {repeat_pay} ({_pct(repeat_pay, unique_pay)})"
+                ),
+                f"• AOV: {aov:.1f}★ · ARPPU: {arppu:.1f}★",
+                (
+                    f"• Тизер показан: {growth['teasers_shown']} · "
+                    f"Гайд Stars: {growth['stars_guide_views']} · "
+                    f"Апселл пакетов: {growth['upsell_shown']}"
+                ),
+            ]
+        )
+        sku_rows = growth.get("sku_breakdown", [])
+        if sku_rows:
+            lines.append("• Выручка по SKU:")
+            for item in sku_rows:
+                lines.append(f"  - {item['sku']}: {item['count']} шт. · {item['stars']}★")
+
+        chk_total = int(growth["checkin_total"])
+        chk_hits = int(growth["checkin_hits"])
+        lines.extend(
+            [
+                "",
+                "🚀 Новые сценарии (вирал и удержание):",
+                (
+                    f"• Аркан 2027 (прогнозов): {growth['arcana2027_readings']} · "
+                    f"Итог недели: {growth['weekly_generated']} · "
+                    f"Инлайн: {growth['inline_chosen']}"
+                ),
+                (
+                    f"• Парные: {growth['pair_completed']}/{growth['pair_created']} завершено · "
+                    f"Подарки: {growth['gift_claimed']}/{growth['gift_created']} открыто"
+                ),
+                f"• Вечерний чек-ин (в точку): {chk_hits}/{chk_total} ({_pct(chk_hits, chk_total)})",
+            ]
+        )
 
     await message.answer("\n".join(lines), parse_mode=None)
 

@@ -46,10 +46,11 @@ from bot.keyboards import (
     bundle_after_purchase_kb,
     gift_share_kb,
     pair_result_kb,
+    post_purchase_upsell_kb,
     share_after_payment_kb,
 )
 from bot.services import terms
-from bot.services.bundles import get_bundle
+from bot.services.bundles import get_bundle, savings_percent
 from bot.services.followup import (
     FOLLOWUP_SKU,
     SPREAD_FOLLOWUP,
@@ -959,3 +960,57 @@ async def process_successful_payment(message: Message) -> None:
         await _safe_answer(message, msg[4000:], reply_markup=kb)
     else:
         await _safe_answer(message, msg, reply_markup=kb)
+
+    await _maybe_send_post_purchase_upsell(
+        message,
+        user_id=user_id,
+        lang=lang,
+        paid_sku=payload.sku,
+    )
+
+
+_SINGLE_SPREAD_UPSELL_SKUS: frozenset[str] = frozenset(
+    {"full_reading", "yes_no", "choice_ab", "love_deep"}
+)
+
+
+async def _maybe_send_post_purchase_upsell(
+    message: Message,
+    *,
+    user_id: int,
+    lang: str,
+    paid_sku: str,
+) -> None:
+    """Offer discounted 3/10-reading packs right after a single paid spread when balance is 0."""
+    if paid_sku not in _SINGLE_SPREAD_UPSELL_SKUS:
+        return
+    try:
+        user_row = await get_user(user_id)
+        if user_row is None or int(user_row[3]) > 0:
+            return
+    except Exception as e:
+        logging.debug(f"[Payment] post-purchase upsell balance check skipped: {e}")
+        return
+
+    single_price = get_price_stars("full_reading")
+    price3 = get_price_stars("pack_3")
+    price10 = get_price_stars("pack_10")
+    disc3 = savings_percent(price3, 3, single_price)
+    disc10 = savings_percent(price10, 10, single_price)
+    upsell_text = t(
+        "post_purchase_upsell_text",
+        lang,
+        price3=str(price3),
+        disc3=str(disc3),
+        price10=str(price10),
+        disc10=str(disc10),
+    )
+    try:
+        await _safe_answer(
+            message,
+            upsell_text,
+            reply_markup=post_purchase_upsell_kb(lang),
+        )
+        await _safe_log_event(user_id, "post_purchase_upsell_shown", meta=paid_sku)
+    except Exception as e:
+        logging.debug(f"[Payment] post-purchase upsell send skipped: {e}")
