@@ -310,6 +310,9 @@ def packs_kb(lang: str = "en") -> InlineKeyboardMarkup:
     rows.append(
         [InlineKeyboardButton(text=t("btn_use_spreads", lang), callback_data="spread:menu")]
     )
+    rows.append(
+        [InlineKeyboardButton(text=t("btn_stars_guide", lang), callback_data="shop:stars_guide")]
+    )
     return InlineKeyboardMarkup(inline_keyboard=rows)
 
 
@@ -1108,7 +1111,7 @@ def teaser_paywall_kb(
     ref_user_id: int | None = None,
     bot_username: str | None = None,
 ) -> InlineKeyboardMarkup:
-    """Referral CTA below Value-First 3-card preview above the Stars invoice."""
+    """Referral & Stars guide CTAs below Value-First 3-card preview above the Stars invoice."""
     is_ru = (lang or "").strip().lower().startswith("ru")
     invite_text = (
         "Вытяни свою бесплатную Карту дня в Destiny Oracle — честная колода и точные разборы 🔮"
@@ -1126,6 +1129,57 @@ def teaser_paywall_kb(
                         ref_user_id=ref_user_id,
                     ),
                 )
-            ]
+            ],
+            [
+                InlineKeyboardButton(
+                    text=t("btn_stars_guide", lang),
+                    callback_data="shop:stars_guide",
+                )
+            ],
+        ]
+    )
+
+
+def stars_guide_kb(lang: str = "en") -> InlineKeyboardMarkup:
+    """Action keyboard under the 30-second Telegram Stars top-up mini-guide."""
+    return InlineKeyboardMarkup(
+        inline_keyboard=[
+            [
+                InlineKeyboardButton(
+                    text=t("btn_stars_guide_packs", lang),
+                    callback_data="shop:packs",
+                )
+            ],
+            [
+                InlineKeyboardButton(
+                    text=t("btn_use_spreads", lang),
+                    callback_data="spread:menu",
+                )
+            ],
+        ]
+    )
+
+
+def post_purchase_upsell_kb(lang: str = "en") -> InlineKeyboardMarkup:
+    """1-tap discounted bundle upsell keyboard shown after a single-spread Stars purchase."""
+    single_price = get_price_stars("full_reading")
+    price3 = get_price_stars("pack_3")
+    price10 = get_price_stars("pack_10")
+    disc3 = savings_percent(price3, 3, single_price)
+    disc10 = savings_percent(price10, 10, single_price)
+    return InlineKeyboardMarkup(
+        inline_keyboard=[
+            [
+                InlineKeyboardButton(
+                    text=t("btn_upsell_pack_3", lang, price=str(price3), disc=str(disc3)),
+                    callback_data="buy_pack:pack_3",
+                )
+            ],
+            [
+                InlineKeyboardButton(
+                    text=t("btn_upsell_pack_10", lang, price=str(price10), disc=str(disc10)),
+                    callback_data="buy_pack:pack_10",
+                )
+            ],
         ]
     )

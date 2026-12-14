@@ -50,6 +50,7 @@ __all__ = [
     "get_referral_stats",
     "get_source_attribution_stats",
     "get_funnel_and_retention_stats",
+    "get_growth_and_monetization_stats",
     "get_daily_sales_series",
     "record_daily_draw_streak",
     "get_user_streak",
@@ -1649,6 +1650,154 @@ async def get_funnel_and_retention_stats(days: int | None = 30) -> dict[str, Any
         "d7_retained": d7_retained,
         "referrals_total": referrals_total,
         "referrals_activated": referrals_activated,
+    }
+
+
+async def get_growth_and_monetization_stats(days: int | None = 30) -> dict[str, Any]:
+    """Compute SKU revenue breakdown, repeat payers, AOV/ARPPU, teaser/upsell & feature metrics."""
+    now_ts = int(time.time())
+    cutoff = now_ts - days * 86400 if (days is not None and days > 0) else None
+    p1: tuple[Any, ...] = (cutoff,) if cutoff is not None else ()
+    t_and = "AND created_at >= ?" if cutoff is not None else ""
+    w_cond = "WHERE created_at >= ?" if cutoff is not None else ""
+
+    async with aiosqlite.connect(DB_PATH) as db:
+        cur = await db.execute(
+            f"""
+            SELECT sku, COUNT(*) AS cnt, COALESCE(SUM(amount_stars), 0) AS stars_sum
+            FROM payments
+            WHERE status IN ('completed', 'compensated', 'processing') {t_and}
+            GROUP BY sku
+            ORDER BY stars_sum DESC, cnt DESC, sku ASC
+            """,
+            p1,
+        )
+        sku_rows = await cur.fetchall()
+        sku_breakdown = [
+            {
+                "sku": str(r[0] or "full_reading"),
+                "count": int(r[1] or 0),
+                "stars": int(r[2] or 0),
+            }
+            for r in sku_rows
+        ]
+
+        cur = await db.execute(
+            f"""
+            SELECT
+                COUNT(*) AS total_payments,
+                COUNT(DISTINCT user_id) AS unique_payers,
+                COALESCE(SUM(amount_stars), 0) AS stars_total
+            FROM payments
+            WHERE status IN ('completed', 'compensated', 'processing') {t_and}
+            """,
+            p1,
+        )
+        pay_row = await cur.fetchone()
+        total_payments = int(pay_row[0] or 0) if pay_row else 0
+        unique_payers = int(pay_row[1] or 0) if pay_row else 0
+        stars_total = int(pay_row[2] or 0) if pay_row else 0
+
+        cur = await db.execute(
+            f"""
+            SELECT COUNT(*) FROM (
+                SELECT user_id
+                FROM payments
+                WHERE status IN ('completed', 'compensated', 'processing') {t_and}
+                GROUP BY user_id
+                HAVING COUNT(*) >= 2
+            )
+            """,
+            p1,
+        )
+        repeat_payers = int(((await cur.fetchone()) or (0,))[0] or 0)
+
+        async def _count_event(event_name: str) -> int:
+            ev_params: tuple[Any, ...] = (
+                (event_name, cutoff) if cutoff is not None else (event_name,)
+            )
+            ev_cur = await db.execute(
+                f"SELECT COUNT(*) FROM analytics_events WHERE event_name = ? {t_and}",
+                ev_params,
+            )
+            return int(((await ev_cur.fetchone()) or (0,))[0] or 0)
+
+        teasers_shown = await _count_event("paywall_teaser_shown")
+        stars_guide_views = await _count_event("stars_guide_opened")
+        upsell_shown = await _count_event("post_purchase_upsell_shown")
+        inline_chosen = await _count_event("inline_card_chosen")
+        weekly_generated = await _count_event("weekly_wrapped_generated")
+
+        cur = await db.execute(
+            f"SELECT COUNT(*) FROM readings WHERE spread = 'year_2027' {t_and}",
+            p1,
+        )
+        arcana2027_readings = int(((await cur.fetchone()) or (0,))[0] or 0)
+
+        cur = await db.execute(
+            f"""
+            SELECT
+                COUNT(*) AS created_cnt,
+                COALESCE(SUM(CASE WHEN status = 'completed' THEN 1 ELSE 0 END), 0) AS done_cnt
+            FROM pair_readings
+            {w_cond}
+            """,
+            p1,
+        )
+        pair_row = await cur.fetchone()
+        pair_created = int(pair_row[0] or 0) if pair_row else 0
+        pair_completed = int(pair_row[1] or 0) if pair_row else 0
+
+        cur = await db.execute(
+            f"""
+            SELECT
+                COUNT(*) AS created_cnt,
+                COALESCE(SUM(CASE WHEN claimed_by IS NOT NULL THEN 1 ELSE 0 END), 0) AS claimed_cnt
+            FROM gift_cards
+            {w_cond}
+            """,
+            p1,
+        )
+        gift_row = await cur.fetchone()
+        gift_created = int(gift_row[0] or 0) if gift_row else 0
+        gift_claimed = int(gift_row[1] or 0) if gift_row else 0
+
+        cur = await db.execute(
+            f"""
+            SELECT
+                COUNT(*) AS total_cnt,
+                COALESCE(SUM(CASE WHEN score = 'hit' THEN 1 ELSE 0 END), 0) AS hit_cnt
+            FROM card_checkins
+            {w_cond}
+            """,
+            p1,
+        )
+        chk_row = await cur.fetchone()
+        checkin_total = int(chk_row[0] or 0) if chk_row else 0
+        checkin_hits = int(chk_row[1] or 0) if chk_row else 0
+
+    return {
+        "days": days,
+        "total_payments": total_payments,
+        "unique_payers": unique_payers,
+        "repeat_payers": repeat_payers,
+        "stars_total": stars_total,
+        "aov_stars": (stars_total / total_payments) if total_payments > 0 else 0.0,
+        "arppu_stars": (stars_total / unique_payers) if unique_payers > 0 else 0.0,
+        "sku_breakdown": sku_breakdown,
+        "teasers_shown": teasers_shown,
+        "stars_guide_views": stars_guide_views,
+        "upsell_shown": upsell_shown,
+        "arcana2027_readings": arcana2027_readings,
+        "pair_created": pair_created,
+        "pair_completed": pair_completed,
+        "gift_created": gift_created,
+        "gift_claimed": gift_claimed,
+        "inline_chosen": inline_chosen,
+        "weekly_generated": weekly_generated,
+        "checkin_total": checkin_total,
+        "checkin_hits": checkin_hits,
+        "checkin_hit_rate": (checkin_hits / checkin_total) if checkin_total > 0 else 0.0,
     }
 
 

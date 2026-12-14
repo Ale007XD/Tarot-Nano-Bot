@@ -481,6 +481,27 @@ _TEXTS: dict[str, dict[str, str]] = {
             "👇 Unlock the full personalized reading via the invoice below, or invite 1 friend to earn +1 free spread:"
         ),
         "btn_teaser_invite": "🎁 Get +1 Free Spread by Inviting a Friend",
+        # Sprint 18: 30-sec Stars guide & post-purchase bundle upsell
+        "btn_stars_guide": "❓ How to Buy Stars in 30 Sec",
+        "btn_stars_guide_packs": "📦 View Discounted Packs",
+        "stars_guide_text": (
+            "⭐ *How to Top Up Telegram Stars in 30 Seconds*\n\n"
+            "1. Tap the payment button right in the invoice — Telegram lets you buy Stars instantly "
+            "via Apple Pay / Google Pay or your bank card.\n"
+            "2. Want zero app-store markup? Open @PremiumBot or fragment.com — Stars arrive "
+            "immediately on your Telegram balance.\n"
+            "3. Unused Stars stay safely on your Telegram account for future readings.\n\n"
+            "No hidden subscriptions or auto-renewals — you pay only when you want a reading."
+        ),
+        "post_purchase_upsell_text": (
+            "💡 *Tip for Your Next Question:*\n\n"
+            "If you have leftover Stars on your Telegram balance, a reading pack saves up to {disc10}%:\n"
+            "• 3 readings — {price3}★ (-{disc3}%)\n"
+            "• 10 readings — {price10}★ (-{disc10}%)\n\n"
+            "Credits never expire, work for Yes/No, 3-Card & Choice A/B spreads, and have zero auto-renewals."
+        ),
+        "btn_upsell_pack_3": "📦 3 Readings Pack — {price}★ (-{disc}%)",
+        "btn_upsell_pack_10": "💎 10 Readings Pack — {price}★ (-{disc}%)",
     },
     "ru": {
         # start
@@ -971,6 +992,27 @@ _TEXTS: dict[str, dict[str, str]] = {
             "или пригласите 1 друга, чтобы получить +1 расклад бесплатно:"
         ),
         "btn_teaser_invite": "🎁 Пригласить друга и получить +1 расклад",
+        # Sprint 18: 30-sec Stars guide & post-purchase bundle upsell
+        "btn_stars_guide": "❓ Как купить Stars за 30 сек",
+        "btn_stars_guide_packs": "📦 Пакеты раскладов со скидкой",
+        "stars_guide_text": (
+            "⭐ *Как купить Telegram Stars за 30 секунд*\n\n"
+            "1. Нажмите кнопку оплаты прямо в счёте — Telegram предложит мгновенно пополнить Stars "
+            "через Apple Pay / Google Pay или банковскую карту.\n"
+            "2. Без комиссии магазинов приложений: через @PremiumBot или fragment.com — "
+            "звёзды сразу появятся на вашем балансе Telegram.\n"
+            "3. Неиспользованные Stars остаются на вашем аккаунте Telegram и не сгорают.\n\n"
+            "Никаких скрытых подписок и автосписаний — вы платите только за нужные расклады."
+        ),
+        "post_purchase_upsell_text": (
+            "💡 *Совет для следующего вопроса:*\n\n"
+            "Если на балансе Telegram осталась сдача в Stars, пакет раскладов экономит до {disc10}%:\n"
+            "• 3 расклада — {price3}★ (-{disc3}%)\n"
+            "• 10 раскладов — {price10}★ (-{disc10}%)\n\n"
+            "Кредиты не сгорают, подходят для Да/Нет, 3 карт и Выбора А/Б — без подписок и автосписаний."
+        ),
+        "btn_upsell_pack_3": "📦 Пакет 3 расклада — {price}★ (-{disc}%)",
+        "btn_upsell_pack_10": "💎 Пакет 10 раскладов — {price}★ (-{disc}%)",
     },
 }
 
