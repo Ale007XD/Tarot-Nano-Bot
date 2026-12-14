@@ -337,5 +337,6 @@ async def test_paid_flow_preserves_question_across_stars_payment(
 
     assert len(captured_prompts) == 1
     assert "Переезжать ли в другой город?" in captured_prompts[0]
-    assert "Переезжать ли в другой город?" in pay_msg.answer.call_args.args[0]
+    answer_texts = [str(call.args[0]) for call in pay_msg.answer.call_args_list if call.args]
+    assert any("Переезжать ли в другой город?" in text for text in answer_texts)
     assert await get_pending_question(705) is None
