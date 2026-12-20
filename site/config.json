@@ -8,10 +8,18 @@
   "support_url": "",
   "miniapp_path": "/app/",
   "money_enabled": true,
-  "languages": ["ru", "en"],
+  "languages": [
+    "ru",
+    "en"
+  ],
   "policy_date": "2026-12-20",
   "seo": {
-    "head_metas": [],
+    "head_metas": [
+      {
+        "name": "google-site-verification",
+        "content": "ВСТАВЬТЕ_ТОКЕН_GOOGLE"
+      }
+    ],
     "indexnow_key": "a7c3f9d2e4b80615c2a1d5f7b9e04a6c"
   }
 }
