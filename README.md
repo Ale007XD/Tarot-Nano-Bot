@@ -239,16 +239,16 @@ python -m bot.main
 > **Важно для SQLite WAL:** монтируйте именно **папку** (`./data:/app/data` при `DB_PATH=/app/data/tarot.db`), чтобы не потерять файлы `tarot.db-wal` и `tarot.db-shm` с ключами провайдеров, настройками цен и промокодами.
 
 ```bash
-mkdir -p data
-cp .env.example .env
-docker compose up -d --build tarot-bot
+mkdir -p data-new
+cp .env.example .env.new
+docker compose up -d --build
 ```
 
-В `docker-compose.yml` два сервиса: `tarot-bot` (`.env`, `./data`) и `tarot-bot-new` (`.env.new`, `./data-new`) на время переезда. Команда `docker compose up -d --build` без имени сервиса поднимает оба и требует `.env.new`.
+В `docker-compose.yml` один сервис `tarot-bot-new` (`.env.new`, `./data-new`) — бот @destiny_oracle_bot. Прежний бот выведен из эксплуатации и из compose удалён; его `.env` и `data/` на сервере хранятся как архив.
 
 Для инлайн-режима в BotFather включите `/setinline`, а для события `inline_card_chosen` — `/setinlinefeedback`.
 
-Автодеплой из GitHub Actions не активен: файл `.github/workflows/deploy` не имеет расширения `.yml`, и GitHub его не запускает.
+Деплой — вручную на сервере: `scripts/deploy.sh` (git pull, резервная копия баз, `docker compose up -d --build`, ожидание healthy; `--rollback` — откат). Автодеплоя из GitHub Actions нет.
 
 ### 3. Production-деплой через `systemd` (Linux VPS)
 

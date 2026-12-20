@@ -51,3 +51,7 @@ scripts/pair.py
 # --- Site build & SEO ---
 _site/
 .announce-cache/
+
+*:Zone.Identifier
+/tarot_deploy
+/tarot_deploy.pub

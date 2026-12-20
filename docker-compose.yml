@@ -1,19 +1,5 @@
 services:
-  tarot-bot:
-    build: .
-    container_name: tarot-bot
-    restart: always
-    env_file:
-      - .env
-    volumes:
-      - ./data:/app/data
-    healthcheck:
-      test: ["CMD", "python", "healthcheck.py"]
-      interval: 30s
-      timeout: 10s
-      retries: 3
-
-  # Новый бот на время переезда: тот же код, свой токен и своя БД
+  # Бот @destiny_oracle_bot (старый бот выведен из эксплуатации; его .env и data/ на сервере — архив)
   tarot-bot-new:
     build: .
     container_name: tarot-bot-new
