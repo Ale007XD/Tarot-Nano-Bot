@@ -1,0 +1,14 @@
+{
+ "guide": "how-to-ask",
+ "lang": "en",
+ "generated_at": "2026-12-20",
+ "intro": "The quality of a tarot answer is almost entirely set by the quality of the question. Here are the rules that work.",
+ "body": [
+  "Ask about yourself and your next step, not about another person. 'What should I do with this situation?' produces a workable reading; 'will he come back?' turns the spread into fortune-telling about someone else's will.",
+  "Be specific. Instead of 'what about my job' — 'should I take the new role offer this month'. One topic, one spread: up to 300 characters in the bot.",
+  "A neutral wording is stronger than a loaded one. If the question already contains the desired answer ('will I succeed, I try so hard'), the cards will honestly mirror the tension around the topic, not a forecast.",
+  "Reversed cards and the 'scary' Major Arcana are, in our practice, not bad news: they mark an inner lesson, a delay or an aspect asking for attention. Phrase the question so you are ready to hear that too."
+ ],
+ "meta_title": "How to Ask a Tarot Question — A Practical Guide",
+ "meta_description": "How to phrase a tarot question: about your own step, specific and neutral. A guide plus a free reading in a Telegram bot."
+}

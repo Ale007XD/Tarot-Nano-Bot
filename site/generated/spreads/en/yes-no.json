@@ -1,0 +1,13 @@
+{
+ "spread": "yes-no",
+ "lang": "en",
+ "generated_at": "2026-12-20",
+ "intro": "A quick Yes, No or Conditional answer from a single card: the key reason and one concrete step.",
+ "body": [
+  "The mechanics are simple: send a question that needs a clear answer — up to 300 characters. The bot draws one card and gives a decision, not an 'it depends'.",
+  "A reversed card in this spread is not a bad omen. It marks an inner lesson, a delay or an aspect worth knowing before you decide; the bot explains what it changes in the answer.",
+  "The spread is free. The button below opens the bot; the link carries a source tag, so the search funnel shows up in analytics."
+ ],
+ "meta_title": "Yes / No Tarot Spread — One Card",
+ "meta_description": "A quick yes, no or conditional answer from one tarot card: the key reason and a piece of advice. Free reading in a Telegram bot."
+}

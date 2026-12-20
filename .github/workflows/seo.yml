@@ -1,0 +1,86 @@
+name: seo
+
+# SEO-движок: две работы — без секретов и LLM-зависимостей, $0 COGS.
+#  • build-audit: на push в main при изменениях сайта/контента — сборка + enhance +
+#    аудит локальной сборки (критичные находки роняют job) + артефакт с отчётом.
+#  • weekly: по расписанию (вс 06:00 UTC) — аудит живого сайта, обновление карты ключей
+#    (живые автоподсказки Google/DDG/Яндекса) и сводный отчёт артефактом.
+on:
+  push:
+    branches: [main]
+    paths:
+      - "site/**"
+      - "seo/**"
+      - "bot/content/card_notes.json"
+      - "scripts/build_site.py"
+      - ".github/workflows/seo.yml"
+  schedule:
+    - cron: "0 6 * * 0"
+  workflow_dispatch:
+    inputs:
+      refresh-suggest:
+        description: "Обновить карту ключей живыми автоподсказками"
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: seo-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-audit:
+    name: сборка + enhance + аудит
+    runs-on: ubuntu-latest
+    if: github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.refresh-suggest == false)
+    env:
+      TELEGRAM_TOKEN: "123456:CI-FAKE"
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: requirements.txt
+      - run: pip install -r requirements.txt
+      - name: build
+        run: python -m scripts.build_site --out _site --check
+      - name: enhance
+        run: python -m seo enhance --site _site --today
+        env:
+          YANDEX_VERIFICATION: ${{ secrets.YANDEX_VERIFICATION }}
+          YANDEX_METRICA_ID: ${{ secrets.YANDEX_METRICA_ID }}
+      - name: audit
+        run: python -m seo audit --dir _site --report seo/reports/audit-build.md
+      - uses: actions/upload-artifact@v5
+        if: always()
+        with:
+          name: seo-audit-build
+          path: seo/reports/
+
+  weekly:
+    name: живой сайт + ключи + сводный отчёт
+    runs-on: ubuntu-latest
+    if: github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.refresh-suggest)
+    env:
+      TELEGRAM_TOKEN: "123456:CI-FAKE"
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: requirements.txt
+      - run: pip install -r requirements.txt
+      - name: keywords (живые автоподсказки)
+        run: python -m seo keywords --refresh --out seo/keywords
+      - name: сводный отчёт (аудит живого сайта + карта ключей)
+        run: python -m seo report --out seo/reports/seo-report.md
+      - uses: actions/upload-artifact@v5
+        with:
+          name: seo-weekly
+          path: |
+            seo/reports/
+            seo/keywords/

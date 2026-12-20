@@ -47,3 +47,7 @@ pairs.key.txt
 eval*.md
 eval*.key.txt
 scripts/pair.py
+
+# --- Site build & SEO ---
+_site/
+.announce-cache/

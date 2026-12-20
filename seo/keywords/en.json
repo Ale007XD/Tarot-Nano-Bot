@@ -1,0 +1,2891 @@
+[
+ {
+  "phrase": "The Hanged Man tarot card meaning",
+  "lang": "en",
+  "intent": "{card} tarot card meaning",
+  "score": 66,
+  "page": "en/cards/the-hanged-man/",
+  "source": "base",
+  "entity": "the-hanged-man"
+ },
+ {
+  "phrase": "The High Priestess tarot card meaning",
+  "lang": "en",
+  "intent": "{card} tarot card meaning",
+  "score": 66,
+  "page": "en/cards/the-high-priestess/",
+  "source": "base",
+  "entity": "the-high-priestess"
+ },
+ {
+  "phrase": "Wheel of Fortune tarot card meaning",
+  "lang": "en",
+  "intent": "{card} tarot card meaning",
+  "score": 66,
+  "page": "en/cards/wheel-of-fortune/",
+  "source": "base",
+  "entity": "wheel-of-fortune"
+ },
+ {
+  "phrase": "The Hierophant tarot card meaning",
+  "lang": "en",
+  "intent": "{card} tarot card meaning",
+  "score": 65,
+  "page": "en/cards/the-hierophant/",
+  "source": "base",
+  "entity": "the-hierophant"
+ },
+ {
+  "phrase": "The Magician tarot card meaning",
+  "lang": "en",
+  "intent": "{card} tarot card meaning",
+  "score": 65,
+  "page": "en/cards/the-magician/",
+  "source": "base",
+  "entity": "the-magician"
+ },
+ {
+  "phrase": "The Chariot tarot card meaning",
+  "lang": "en",
+  "intent": "{card} tarot card meaning",
+  "score": 63,
+  "page": "en/cards/the-chariot/",
+  "source": "base",
+  "entity": "the-chariot"
+ },
+ {
+  "phrase": "The Devil tarot card meaning",
+  "lang": "en",
+  "intent": "{card} tarot card meaning",
+  "score": 63,
+  "page": "en/cards/the-devil/",
+  "source": "base",
+  "entity": "the-devil"
+ },
+ {
+  "phrase": "The Emperor tarot card meaning",
+  "lang": "en",
+  "intent": "{card} tarot card meaning",
+  "score": 63,
+  "page": "en/cards/the-emperor/",
+  "source": "base",
+  "entity": "the-emperor"
+ },
+ {
+  "phrase": "The Empress tarot card meaning",
+  "lang": "en",
+  "intent": "{card} tarot card meaning",
+  "score": 63,
+  "page": "en/cards/the-empress/",
+  "source": "base",
+  "entity": "the-empress"
+ },
+ {
+  "phrase": "The Fool tarot card meaning",
+  "lang": "en",
+  "intent": "{card} tarot card meaning",
+  "score": 63,
+  "page": "en/cards/the-fool/",
+  "source": "base",
+  "entity": "the-fool"
+ },
+ {
+  "phrase": "The Hermit tarot card meaning",
+  "lang": "en",
+  "intent": "{card} tarot card meaning",
+  "score": 63,
+  "page": "en/cards/the-hermit/",
+  "source": "base",
+  "entity": "the-hermit"
+ },
+ {
+  "phrase": "The Lovers tarot card meaning",
+  "lang": "en",
+  "intent": "{card} tarot card meaning",
+  "score": 63,
+  "page": "en/cards/the-lovers/",
+  "source": "base",
+  "entity": "the-lovers"
+ },
+ {
+  "phrase": "The Moon tarot card meaning",
+  "lang": "en",
+  "intent": "{card} tarot card meaning",
+  "score": 63,
+  "page": "en/cards/the-moon/",
+  "source": "base",
+  "entity": "the-moon"
+ },
+ {
+  "phrase": "The Star tarot card meaning",
+  "lang": "en",
+  "intent": "{card} tarot card meaning",
+  "score": 63,
+  "page": "en/cards/the-star/",
+  "source": "base",
+  "entity": "the-star"
+ },
+ {
+  "phrase": "The Sun tarot card meaning",
+  "lang": "en",
+  "intent": "{card} tarot card meaning",
+  "score": 63,
+  "page": "en/cards/the-sun/",
+  "source": "base",
+  "entity": "the-sun"
+ },
+ {
+  "phrase": "The Tower tarot card meaning",
+  "lang": "en",
+  "intent": "{card} tarot card meaning",
+  "score": 63,
+  "page": "en/cards/the-tower/",
+  "source": "base",
+  "entity": "the-tower"
+ },
+ {
+  "phrase": "The World tarot card meaning",
+  "lang": "en",
+  "intent": "{card} tarot card meaning",
+  "score": 63,
+  "page": "en/cards/the-world/",
+  "source": "base",
+  "entity": "the-world"
+ },
+ {
+  "phrase": "Death tarot card meaning",
+  "lang": "en",
+  "intent": "{card} tarot card meaning",
+  "score": 62,
+  "page": "en/cards/death/",
+  "source": "base",
+  "entity": "death"
+ },
+ {
+  "phrase": "Judgement tarot card meaning",
+  "lang": "en",
+  "intent": "{card} tarot card meaning",
+  "score": 62,
+  "page": "en/cards/judgement/",
+  "source": "base",
+  "entity": "judgement"
+ },
+ {
+  "phrase": "Justice tarot card meaning",
+  "lang": "en",
+  "intent": "{card} tarot card meaning",
+  "score": 62,
+  "page": "en/cards/justice/",
+  "source": "base",
+  "entity": "justice"
+ },
+ {
+  "phrase": "Strength tarot card meaning",
+  "lang": "en",
+  "intent": "{card} tarot card meaning",
+  "score": 62,
+  "page": "en/cards/strength/",
+  "source": "base",
+  "entity": "strength"
+ },
+ {
+  "phrase": "Temperance tarot card meaning",
+  "lang": "en",
+  "intent": "{card} tarot card meaning",
+  "score": 62,
+  "page": "en/cards/temperance/",
+  "source": "base",
+  "entity": "temperance"
+ },
+ {
+  "phrase": "The High Priestess tarot meaning",
+  "lang": "en",
+  "intent": "{card} tarot meaning",
+  "score": 61,
+  "page": "en/cards/the-high-priestess/",
+  "source": "base",
+  "entity": "the-high-priestess"
+ },
+ {
+  "phrase": "Ace of Pentacles tarot card meaning",
+  "lang": "en",
+  "intent": "{card} tarot card meaning",
+  "score": 60,
+  "page": "en/cards/ace-of-pentacles/",
+  "source": "base",
+  "entity": "ace-of-pentacles"
+ },
+ {
+  "phrase": "Ace of Swords tarot card meaning",
+  "lang": "en",
+  "intent": "{card} tarot card meaning",
+  "score": 60,
+  "page": "en/cards/ace-of-swords/",
+  "source": "base",
+  "entity": "ace-of-swords"
+ },
+ {
+  "phrase": "Ace of Wands tarot card meaning",
+  "lang": "en",
+  "intent": "{card} tarot card meaning",
+  "score": 60,
+  "page": "en/cards/ace-of-wands/",
+  "source": "base",
+  "entity": "ace-of-wands"
+ },
+ {
+  "phrase": "Eight of Cups tarot card meaning",
+  "lang": "en",
+  "intent": "{card} tarot card meaning",
+  "score": 60,
+  "page": "en/cards/eight-of-cups/",
+  "source": "base",
+  "entity": "eight-of-cups"
+ },
+ {
+  "phrase": "Eight of Pentacles tarot card meaning",
+  "lang": "en",
+  "intent": "{card} tarot card meaning",
+  "score": 60,
+  "page": "en/cards/eight-of-pentacles/",
+  "source": "base",
+  "entity": "eight-of-pentacles"
+ },
+ {
+  "phrase": "Eight of Swords tarot card meaning",
+  "lang": "en",
+  "intent": "{card} tarot card meaning",
+  "score": 60,
+  "page": "en/cards/eight-of-swords/",
+  "source": "base",
+  "entity": "eight-of-swords"
+ },
+ {
+  "phrase": "Eight of Wands tarot card meaning",
+  "lang": "en",
+  "intent": "{card} tarot card meaning",
+  "score": 60,
+  "page": "en/cards/eight-of-wands/",
+  "source": "base",
+  "entity": "eight-of-wands"
+ },
+ {
+  "phrase": "Five of Cups tarot card meaning",
+  "lang": "en",
+  "intent": "{card} tarot card meaning",
+  "score": 60,
+  "page": "en/cards/five-of-cups/",
+  "source": "base",
+  "entity": "five-of-cups"
+ },
+ {
+  "phrase": "Five of Pentacles tarot card meaning",
+  "lang": "en",
+  "intent": "{card} tarot card meaning",
+  "score": 60,
+  "page": "en/cards/five-of-pentacles/",
+  "source": "base",
+  "entity": "five-of-pentacles"
+ },
+ {
+  "phrase": "Five of Swords tarot card meaning",
+  "lang": "en",
+  "intent": "{card} tarot card meaning",
+  "score": 60,
+  "page": "en/cards/five-of-swords/",
+  "source": "base",
+  "entity": "five-of-swords"
+ },
+ {
+  "phrase": "Five of Wands tarot card meaning",
+  "lang": "en",
+  "intent": "{card} tarot card meaning",
+  "score": 60,
+  "page": "en/cards/five-of-wands/",
+  "source": "base",
+  "entity": "five-of-wands"
+ },
+ {
+  "phrase": "Four of Cups tarot card meaning",
+  "lang": "en",
+  "intent": "{card} tarot card meaning",
+  "score": 60,
+  "page": "en/cards/four-of-cups/",
+  "source": "base",
+  "entity": "four-of-cups"
+ },
+ {
+  "phrase": "Four of Pentacles tarot card meaning",
+  "lang": "en",
+  "intent": "{card} tarot card meaning",
+  "score": 60,
+  "page": "en/cards/four-of-pentacles/",
+  "source": "base",
+  "entity": "four-of-pentacles"
+ },
+ {
+  "phrase": "Four of Swords tarot card meaning",
+  "lang": "en",
+  "intent": "{card} tarot card meaning",
+  "score": 60,
+  "page": "en/cards/four-of-swords/",
+  "source": "base",
+  "entity": "four-of-swords"
+ },
+ {
+  "phrase": "Four of Wands tarot card meaning",
+  "lang": "en",
+  "intent": "{card} tarot card meaning",
+  "score": 60,
+  "page": "en/cards/four-of-wands/",
+  "source": "base",
+  "entity": "four-of-wands"
+ },
+ {
+  "phrase": "King of Cups tarot card meaning",
+  "lang": "en",
+  "intent": "{card} tarot card meaning",
+  "score": 60,
+  "page": "en/cards/king-of-cups/",
+  "source": "base",
+  "entity": "king-of-cups"
+ },
+ {
+  "phrase": "King of Pentacles tarot card meaning",
+  "lang": "en",
+  "intent": "{card} tarot card meaning",
+  "score": 60,
+  "page": "en/cards/king-of-pentacles/",
+  "source": "base",
+  "entity": "king-of-pentacles"
+ },
+ {
+  "phrase": "King of Swords tarot card meaning",
+  "lang": "en",
+  "intent": "{card} tarot card meaning",
+  "score": 60,
+  "page": "en/cards/king-of-swords/",
+  "source": "base",
+  "entity": "king-of-swords"
+ },
+ {
+  "phrase": "King of Wands tarot card meaning",
+  "lang": "en",
+  "intent": "{card} tarot card meaning",
+  "score": 60,
+  "page": "en/cards/king-of-wands/",
+  "source": "base",
+  "entity": "king-of-wands"
+ },
+ {
+  "phrase": "Knight of Cups tarot card meaning",
+  "lang": "en",
+  "intent": "{card} tarot card meaning",
+  "score": 60,
+  "page": "en/cards/knight-of-cups/",
+  "source": "base",
+  "entity": "knight-of-cups"
+ },
+ {
+  "phrase": "Knight of Pentacles tarot card meaning",
+  "lang": "en",
+  "intent": "{card} tarot card meaning",
+  "score": 60,
+  "page": "en/cards/knight-of-pentacles/",
+  "source": "base",
+  "entity": "knight-of-pentacles"
+ },
+ {
+  "phrase": "Knight of Swords tarot card meaning",
+  "lang": "en",
+  "intent": "{card} tarot card meaning",
+  "score": 60,
+  "page": "en/cards/knight-of-swords/",
+  "source": "base",
+  "entity": "knight-of-swords"
+ },
+ {
+  "phrase": "Knight of Wands tarot card meaning",
+  "lang": "en",
+  "intent": "{card} tarot card meaning",
+  "score": 60,
+  "page": "en/cards/knight-of-wands/",
+  "source": "base",
+  "entity": "knight-of-wands"
+ },
+ {
+  "phrase": "Nine of Cups tarot card meaning",
+  "lang": "en",
+  "intent": "{card} tarot card meaning",
+  "score": 60,
+  "page": "en/cards/nine-of-cups/",
+  "source": "base",
+  "entity": "nine-of-cups"
+ },
+ {
+  "phrase": "Nine of Pentacles tarot card meaning",
+  "lang": "en",
+  "intent": "{card} tarot card meaning",
+  "score": 60,
+  "page": "en/cards/nine-of-pentacles/",
+  "source": "base",
+  "entity": "nine-of-pentacles"
+ },
+ {
+  "phrase": "Nine of Swords tarot card meaning",
+  "lang": "en",
+  "intent": "{card} tarot card meaning",
+  "score": 60,
+  "page": "en/cards/nine-of-swords/",
+  "source": "base",
+  "entity": "nine-of-swords"
+ },
+ {
+  "phrase": "Nine of Wands tarot card meaning",
+  "lang": "en",
+  "intent": "{card} tarot card meaning",
+  "score": 60,
+  "page": "en/cards/nine-of-wands/",
+  "source": "base",
+  "entity": "nine-of-wands"
+ },
+ {
+  "phrase": "Page of Cups tarot card meaning",
+  "lang": "en",
+  "intent": "{card} tarot card meaning",
+  "score": 60,
+  "page": "en/cards/page-of-cups/",
+  "source": "base",
+  "entity": "page-of-cups"
+ },
+ {
+  "phrase": "Page of Pentacles tarot card meaning",
+  "lang": "en",
+  "intent": "{card} tarot card meaning",
+  "score": 60,
+  "page": "en/cards/page-of-pentacles/",
+  "source": "base",
+  "entity": "page-of-pentacles"
+ },
+ {
+  "phrase": "Page of Swords tarot card meaning",
+  "lang": "en",
+  "intent": "{card} tarot card meaning",
+  "score": 60,
+  "page": "en/cards/page-of-swords/",
+  "source": "base",
+  "entity": "page-of-swords"
+ },
+ {
+  "phrase": "Page of Wands tarot card meaning",
+  "lang": "en",
+  "intent": "{card} tarot card meaning",
+  "score": 60,
+  "page": "en/cards/page-of-wands/",
+  "source": "base",
+  "entity": "page-of-wands"
+ },
+ {
+  "phrase": "Queen of Cups tarot card meaning",
+  "lang": "en",
+  "intent": "{card} tarot card meaning",
+  "score": 60,
+  "page": "en/cards/queen-of-cups/",
+  "source": "base",
+  "entity": "queen-of-cups"
+ },
+ {
+  "phrase": "Queen of Pentacles tarot card meaning",
+  "lang": "en",
+  "intent": "{card} tarot card meaning",
+  "score": 60,
+  "page": "en/cards/queen-of-pentacles/",
+  "source": "base",
+  "entity": "queen-of-pentacles"
+ },
+ {
+  "phrase": "Queen of Swords tarot card meaning",
+  "lang": "en",
+  "intent": "{card} tarot card meaning",
+  "score": 60,
+  "page": "en/cards/queen-of-swords/",
+  "source": "base",
+  "entity": "queen-of-swords"
+ },
+ {
+  "phrase": "Queen of Wands tarot card meaning",
+  "lang": "en",
+  "intent": "{card} tarot card meaning",
+  "score": 60,
+  "page": "en/cards/queen-of-wands/",
+  "source": "base",
+  "entity": "queen-of-wands"
+ },
+ {
+  "phrase": "Seven of Cups tarot card meaning",
+  "lang": "en",
+  "intent": "{card} tarot card meaning",
+  "score": 60,
+  "page": "en/cards/seven-of-cups/",
+  "source": "base",
+  "entity": "seven-of-cups"
+ },
+ {
+  "phrase": "Seven of Pentacles tarot card meaning",
+  "lang": "en",
+  "intent": "{card} tarot card meaning",
+  "score": 60,
+  "page": "en/cards/seven-of-pentacles/",
+  "source": "base",
+  "entity": "seven-of-pentacles"
+ },
+ {
+  "phrase": "Seven of Swords tarot card meaning",
+  "lang": "en",
+  "intent": "{card} tarot card meaning",
+  "score": 60,
+  "page": "en/cards/seven-of-swords/",
+  "source": "base",
+  "entity": "seven-of-swords"
+ },
+ {
+  "phrase": "Seven of Wands tarot card meaning",
+  "lang": "en",
+  "intent": "{card} tarot card meaning",
+  "score": 60,
+  "page": "en/cards/seven-of-wands/",
+  "source": "base",
+  "entity": "seven-of-wands"
+ },
+ {
+  "phrase": "Six of Pentacles tarot card meaning",
+  "lang": "en",
+  "intent": "{card} tarot card meaning",
+  "score": 60,
+  "page": "en/cards/six-of-pentacles/",
+  "source": "base",
+  "entity": "six-of-pentacles"
+ },
+ {
+  "phrase": "Six of Swords tarot card meaning",
+  "lang": "en",
+  "intent": "{card} tarot card meaning",
+  "score": 60,
+  "page": "en/cards/six-of-swords/",
+  "source": "base",
+  "entity": "six-of-swords"
+ },
+ {
+  "phrase": "Six of Wands tarot card meaning",
+  "lang": "en",
+  "intent": "{card} tarot card meaning",
+  "score": 60,
+  "page": "en/cards/six-of-wands/",
+  "source": "base",
+  "entity": "six-of-wands"
+ },
+ {
+  "phrase": "Ten of Pentacles tarot card meaning",
+  "lang": "en",
+  "intent": "{card} tarot card meaning",
+  "score": 60,
+  "page": "en/cards/ten-of-pentacles/",
+  "source": "base",
+  "entity": "ten-of-pentacles"
+ },
+ {
+  "phrase": "Ten of Swords tarot card meaning",
+  "lang": "en",
+  "intent": "{card} tarot card meaning",
+  "score": 60,
+  "page": "en/cards/ten-of-swords/",
+  "source": "base",
+  "entity": "ten-of-swords"
+ },
+ {
+  "phrase": "Ten of Wands tarot card meaning",
+  "lang": "en",
+  "intent": "{card} tarot card meaning",
+  "score": 60,
+  "page": "en/cards/ten-of-wands/",
+  "source": "base",
+  "entity": "ten-of-wands"
+ },
+ {
+  "phrase": "Three of Cups tarot card meaning",
+  "lang": "en",
+  "intent": "{card} tarot card meaning",
+  "score": 60,
+  "page": "en/cards/three-of-cups/",
+  "source": "base",
+  "entity": "three-of-cups"
+ },
+ {
+  "phrase": "Three of Pentacles tarot card meaning",
+  "lang": "en",
+  "intent": "{card} tarot card meaning",
+  "score": 60,
+  "page": "en/cards/three-of-pentacles/",
+  "source": "base",
+  "entity": "three-of-pentacles"
+ },
+ {
+  "phrase": "Three of Swords tarot card meaning",
+  "lang": "en",
+  "intent": "{card} tarot card meaning",
+  "score": 60,
+  "page": "en/cards/three-of-swords/",
+  "source": "base",
+  "entity": "three-of-swords"
+ },
+ {
+  "phrase": "Three of Wands tarot card meaning",
+  "lang": "en",
+  "intent": "{card} tarot card meaning",
+  "score": 60,
+  "page": "en/cards/three-of-wands/",
+  "source": "base",
+  "entity": "three-of-wands"
+ },
+ {
+  "phrase": "Two of Pentacles tarot card meaning",
+  "lang": "en",
+  "intent": "{card} tarot card meaning",
+  "score": 60,
+  "page": "en/cards/two-of-pentacles/",
+  "source": "base",
+  "entity": "two-of-pentacles"
+ },
+ {
+  "phrase": "Two of Swords tarot card meaning",
+  "lang": "en",
+  "intent": "{card} tarot card meaning",
+  "score": 60,
+  "page": "en/cards/two-of-swords/",
+  "source": "base",
+  "entity": "two-of-swords"
+ },
+ {
+  "phrase": "Two of Wands tarot card meaning",
+  "lang": "en",
+  "intent": "{card} tarot card meaning",
+  "score": 60,
+  "page": "en/cards/two-of-wands/",
+  "source": "base",
+  "entity": "two-of-wands"
+ },
+ {
+  "phrase": "The Hanged Man tarot meaning",
+  "lang": "en",
+  "intent": "{card} tarot meaning",
+  "score": 59,
+  "page": "en/cards/the-hanged-man/",
+  "source": "base",
+  "entity": "the-hanged-man"
+ },
+ {
+  "phrase": "Wheel of Fortune tarot meaning",
+  "lang": "en",
+  "intent": "{card} tarot meaning",
+  "score": 59,
+  "page": "en/cards/wheel-of-fortune/",
+  "source": "base",
+  "entity": "wheel-of-fortune"
+ },
+ {
+  "phrase": "Ace of Cups tarot card meaning",
+  "lang": "en",
+  "intent": "{card} tarot card meaning",
+  "score": 58,
+  "page": "en/cards/ace-of-cups/",
+  "source": "base",
+  "entity": "ace-of-cups"
+ },
+ {
+  "phrase": "Six of Cups tarot card meaning",
+  "lang": "en",
+  "intent": "{card} tarot card meaning",
+  "score": 58,
+  "page": "en/cards/six-of-cups/",
+  "source": "base",
+  "entity": "six-of-cups"
+ },
+ {
+  "phrase": "Ten of Cups tarot card meaning",
+  "lang": "en",
+  "intent": "{card} tarot card meaning",
+  "score": 58,
+  "page": "en/cards/ten-of-cups/",
+  "source": "base",
+  "entity": "ten-of-cups"
+ },
+ {
+  "phrase": "The Chariot tarot meaning",
+  "lang": "en",
+  "intent": "{card} tarot meaning",
+  "score": 58,
+  "page": "en/cards/the-chariot/",
+  "source": "base",
+  "entity": "the-chariot"
+ },
+ {
+  "phrase": "The Devil tarot meaning",
+  "lang": "en",
+  "intent": "{card} tarot meaning",
+  "score": 58,
+  "page": "en/cards/the-devil/",
+  "source": "base",
+  "entity": "the-devil"
+ },
+ {
+  "phrase": "The Emperor tarot meaning",
+  "lang": "en",
+  "intent": "{card} tarot meaning",
+  "score": 58,
+  "page": "en/cards/the-emperor/",
+  "source": "base",
+  "entity": "the-emperor"
+ },
+ {
+  "phrase": "The Empress tarot meaning",
+  "lang": "en",
+  "intent": "{card} tarot meaning",
+  "score": 58,
+  "page": "en/cards/the-empress/",
+  "source": "base",
+  "entity": "the-empress"
+ },
+ {
+  "phrase": "The Fool tarot meaning",
+  "lang": "en",
+  "intent": "{card} tarot meaning",
+  "score": 58,
+  "page": "en/cards/the-fool/",
+  "source": "base",
+  "entity": "the-fool"
+ },
+ {
+  "phrase": "The Hermit tarot meaning",
+  "lang": "en",
+  "intent": "{card} tarot meaning",
+  "score": 58,
+  "page": "en/cards/the-hermit/",
+  "source": "base",
+  "entity": "the-hermit"
+ },
+ {
+  "phrase": "The Hierophant tarot meaning",
+  "lang": "en",
+  "intent": "{card} tarot meaning",
+  "score": 58,
+  "page": "en/cards/the-hierophant/",
+  "source": "base",
+  "entity": "the-hierophant"
+ },
+ {
+  "phrase": "The Lovers tarot meaning",
+  "lang": "en",
+  "intent": "{card} tarot meaning",
+  "score": 58,
+  "page": "en/cards/the-lovers/",
+  "source": "base",
+  "entity": "the-lovers"
+ },
+ {
+  "phrase": "The Magician tarot meaning",
+  "lang": "en",
+  "intent": "{card} tarot meaning",
+  "score": 58,
+  "page": "en/cards/the-magician/",
+  "source": "base",
+  "entity": "the-magician"
+ },
+ {
+  "phrase": "The Moon tarot meaning",
+  "lang": "en",
+  "intent": "{card} tarot meaning",
+  "score": 58,
+  "page": "en/cards/the-moon/",
+  "source": "base",
+  "entity": "the-moon"
+ },
+ {
+  "phrase": "The Star tarot meaning",
+  "lang": "en",
+  "intent": "{card} tarot meaning",
+  "score": 58,
+  "page": "en/cards/the-star/",
+  "source": "base",
+  "entity": "the-star"
+ },
+ {
+  "phrase": "The Sun tarot meaning",
+  "lang": "en",
+  "intent": "{card} tarot meaning",
+  "score": 58,
+  "page": "en/cards/the-sun/",
+  "source": "base",
+  "entity": "the-sun"
+ },
+ {
+  "phrase": "The Tower tarot meaning",
+  "lang": "en",
+  "intent": "{card} tarot meaning",
+  "score": 58,
+  "page": "en/cards/the-tower/",
+  "source": "base",
+  "entity": "the-tower"
+ },
+ {
+  "phrase": "The World tarot meaning",
+  "lang": "en",
+  "intent": "{card} tarot meaning",
+  "score": 58,
+  "page": "en/cards/the-world/",
+  "source": "base",
+  "entity": "the-world"
+ },
+ {
+  "phrase": "Two of Cups tarot card meaning",
+  "lang": "en",
+  "intent": "{card} tarot card meaning",
+  "score": 58,
+  "page": "en/cards/two-of-cups/",
+  "source": "base",
+  "entity": "two-of-cups"
+ },
+ {
+  "phrase": "Death tarot meaning",
+  "lang": "en",
+  "intent": "{card} tarot meaning",
+  "score": 57,
+  "page": "en/cards/death/",
+  "source": "base",
+  "entity": "death"
+ },
+ {
+  "phrase": "Judgement tarot meaning",
+  "lang": "en",
+  "intent": "{card} tarot meaning",
+  "score": 57,
+  "page": "en/cards/judgement/",
+  "source": "base",
+  "entity": "judgement"
+ },
+ {
+  "phrase": "Justice tarot meaning",
+  "lang": "en",
+  "intent": "{card} tarot meaning",
+  "score": 57,
+  "page": "en/cards/justice/",
+  "source": "base",
+  "entity": "justice"
+ },
+ {
+  "phrase": "Strength tarot meaning",
+  "lang": "en",
+  "intent": "{card} tarot meaning",
+  "score": 57,
+  "page": "en/cards/strength/",
+  "source": "base",
+  "entity": "strength"
+ },
+ {
+  "phrase": "Temperance tarot meaning",
+  "lang": "en",
+  "intent": "{card} tarot meaning",
+  "score": 57,
+  "page": "en/cards/temperance/",
+  "source": "base",
+  "entity": "temperance"
+ },
+ {
+  "phrase": "Eight of Pentacles tarot meaning",
+  "lang": "en",
+  "intent": "{card} tarot meaning",
+  "score": 55,
+  "page": "en/cards/eight-of-pentacles/",
+  "source": "base",
+  "entity": "eight-of-pentacles"
+ },
+ {
+  "phrase": "Five of Pentacles tarot meaning",
+  "lang": "en",
+  "intent": "{card} tarot meaning",
+  "score": 55,
+  "page": "en/cards/five-of-pentacles/",
+  "source": "base",
+  "entity": "five-of-pentacles"
+ },
+ {
+  "phrase": "Four of Pentacles tarot meaning",
+  "lang": "en",
+  "intent": "{card} tarot meaning",
+  "score": 55,
+  "page": "en/cards/four-of-pentacles/",
+  "source": "base",
+  "entity": "four-of-pentacles"
+ },
+ {
+  "phrase": "King of Pentacles tarot meaning",
+  "lang": "en",
+  "intent": "{card} tarot meaning",
+  "score": 55,
+  "page": "en/cards/king-of-pentacles/",
+  "source": "base",
+  "entity": "king-of-pentacles"
+ },
+ {
+  "phrase": "Knight of Pentacles tarot meaning",
+  "lang": "en",
+  "intent": "{card} tarot meaning",
+  "score": 55,
+  "page": "en/cards/knight-of-pentacles/",
+  "source": "base",
+  "entity": "knight-of-pentacles"
+ },
+ {
+  "phrase": "Nine of Pentacles tarot meaning",
+  "lang": "en",
+  "intent": "{card} tarot meaning",
+  "score": 55,
+  "page": "en/cards/nine-of-pentacles/",
+  "source": "base",
+  "entity": "nine-of-pentacles"
+ },
+ {
+  "phrase": "Page of Pentacles tarot meaning",
+  "lang": "en",
+  "intent": "{card} tarot meaning",
+  "score": 55,
+  "page": "en/cards/page-of-pentacles/",
+  "source": "base",
+  "entity": "page-of-pentacles"
+ },
+ {
+  "phrase": "Queen of Pentacles tarot meaning",
+  "lang": "en",
+  "intent": "{card} tarot meaning",
+  "score": 55,
+  "page": "en/cards/queen-of-pentacles/",
+  "source": "base",
+  "entity": "queen-of-pentacles"
+ },
+ {
+  "phrase": "Seven of Pentacles tarot meaning",
+  "lang": "en",
+  "intent": "{card} tarot meaning",
+  "score": 55,
+  "page": "en/cards/seven-of-pentacles/",
+  "source": "base",
+  "entity": "seven-of-pentacles"
+ },
+ {
+  "phrase": "Three of Pentacles tarot meaning",
+  "lang": "en",
+  "intent": "{card} tarot meaning",
+  "score": 55,
+  "page": "en/cards/three-of-pentacles/",
+  "source": "base",
+  "entity": "three-of-pentacles"
+ },
+ {
+  "phrase": "Ace of Cups tarot meaning",
+  "lang": "en",
+  "intent": "{card} tarot meaning",
+  "score": 53,
+  "page": "en/cards/ace-of-cups/",
+  "source": "base",
+  "entity": "ace-of-cups"
+ },
+ {
+  "phrase": "Ace of Pentacles tarot meaning",
+  "lang": "en",
+  "intent": "{card} tarot meaning",
+  "score": 53,
+  "page": "en/cards/ace-of-pentacles/",
+  "source": "base",
+  "entity": "ace-of-pentacles"
+ },
+ {
+  "phrase": "Ace of Swords tarot meaning",
+  "lang": "en",
+  "intent": "{card} tarot meaning",
+  "score": 53,
+  "page": "en/cards/ace-of-swords/",
+  "source": "base",
+  "entity": "ace-of-swords"
+ },
+ {
+  "phrase": "Ace of Wands tarot meaning",
+  "lang": "en",
+  "intent": "{card} tarot meaning",
+  "score": 53,
+  "page": "en/cards/ace-of-wands/",
+  "source": "base",
+  "entity": "ace-of-wands"
+ },
+ {
+  "phrase": "Eight of Cups tarot meaning",
+  "lang": "en",
+  "intent": "{card} tarot meaning",
+  "score": 53,
+  "page": "en/cards/eight-of-cups/",
+  "source": "base",
+  "entity": "eight-of-cups"
+ },
+ {
+  "phrase": "Eight of Swords tarot meaning",
+  "lang": "en",
+  "intent": "{card} tarot meaning",
+  "score": 53,
+  "page": "en/cards/eight-of-swords/",
+  "source": "base",
+  "entity": "eight-of-swords"
+ },
+ {
+  "phrase": "Eight of Wands tarot meaning",
+  "lang": "en",
+  "intent": "{card} tarot meaning",
+  "score": 53,
+  "page": "en/cards/eight-of-wands/",
+  "source": "base",
+  "entity": "eight-of-wands"
+ },
+ {
+  "phrase": "Five of Cups tarot meaning",
+  "lang": "en",
+  "intent": "{card} tarot meaning",
+  "score": 53,
+  "page": "en/cards/five-of-cups/",
+  "source": "base",
+  "entity": "five-of-cups"
+ },
+ {
+  "phrase": "Five of Swords tarot meaning",
+  "lang": "en",
+  "intent": "{card} tarot meaning",
+  "score": 53,
+  "page": "en/cards/five-of-swords/",
+  "source": "base",
+  "entity": "five-of-swords"
+ },
+ {
+  "phrase": "Five of Wands tarot meaning",
+  "lang": "en",
+  "intent": "{card} tarot meaning",
+  "score": 53,
+  "page": "en/cards/five-of-wands/",
+  "source": "base",
+  "entity": "five-of-wands"
+ },
+ {
+  "phrase": "Four of Cups tarot meaning",
+  "lang": "en",
+  "intent": "{card} tarot meaning",
+  "score": 53,
+  "page": "en/cards/four-of-cups/",
+  "source": "base",
+  "entity": "four-of-cups"
+ },
+ {
+  "phrase": "Four of Swords tarot meaning",
+  "lang": "en",
+  "intent": "{card} tarot meaning",
+  "score": 53,
+  "page": "en/cards/four-of-swords/",
+  "source": "base",
+  "entity": "four-of-swords"
+ },
+ {
+  "phrase": "Four of Wands tarot meaning",
+  "lang": "en",
+  "intent": "{card} tarot meaning",
+  "score": 53,
+  "page": "en/cards/four-of-wands/",
+  "source": "base",
+  "entity": "four-of-wands"
+ },
+ {
+  "phrase": "King of Cups tarot meaning",
+  "lang": "en",
+  "intent": "{card} tarot meaning",
+  "score": 53,
+  "page": "en/cards/king-of-cups/",
+  "source": "base",
+  "entity": "king-of-cups"
+ },
+ {
+  "phrase": "King of Swords tarot meaning",
+  "lang": "en",
+  "intent": "{card} tarot meaning",
+  "score": 53,
+  "page": "en/cards/king-of-swords/",
+  "source": "base",
+  "entity": "king-of-swords"
+ },
+ {
+  "phrase": "King of Wands tarot meaning",
+  "lang": "en",
+  "intent": "{card} tarot meaning",
+  "score": 53,
+  "page": "en/cards/king-of-wands/",
+  "source": "base",
+  "entity": "king-of-wands"
+ },
+ {
+  "phrase": "Knight of Cups tarot meaning",
+  "lang": "en",
+  "intent": "{card} tarot meaning",
+  "score": 53,
+  "page": "en/cards/knight-of-cups/",
+  "source": "base",
+  "entity": "knight-of-cups"
+ },
+ {
+  "phrase": "Knight of Swords tarot meaning",
+  "lang": "en",
+  "intent": "{card} tarot meaning",
+  "score": 53,
+  "page": "en/cards/knight-of-swords/",
+  "source": "base",
+  "entity": "knight-of-swords"
+ },
+ {
+  "phrase": "Knight of Wands tarot meaning",
+  "lang": "en",
+  "intent": "{card} tarot meaning",
+  "score": 53,
+  "page": "en/cards/knight-of-wands/",
+  "source": "base",
+  "entity": "knight-of-wands"
+ },
+ {
+  "phrase": "Nine of Cups tarot meaning",
+  "lang": "en",
+  "intent": "{card} tarot meaning",
+  "score": 53,
+  "page": "en/cards/nine-of-cups/",
+  "source": "base",
+  "entity": "nine-of-cups"
+ },
+ {
+  "phrase": "Nine of Swords tarot meaning",
+  "lang": "en",
+  "intent": "{card} tarot meaning",
+  "score": 53,
+  "page": "en/cards/nine-of-swords/",
+  "source": "base",
+  "entity": "nine-of-swords"
+ },
+ {
+  "phrase": "Nine of Wands tarot meaning",
+  "lang": "en",
+  "intent": "{card} tarot meaning",
+  "score": 53,
+  "page": "en/cards/nine-of-wands/",
+  "source": "base",
+  "entity": "nine-of-wands"
+ },
+ {
+  "phrase": "Page of Cups tarot meaning",
+  "lang": "en",
+  "intent": "{card} tarot meaning",
+  "score": 53,
+  "page": "en/cards/page-of-cups/",
+  "source": "base",
+  "entity": "page-of-cups"
+ },
+ {
+  "phrase": "Page of Swords tarot meaning",
+  "lang": "en",
+  "intent": "{card} tarot meaning",
+  "score": 53,
+  "page": "en/cards/page-of-swords/",
+  "source": "base",
+  "entity": "page-of-swords"
+ },
+ {
+  "phrase": "Page of Wands tarot meaning",
+  "lang": "en",
+  "intent": "{card} tarot meaning",
+  "score": 53,
+  "page": "en/cards/page-of-wands/",
+  "source": "base",
+  "entity": "page-of-wands"
+ },
+ {
+  "phrase": "Queen of Cups tarot meaning",
+  "lang": "en",
+  "intent": "{card} tarot meaning",
+  "score": 53,
+  "page": "en/cards/queen-of-cups/",
+  "source": "base",
+  "entity": "queen-of-cups"
+ },
+ {
+  "phrase": "Queen of Swords tarot meaning",
+  "lang": "en",
+  "intent": "{card} tarot meaning",
+  "score": 53,
+  "page": "en/cards/queen-of-swords/",
+  "source": "base",
+  "entity": "queen-of-swords"
+ },
+ {
+  "phrase": "Queen of Wands tarot meaning",
+  "lang": "en",
+  "intent": "{card} tarot meaning",
+  "score": 53,
+  "page": "en/cards/queen-of-wands/",
+  "source": "base",
+  "entity": "queen-of-wands"
+ },
+ {
+  "phrase": "Seven of Cups tarot meaning",
+  "lang": "en",
+  "intent": "{card} tarot meaning",
+  "score": 53,
+  "page": "en/cards/seven-of-cups/",
+  "source": "base",
+  "entity": "seven-of-cups"
+ },
+ {
+  "phrase": "Seven of Swords tarot meaning",
+  "lang": "en",
+  "intent": "{card} tarot meaning",
+  "score": 53,
+  "page": "en/cards/seven-of-swords/",
+  "source": "base",
+  "entity": "seven-of-swords"
+ },
+ {
+  "phrase": "Seven of Wands tarot meaning",
+  "lang": "en",
+  "intent": "{card} tarot meaning",
+  "score": 53,
+  "page": "en/cards/seven-of-wands/",
+  "source": "base",
+  "entity": "seven-of-wands"
+ },
+ {
+  "phrase": "Six of Cups tarot meaning",
+  "lang": "en",
+  "intent": "{card} tarot meaning",
+  "score": 53,
+  "page": "en/cards/six-of-cups/",
+  "source": "base",
+  "entity": "six-of-cups"
+ },
+ {
+  "phrase": "Six of Pentacles tarot meaning",
+  "lang": "en",
+  "intent": "{card} tarot meaning",
+  "score": 53,
+  "page": "en/cards/six-of-pentacles/",
+  "source": "base",
+  "entity": "six-of-pentacles"
+ },
+ {
+  "phrase": "Six of Swords tarot meaning",
+  "lang": "en",
+  "intent": "{card} tarot meaning",
+  "score": 53,
+  "page": "en/cards/six-of-swords/",
+  "source": "base",
+  "entity": "six-of-swords"
+ },
+ {
+  "phrase": "Six of Wands tarot meaning",
+  "lang": "en",
+  "intent": "{card} tarot meaning",
+  "score": 53,
+  "page": "en/cards/six-of-wands/",
+  "source": "base",
+  "entity": "six-of-wands"
+ },
+ {
+  "phrase": "Ten of Cups tarot meaning",
+  "lang": "en",
+  "intent": "{card} tarot meaning",
+  "score": 53,
+  "page": "en/cards/ten-of-cups/",
+  "source": "base",
+  "entity": "ten-of-cups"
+ },
+ {
+  "phrase": "Ten of Pentacles tarot meaning",
+  "lang": "en",
+  "intent": "{card} tarot meaning",
+  "score": 53,
+  "page": "en/cards/ten-of-pentacles/",
+  "source": "base",
+  "entity": "ten-of-pentacles"
+ },
+ {
+  "phrase": "Ten of Swords tarot meaning",
+  "lang": "en",
+  "intent": "{card} tarot meaning",
+  "score": 53,
+  "page": "en/cards/ten-of-swords/",
+  "source": "base",
+  "entity": "ten-of-swords"
+ },
+ {
+  "phrase": "Ten of Wands tarot meaning",
+  "lang": "en",
+  "intent": "{card} tarot meaning",
+  "score": 53,
+  "page": "en/cards/ten-of-wands/",
+  "source": "base",
+  "entity": "ten-of-wands"
+ },
+ {
+  "phrase": "The Hanged Man tarot card love meaning",
+  "lang": "en",
+  "intent": "{card} tarot card love meaning",
+  "score": 53,
+  "page": "en/cards/the-hanged-man/",
+  "source": "base",
+  "entity": "the-hanged-man"
+ },
+ {
+  "phrase": "The High Priestess tarot card love meaning",
+  "lang": "en",
+  "intent": "{card} tarot card love meaning",
+  "score": 53,
+  "page": "en/cards/the-high-priestess/",
+  "source": "base",
+  "entity": "the-high-priestess"
+ },
+ {
+  "phrase": "Three of Cups tarot meaning",
+  "lang": "en",
+  "intent": "{card} tarot meaning",
+  "score": 53,
+  "page": "en/cards/three-of-cups/",
+  "source": "base",
+  "entity": "three-of-cups"
+ },
+ {
+  "phrase": "Three of Swords tarot meaning",
+  "lang": "en",
+  "intent": "{card} tarot meaning",
+  "score": 53,
+  "page": "en/cards/three-of-swords/",
+  "source": "base",
+  "entity": "three-of-swords"
+ },
+ {
+  "phrase": "Three of Wands tarot meaning",
+  "lang": "en",
+  "intent": "{card} tarot meaning",
+  "score": 53,
+  "page": "en/cards/three-of-wands/",
+  "source": "base",
+  "entity": "three-of-wands"
+ },
+ {
+  "phrase": "Two of Cups tarot meaning",
+  "lang": "en",
+  "intent": "{card} tarot meaning",
+  "score": 53,
+  "page": "en/cards/two-of-cups/",
+  "source": "base",
+  "entity": "two-of-cups"
+ },
+ {
+  "phrase": "Two of Pentacles tarot meaning",
+  "lang": "en",
+  "intent": "{card} tarot meaning",
+  "score": 53,
+  "page": "en/cards/two-of-pentacles/",
+  "source": "base",
+  "entity": "two-of-pentacles"
+ },
+ {
+  "phrase": "Two of Swords tarot meaning",
+  "lang": "en",
+  "intent": "{card} tarot meaning",
+  "score": 53,
+  "page": "en/cards/two-of-swords/",
+  "source": "base",
+  "entity": "two-of-swords"
+ },
+ {
+  "phrase": "Two of Wands tarot meaning",
+  "lang": "en",
+  "intent": "{card} tarot meaning",
+  "score": 53,
+  "page": "en/cards/two-of-wands/",
+  "source": "base",
+  "entity": "two-of-wands"
+ },
+ {
+  "phrase": "Wheel of Fortune tarot card love meaning",
+  "lang": "en",
+  "intent": "{card} tarot card love meaning",
+  "score": 53,
+  "page": "en/cards/wheel-of-fortune/",
+  "source": "base",
+  "entity": "wheel-of-fortune"
+ },
+ {
+  "phrase": "The Chariot tarot card love meaning",
+  "lang": "en",
+  "intent": "{card} tarot card love meaning",
+  "score": 52,
+  "page": "en/cards/the-chariot/",
+  "source": "base",
+  "entity": "the-chariot"
+ },
+ {
+  "phrase": "The Devil tarot card love meaning",
+  "lang": "en",
+  "intent": "{card} tarot card love meaning",
+  "score": 52,
+  "page": "en/cards/the-devil/",
+  "source": "base",
+  "entity": "the-devil"
+ },
+ {
+  "phrase": "The Emperor tarot card love meaning",
+  "lang": "en",
+  "intent": "{card} tarot card love meaning",
+  "score": 52,
+  "page": "en/cards/the-emperor/",
+  "source": "base",
+  "entity": "the-emperor"
+ },
+ {
+  "phrase": "The Empress tarot card love meaning",
+  "lang": "en",
+  "intent": "{card} tarot card love meaning",
+  "score": 52,
+  "page": "en/cards/the-empress/",
+  "source": "base",
+  "entity": "the-empress"
+ },
+ {
+  "phrase": "The Fool tarot card love meaning",
+  "lang": "en",
+  "intent": "{card} tarot card love meaning",
+  "score": 52,
+  "page": "en/cards/the-fool/",
+  "source": "base",
+  "entity": "the-fool"
+ },
+ {
+  "phrase": "The Hermit tarot card love meaning",
+  "lang": "en",
+  "intent": "{card} tarot card love meaning",
+  "score": 52,
+  "page": "en/cards/the-hermit/",
+  "source": "base",
+  "entity": "the-hermit"
+ },
+ {
+  "phrase": "The Hierophant tarot card love meaning",
+  "lang": "en",
+  "intent": "{card} tarot card love meaning",
+  "score": 52,
+  "page": "en/cards/the-hierophant/",
+  "source": "base",
+  "entity": "the-hierophant"
+ },
+ {
+  "phrase": "The Lovers tarot card love meaning",
+  "lang": "en",
+  "intent": "{card} tarot card love meaning",
+  "score": 52,
+  "page": "en/cards/the-lovers/",
+  "source": "base",
+  "entity": "the-lovers"
+ },
+ {
+  "phrase": "The Magician tarot card love meaning",
+  "lang": "en",
+  "intent": "{card} tarot card love meaning",
+  "score": 52,
+  "page": "en/cards/the-magician/",
+  "source": "base",
+  "entity": "the-magician"
+ },
+ {
+  "phrase": "The Moon tarot card love meaning",
+  "lang": "en",
+  "intent": "{card} tarot card love meaning",
+  "score": 52,
+  "page": "en/cards/the-moon/",
+  "source": "base",
+  "entity": "the-moon"
+ },
+ {
+  "phrase": "The Star tarot card love meaning",
+  "lang": "en",
+  "intent": "{card} tarot card love meaning",
+  "score": 52,
+  "page": "en/cards/the-star/",
+  "source": "base",
+  "entity": "the-star"
+ },
+ {
+  "phrase": "The Sun tarot card love meaning",
+  "lang": "en",
+  "intent": "{card} tarot card love meaning",
+  "score": 52,
+  "page": "en/cards/the-sun/",
+  "source": "base",
+  "entity": "the-sun"
+ },
+ {
+  "phrase": "The Tower tarot card love meaning",
+  "lang": "en",
+  "intent": "{card} tarot card love meaning",
+  "score": 52,
+  "page": "en/cards/the-tower/",
+  "source": "base",
+  "entity": "the-tower"
+ },
+ {
+  "phrase": "The World tarot card love meaning",
+  "lang": "en",
+  "intent": "{card} tarot card love meaning",
+  "score": 52,
+  "page": "en/cards/the-world/",
+  "source": "base",
+  "entity": "the-world"
+ },
+ {
+  "phrase": "Judgement tarot card love meaning",
+  "lang": "en",
+  "intent": "{card} tarot card love meaning",
+  "score": 51,
+  "page": "en/cards/judgement/",
+  "source": "base",
+  "entity": "judgement"
+ },
+ {
+  "phrase": "Justice tarot card love meaning",
+  "lang": "en",
+  "intent": "{card} tarot card love meaning",
+  "score": 51,
+  "page": "en/cards/justice/",
+  "source": "base",
+  "entity": "justice"
+ },
+ {
+  "phrase": "Strength tarot card love meaning",
+  "lang": "en",
+  "intent": "{card} tarot card love meaning",
+  "score": 51,
+  "page": "en/cards/strength/",
+  "source": "base",
+  "entity": "strength"
+ },
+ {
+  "phrase": "Temperance tarot card love meaning",
+  "lang": "en",
+  "intent": "{card} tarot card love meaning",
+  "score": 51,
+  "page": "en/cards/temperance/",
+  "source": "base",
+  "entity": "temperance"
+ },
+ {
+  "phrase": "Death tarot card love meaning",
+  "lang": "en",
+  "intent": "{card} tarot card love meaning",
+  "score": 49,
+  "page": "en/cards/death/",
+  "source": "base",
+  "entity": "death"
+ },
+ {
+  "phrase": "reversed The Hanged Man tarot card",
+  "lang": "en",
+  "intent": "reversed {card} tarot card",
+  "score": 48,
+  "page": "en/cards/the-hanged-man/",
+  "source": "base",
+  "entity": "the-hanged-man"
+ },
+ {
+  "phrase": "reversed The High Priestess tarot card",
+  "lang": "en",
+  "intent": "reversed {card} tarot card",
+  "score": 48,
+  "page": "en/cards/the-high-priestess/",
+  "source": "base",
+  "entity": "the-high-priestess"
+ },
+ {
+  "phrase": "reversed Wheel of Fortune tarot card",
+  "lang": "en",
+  "intent": "reversed {card} tarot card",
+  "score": 48,
+  "page": "en/cards/wheel-of-fortune/",
+  "source": "base",
+  "entity": "wheel-of-fortune"
+ },
+ {
+  "phrase": "Ace of Cups tarot card love meaning",
+  "lang": "en",
+  "intent": "{card} tarot card love meaning",
+  "score": 47,
+  "page": "en/cards/ace-of-cups/",
+  "source": "base",
+  "entity": "ace-of-cups"
+ },
+ {
+  "phrase": "Ace of Pentacles tarot card love meaning",
+  "lang": "en",
+  "intent": "{card} tarot card love meaning",
+  "score": 47,
+  "page": "en/cards/ace-of-pentacles/",
+  "source": "base",
+  "entity": "ace-of-pentacles"
+ },
+ {
+  "phrase": "Ace of Swords tarot card love meaning",
+  "lang": "en",
+  "intent": "{card} tarot card love meaning",
+  "score": 47,
+  "page": "en/cards/ace-of-swords/",
+  "source": "base",
+  "entity": "ace-of-swords"
+ },
+ {
+  "phrase": "Ace of Wands tarot card love meaning",
+  "lang": "en",
+  "intent": "{card} tarot card love meaning",
+  "score": 47,
+  "page": "en/cards/ace-of-wands/",
+  "source": "base",
+  "entity": "ace-of-wands"
+ },
+ {
+  "phrase": "Eight of Cups tarot card love meaning",
+  "lang": "en",
+  "intent": "{card} tarot card love meaning",
+  "score": 47,
+  "page": "en/cards/eight-of-cups/",
+  "source": "base",
+  "entity": "eight-of-cups"
+ },
+ {
+  "phrase": "Eight of Pentacles tarot card love meaning",
+  "lang": "en",
+  "intent": "{card} tarot card love meaning",
+  "score": 47,
+  "page": "en/cards/eight-of-pentacles/",
+  "source": "base",
+  "entity": "eight-of-pentacles"
+ },
+ {
+  "phrase": "Eight of Swords tarot card love meaning",
+  "lang": "en",
+  "intent": "{card} tarot card love meaning",
+  "score": 47,
+  "page": "en/cards/eight-of-swords/",
+  "source": "base",
+  "entity": "eight-of-swords"
+ },
+ {
+  "phrase": "Eight of Wands tarot card love meaning",
+  "lang": "en",
+  "intent": "{card} tarot card love meaning",
+  "score": 47,
+  "page": "en/cards/eight-of-wands/",
+  "source": "base",
+  "entity": "eight-of-wands"
+ },
+ {
+  "phrase": "Five of Cups tarot card love meaning",
+  "lang": "en",
+  "intent": "{card} tarot card love meaning",
+  "score": 47,
+  "page": "en/cards/five-of-cups/",
+  "source": "base",
+  "entity": "five-of-cups"
+ },
+ {
+  "phrase": "Five of Pentacles tarot card love meaning",
+  "lang": "en",
+  "intent": "{card} tarot card love meaning",
+  "score": 47,
+  "page": "en/cards/five-of-pentacles/",
+  "source": "base",
+  "entity": "five-of-pentacles"
+ },
+ {
+  "phrase": "Five of Swords tarot card love meaning",
+  "lang": "en",
+  "intent": "{card} tarot card love meaning",
+  "score": 47,
+  "page": "en/cards/five-of-swords/",
+  "source": "base",
+  "entity": "five-of-swords"
+ },
+ {
+  "phrase": "Five of Wands tarot card love meaning",
+  "lang": "en",
+  "intent": "{card} tarot card love meaning",
+  "score": 47,
+  "page": "en/cards/five-of-wands/",
+  "source": "base",
+  "entity": "five-of-wands"
+ },
+ {
+  "phrase": "Four of Cups tarot card love meaning",
+  "lang": "en",
+  "intent": "{card} tarot card love meaning",
+  "score": 47,
+  "page": "en/cards/four-of-cups/",
+  "source": "base",
+  "entity": "four-of-cups"
+ },
+ {
+  "phrase": "Four of Pentacles tarot card love meaning",
+  "lang": "en",
+  "intent": "{card} tarot card love meaning",
+  "score": 47,
+  "page": "en/cards/four-of-pentacles/",
+  "source": "base",
+  "entity": "four-of-pentacles"
+ },
+ {
+  "phrase": "Four of Swords tarot card love meaning",
+  "lang": "en",
+  "intent": "{card} tarot card love meaning",
+  "score": 47,
+  "page": "en/cards/four-of-swords/",
+  "source": "base",
+  "entity": "four-of-swords"
+ },
+ {
+  "phrase": "Four of Wands tarot card love meaning",
+  "lang": "en",
+  "intent": "{card} tarot card love meaning",
+  "score": 47,
+  "page": "en/cards/four-of-wands/",
+  "source": "base",
+  "entity": "four-of-wands"
+ },
+ {
+  "phrase": "King of Cups tarot card love meaning",
+  "lang": "en",
+  "intent": "{card} tarot card love meaning",
+  "score": 47,
+  "page": "en/cards/king-of-cups/",
+  "source": "base",
+  "entity": "king-of-cups"
+ },
+ {
+  "phrase": "King of Pentacles tarot card love meaning",
+  "lang": "en",
+  "intent": "{card} tarot card love meaning",
+  "score": 47,
+  "page": "en/cards/king-of-pentacles/",
+  "source": "base",
+  "entity": "king-of-pentacles"
+ },
+ {
+  "phrase": "King of Swords tarot card love meaning",
+  "lang": "en",
+  "intent": "{card} tarot card love meaning",
+  "score": 47,
+  "page": "en/cards/king-of-swords/",
+  "source": "base",
+  "entity": "king-of-swords"
+ },
+ {
+  "phrase": "King of Wands tarot card love meaning",
+  "lang": "en",
+  "intent": "{card} tarot card love meaning",
+  "score": 47,
+  "page": "en/cards/king-of-wands/",
+  "source": "base",
+  "entity": "king-of-wands"
+ },
+ {
+  "phrase": "Knight of Cups tarot card love meaning",
+  "lang": "en",
+  "intent": "{card} tarot card love meaning",
+  "score": 47,
+  "page": "en/cards/knight-of-cups/",
+  "source": "base",
+  "entity": "knight-of-cups"
+ },
+ {
+  "phrase": "Knight of Pentacles tarot card love meaning",
+  "lang": "en",
+  "intent": "{card} tarot card love meaning",
+  "score": 47,
+  "page": "en/cards/knight-of-pentacles/",
+  "source": "base",
+  "entity": "knight-of-pentacles"
+ },
+ {
+  "phrase": "Knight of Swords tarot card love meaning",
+  "lang": "en",
+  "intent": "{card} tarot card love meaning",
+  "score": 47,
+  "page": "en/cards/knight-of-swords/",
+  "source": "base",
+  "entity": "knight-of-swords"
+ },
+ {
+  "phrase": "Knight of Wands tarot card love meaning",
+  "lang": "en",
+  "intent": "{card} tarot card love meaning",
+  "score": 47,
+  "page": "en/cards/knight-of-wands/",
+  "source": "base",
+  "entity": "knight-of-wands"
+ },
+ {
+  "phrase": "Nine of Cups tarot card love meaning",
+  "lang": "en",
+  "intent": "{card} tarot card love meaning",
+  "score": 47,
+  "page": "en/cards/nine-of-cups/",
+  "source": "base",
+  "entity": "nine-of-cups"
+ },
+ {
+  "phrase": "Nine of Pentacles tarot card love meaning",
+  "lang": "en",
+  "intent": "{card} tarot card love meaning",
+  "score": 47,
+  "page": "en/cards/nine-of-pentacles/",
+  "source": "base",
+  "entity": "nine-of-pentacles"
+ },
+ {
+  "phrase": "Nine of Swords tarot card love meaning",
+  "lang": "en",
+  "intent": "{card} tarot card love meaning",
+  "score": 47,
+  "page": "en/cards/nine-of-swords/",
+  "source": "base",
+  "entity": "nine-of-swords"
+ },
+ {
+  "phrase": "Nine of Wands tarot card love meaning",
+  "lang": "en",
+  "intent": "{card} tarot card love meaning",
+  "score": 47,
+  "page": "en/cards/nine-of-wands/",
+  "source": "base",
+  "entity": "nine-of-wands"
+ },
+ {
+  "phrase": "Page of Cups tarot card love meaning",
+  "lang": "en",
+  "intent": "{card} tarot card love meaning",
+  "score": 47,
+  "page": "en/cards/page-of-cups/",
+  "source": "base",
+  "entity": "page-of-cups"
+ },
+ {
+  "phrase": "Page of Pentacles tarot card love meaning",
+  "lang": "en",
+  "intent": "{card} tarot card love meaning",
+  "score": 47,
+  "page": "en/cards/page-of-pentacles/",
+  "source": "base",
+  "entity": "page-of-pentacles"
+ },
+ {
+  "phrase": "Page of Swords tarot card love meaning",
+  "lang": "en",
+  "intent": "{card} tarot card love meaning",
+  "score": 47,
+  "page": "en/cards/page-of-swords/",
+  "source": "base",
+  "entity": "page-of-swords"
+ },
+ {
+  "phrase": "Page of Wands tarot card love meaning",
+  "lang": "en",
+  "intent": "{card} tarot card love meaning",
+  "score": 47,
+  "page": "en/cards/page-of-wands/",
+  "source": "base",
+  "entity": "page-of-wands"
+ },
+ {
+  "phrase": "Queen of Cups tarot card love meaning",
+  "lang": "en",
+  "intent": "{card} tarot card love meaning",
+  "score": 47,
+  "page": "en/cards/queen-of-cups/",
+  "source": "base",
+  "entity": "queen-of-cups"
+ },
+ {
+  "phrase": "Queen of Pentacles tarot card love meaning",
+  "lang": "en",
+  "intent": "{card} tarot card love meaning",
+  "score": 47,
+  "page": "en/cards/queen-of-pentacles/",
+  "source": "base",
+  "entity": "queen-of-pentacles"
+ },
+ {
+  "phrase": "Queen of Swords tarot card love meaning",
+  "lang": "en",
+  "intent": "{card} tarot card love meaning",
+  "score": 47,
+  "page": "en/cards/queen-of-swords/",
+  "source": "base",
+  "entity": "queen-of-swords"
+ },
+ {
+  "phrase": "Queen of Wands tarot card love meaning",
+  "lang": "en",
+  "intent": "{card} tarot card love meaning",
+  "score": 47,
+  "page": "en/cards/queen-of-wands/",
+  "source": "base",
+  "entity": "queen-of-wands"
+ },
+ {
+  "phrase": "Seven of Cups tarot card love meaning",
+  "lang": "en",
+  "intent": "{card} tarot card love meaning",
+  "score": 47,
+  "page": "en/cards/seven-of-cups/",
+  "source": "base",
+  "entity": "seven-of-cups"
+ },
+ {
+  "phrase": "Seven of Pentacles tarot card love meaning",
+  "lang": "en",
+  "intent": "{card} tarot card love meaning",
+  "score": 47,
+  "page": "en/cards/seven-of-pentacles/",
+  "source": "base",
+  "entity": "seven-of-pentacles"
+ },
+ {
+  "phrase": "Seven of Swords tarot card love meaning",
+  "lang": "en",
+  "intent": "{card} tarot card love meaning",
+  "score": 47,
+  "page": "en/cards/seven-of-swords/",
+  "source": "base",
+  "entity": "seven-of-swords"
+ },
+ {
+  "phrase": "Seven of Wands tarot card love meaning",
+  "lang": "en",
+  "intent": "{card} tarot card love meaning",
+  "score": 47,
+  "page": "en/cards/seven-of-wands/",
+  "source": "base",
+  "entity": "seven-of-wands"
+ },
+ {
+  "phrase": "Six of Cups tarot card love meaning",
+  "lang": "en",
+  "intent": "{card} tarot card love meaning",
+  "score": 47,
+  "page": "en/cards/six-of-cups/",
+  "source": "base",
+  "entity": "six-of-cups"
+ },
+ {
+  "phrase": "Six of Pentacles tarot card love meaning",
+  "lang": "en",
+  "intent": "{card} tarot card love meaning",
+  "score": 47,
+  "page": "en/cards/six-of-pentacles/",
+  "source": "base",
+  "entity": "six-of-pentacles"
+ },
+ {
+  "phrase": "Six of Swords tarot card love meaning",
+  "lang": "en",
+  "intent": "{card} tarot card love meaning",
+  "score": 47,
+  "page": "en/cards/six-of-swords/",
+  "source": "base",
+  "entity": "six-of-swords"
+ },
+ {
+  "phrase": "Six of Wands tarot card love meaning",
+  "lang": "en",
+  "intent": "{card} tarot card love meaning",
+  "score": 47,
+  "page": "en/cards/six-of-wands/",
+  "source": "base",
+  "entity": "six-of-wands"
+ },
+ {
+  "phrase": "Ten of Cups tarot card love meaning",
+  "lang": "en",
+  "intent": "{card} tarot card love meaning",
+  "score": 47,
+  "page": "en/cards/ten-of-cups/",
+  "source": "base",
+  "entity": "ten-of-cups"
+ },
+ {
+  "phrase": "Ten of Pentacles tarot card love meaning",
+  "lang": "en",
+  "intent": "{card} tarot card love meaning",
+  "score": 47,
+  "page": "en/cards/ten-of-pentacles/",
+  "source": "base",
+  "entity": "ten-of-pentacles"
+ },
+ {
+  "phrase": "Ten of Swords tarot card love meaning",
+  "lang": "en",
+  "intent": "{card} tarot card love meaning",
+  "score": 47,
+  "page": "en/cards/ten-of-swords/",
+  "source": "base",
+  "entity": "ten-of-swords"
+ },
+ {
+  "phrase": "Ten of Wands tarot card love meaning",
+  "lang": "en",
+  "intent": "{card} tarot card love meaning",
+  "score": 47,
+  "page": "en/cards/ten-of-wands/",
+  "source": "base",
+  "entity": "ten-of-wands"
+ },
+ {
+  "phrase": "Three of Cups tarot card love meaning",
+  "lang": "en",
+  "intent": "{card} tarot card love meaning",
+  "score": 47,
+  "page": "en/cards/three-of-cups/",
+  "source": "base",
+  "entity": "three-of-cups"
+ },
+ {
+  "phrase": "Three of Pentacles tarot card love meaning",
+  "lang": "en",
+  "intent": "{card} tarot card love meaning",
+  "score": 47,
+  "page": "en/cards/three-of-pentacles/",
+  "source": "base",
+  "entity": "three-of-pentacles"
+ },
+ {
+  "phrase": "Three of Swords tarot card love meaning",
+  "lang": "en",
+  "intent": "{card} tarot card love meaning",
+  "score": 47,
+  "page": "en/cards/three-of-swords/",
+  "source": "base",
+  "entity": "three-of-swords"
+ },
+ {
+  "phrase": "Three of Wands tarot card love meaning",
+  "lang": "en",
+  "intent": "{card} tarot card love meaning",
+  "score": 47,
+  "page": "en/cards/three-of-wands/",
+  "source": "base",
+  "entity": "three-of-wands"
+ },
+ {
+  "phrase": "Two of Cups tarot card love meaning",
+  "lang": "en",
+  "intent": "{card} tarot card love meaning",
+  "score": 47,
+  "page": "en/cards/two-of-cups/",
+  "source": "base",
+  "entity": "two-of-cups"
+ },
+ {
+  "phrase": "Two of Pentacles tarot card love meaning",
+  "lang": "en",
+  "intent": "{card} tarot card love meaning",
+  "score": 47,
+  "page": "en/cards/two-of-pentacles/",
+  "source": "base",
+  "entity": "two-of-pentacles"
+ },
+ {
+  "phrase": "Two of Swords tarot card love meaning",
+  "lang": "en",
+  "intent": "{card} tarot card love meaning",
+  "score": 47,
+  "page": "en/cards/two-of-swords/",
+  "source": "base",
+  "entity": "two-of-swords"
+ },
+ {
+  "phrase": "Two of Wands tarot card love meaning",
+  "lang": "en",
+  "intent": "{card} tarot card love meaning",
+  "score": 47,
+  "page": "en/cards/two-of-wands/",
+  "source": "base",
+  "entity": "two-of-wands"
+ },
+ {
+  "phrase": "reversed The Chariot tarot card",
+  "lang": "en",
+  "intent": "reversed {card} tarot card",
+  "score": 47,
+  "page": "en/cards/the-chariot/",
+  "source": "base",
+  "entity": "the-chariot"
+ },
+ {
+  "phrase": "reversed The Emperor tarot card",
+  "lang": "en",
+  "intent": "reversed {card} tarot card",
+  "score": 47,
+  "page": "en/cards/the-emperor/",
+  "source": "base",
+  "entity": "the-emperor"
+ },
+ {
+  "phrase": "reversed The Empress tarot card",
+  "lang": "en",
+  "intent": "reversed {card} tarot card",
+  "score": 47,
+  "page": "en/cards/the-empress/",
+  "source": "base",
+  "entity": "the-empress"
+ },
+ {
+  "phrase": "reversed The Hierophant tarot card",
+  "lang": "en",
+  "intent": "reversed {card} tarot card",
+  "score": 47,
+  "page": "en/cards/the-hierophant/",
+  "source": "base",
+  "entity": "the-hierophant"
+ },
+ {
+  "phrase": "reversed The Magician tarot card",
+  "lang": "en",
+  "intent": "reversed {card} tarot card",
+  "score": 47,
+  "page": "en/cards/the-magician/",
+  "source": "base",
+  "entity": "the-magician"
+ },
+ {
+  "phrase": "tarot 2027 arcana",
+  "lang": "en",
+  "intent": "season",
+  "score": 47,
+  "page": "en/arcana-2027/",
+  "source": "base",
+  "entity": ""
+ },
+ {
+  "phrase": "reversed The Devil tarot card",
+  "lang": "en",
+  "intent": "reversed {card} tarot card",
+  "score": 45,
+  "page": "en/cards/the-devil/",
+  "source": "base",
+  "entity": "the-devil"
+ },
+ {
+  "phrase": "reversed The Fool tarot card",
+  "lang": "en",
+  "intent": "reversed {card} tarot card",
+  "score": 45,
+  "page": "en/cards/the-fool/",
+  "source": "base",
+  "entity": "the-fool"
+ },
+ {
+  "phrase": "reversed The Hermit tarot card",
+  "lang": "en",
+  "intent": "reversed {card} tarot card",
+  "score": 45,
+  "page": "en/cards/the-hermit/",
+  "source": "base",
+  "entity": "the-hermit"
+ },
+ {
+  "phrase": "reversed The Lovers tarot card",
+  "lang": "en",
+  "intent": "reversed {card} tarot card",
+  "score": 45,
+  "page": "en/cards/the-lovers/",
+  "source": "base",
+  "entity": "the-lovers"
+ },
+ {
+  "phrase": "reversed The Moon tarot card",
+  "lang": "en",
+  "intent": "reversed {card} tarot card",
+  "score": 45,
+  "page": "en/cards/the-moon/",
+  "source": "base",
+  "entity": "the-moon"
+ },
+ {
+  "phrase": "reversed The Star tarot card",
+  "lang": "en",
+  "intent": "reversed {card} tarot card",
+  "score": 45,
+  "page": "en/cards/the-star/",
+  "source": "base",
+  "entity": "the-star"
+ },
+ {
+  "phrase": "reversed The Sun tarot card",
+  "lang": "en",
+  "intent": "reversed {card} tarot card",
+  "score": 45,
+  "page": "en/cards/the-sun/",
+  "source": "base",
+  "entity": "the-sun"
+ },
+ {
+  "phrase": "reversed The Tower tarot card",
+  "lang": "en",
+  "intent": "reversed {card} tarot card",
+  "score": 45,
+  "page": "en/cards/the-tower/",
+  "source": "base",
+  "entity": "the-tower"
+ },
+ {
+  "phrase": "reversed The World tarot card",
+  "lang": "en",
+  "intent": "reversed {card} tarot card",
+  "score": 45,
+  "page": "en/cards/the-world/",
+  "source": "base",
+  "entity": "the-world"
+ },
+ {
+  "phrase": "reversed Death tarot card",
+  "lang": "en",
+  "intent": "reversed {card} tarot card",
+  "score": 44,
+  "page": "en/cards/death/",
+  "source": "base",
+  "entity": "death"
+ },
+ {
+  "phrase": "reversed Judgement tarot card",
+  "lang": "en",
+  "intent": "reversed {card} tarot card",
+  "score": 44,
+  "page": "en/cards/judgement/",
+  "source": "base",
+  "entity": "judgement"
+ },
+ {
+  "phrase": "reversed Justice tarot card",
+  "lang": "en",
+  "intent": "reversed {card} tarot card",
+  "score": 44,
+  "page": "en/cards/justice/",
+  "source": "base",
+  "entity": "justice"
+ },
+ {
+  "phrase": "reversed Strength tarot card",
+  "lang": "en",
+  "intent": "reversed {card} tarot card",
+  "score": 44,
+  "page": "en/cards/strength/",
+  "source": "base",
+  "entity": "strength"
+ },
+ {
+  "phrase": "reversed Temperance tarot card",
+  "lang": "en",
+  "intent": "reversed {card} tarot card",
+  "score": 44,
+  "page": "en/cards/temperance/",
+  "source": "base",
+  "entity": "temperance"
+ },
+ {
+  "phrase": "tarot reading for 2027",
+  "lang": "en",
+  "intent": "season",
+  "score": 44,
+  "page": "en/arcana-2027/",
+  "source": "base",
+  "entity": ""
+ },
+ {
+  "phrase": "reversed Ace of Cups tarot card",
+  "lang": "en",
+  "intent": "reversed {card} tarot card",
+  "score": 42,
+  "page": "en/cards/ace-of-cups/",
+  "source": "base",
+  "entity": "ace-of-cups"
+ },
+ {
+  "phrase": "reversed Ace of Pentacles tarot card",
+  "lang": "en",
+  "intent": "reversed {card} tarot card",
+  "score": 42,
+  "page": "en/cards/ace-of-pentacles/",
+  "source": "base",
+  "entity": "ace-of-pentacles"
+ },
+ {
+  "phrase": "reversed Ace of Swords tarot card",
+  "lang": "en",
+  "intent": "reversed {card} tarot card",
+  "score": 42,
+  "page": "en/cards/ace-of-swords/",
+  "source": "base",
+  "entity": "ace-of-swords"
+ },
+ {
+  "phrase": "reversed Ace of Wands tarot card",
+  "lang": "en",
+  "intent": "reversed {card} tarot card",
+  "score": 42,
+  "page": "en/cards/ace-of-wands/",
+  "source": "base",
+  "entity": "ace-of-wands"
+ },
+ {
+  "phrase": "reversed Eight of Cups tarot card",
+  "lang": "en",
+  "intent": "reversed {card} tarot card",
+  "score": 42,
+  "page": "en/cards/eight-of-cups/",
+  "source": "base",
+  "entity": "eight-of-cups"
+ },
+ {
+  "phrase": "reversed Eight of Pentacles tarot card",
+  "lang": "en",
+  "intent": "reversed {card} tarot card",
+  "score": 42,
+  "page": "en/cards/eight-of-pentacles/",
+  "source": "base",
+  "entity": "eight-of-pentacles"
+ },
+ {
+  "phrase": "reversed Eight of Swords tarot card",
+  "lang": "en",
+  "intent": "reversed {card} tarot card",
+  "score": 42,
+  "page": "en/cards/eight-of-swords/",
+  "source": "base",
+  "entity": "eight-of-swords"
+ },
+ {
+  "phrase": "reversed Eight of Wands tarot card",
+  "lang": "en",
+  "intent": "reversed {card} tarot card",
+  "score": 42,
+  "page": "en/cards/eight-of-wands/",
+  "source": "base",
+  "entity": "eight-of-wands"
+ },
+ {
+  "phrase": "reversed Five of Cups tarot card",
+  "lang": "en",
+  "intent": "reversed {card} tarot card",
+  "score": 42,
+  "page": "en/cards/five-of-cups/",
+  "source": "base",
+  "entity": "five-of-cups"
+ },
+ {
+  "phrase": "reversed Five of Pentacles tarot card",
+  "lang": "en",
+  "intent": "reversed {card} tarot card",
+  "score": 42,
+  "page": "en/cards/five-of-pentacles/",
+  "source": "base",
+  "entity": "five-of-pentacles"
+ },
+ {
+  "phrase": "reversed Five of Swords tarot card",
+  "lang": "en",
+  "intent": "reversed {card} tarot card",
+  "score": 42,
+  "page": "en/cards/five-of-swords/",
+  "source": "base",
+  "entity": "five-of-swords"
+ },
+ {
+  "phrase": "reversed Five of Wands tarot card",
+  "lang": "en",
+  "intent": "reversed {card} tarot card",
+  "score": 42,
+  "page": "en/cards/five-of-wands/",
+  "source": "base",
+  "entity": "five-of-wands"
+ },
+ {
+  "phrase": "reversed Four of Cups tarot card",
+  "lang": "en",
+  "intent": "reversed {card} tarot card",
+  "score": 42,
+  "page": "en/cards/four-of-cups/",
+  "source": "base",
+  "entity": "four-of-cups"
+ },
+ {
+  "phrase": "reversed Four of Pentacles tarot card",
+  "lang": "en",
+  "intent": "reversed {card} tarot card",
+  "score": 42,
+  "page": "en/cards/four-of-pentacles/",
+  "source": "base",
+  "entity": "four-of-pentacles"
+ },
+ {
+  "phrase": "reversed Four of Swords tarot card",
+  "lang": "en",
+  "intent": "reversed {card} tarot card",
+  "score": 42,
+  "page": "en/cards/four-of-swords/",
+  "source": "base",
+  "entity": "four-of-swords"
+ },
+ {
+  "phrase": "reversed Four of Wands tarot card",
+  "lang": "en",
+  "intent": "reversed {card} tarot card",
+  "score": 42,
+  "page": "en/cards/four-of-wands/",
+  "source": "base",
+  "entity": "four-of-wands"
+ },
+ {
+  "phrase": "reversed King of Cups tarot card",
+  "lang": "en",
+  "intent": "reversed {card} tarot card",
+  "score": 42,
+  "page": "en/cards/king-of-cups/",
+  "source": "base",
+  "entity": "king-of-cups"
+ },
+ {
+  "phrase": "reversed King of Pentacles tarot card",
+  "lang": "en",
+  "intent": "reversed {card} tarot card",
+  "score": 42,
+  "page": "en/cards/king-of-pentacles/",
+  "source": "base",
+  "entity": "king-of-pentacles"
+ },
+ {
+  "phrase": "reversed King of Swords tarot card",
+  "lang": "en",
+  "intent": "reversed {card} tarot card",
+  "score": 42,
+  "page": "en/cards/king-of-swords/",
+  "source": "base",
+  "entity": "king-of-swords"
+ },
+ {
+  "phrase": "reversed King of Wands tarot card",
+  "lang": "en",
+  "intent": "reversed {card} tarot card",
+  "score": 42,
+  "page": "en/cards/king-of-wands/",
+  "source": "base",
+  "entity": "king-of-wands"
+ },
+ {
+  "phrase": "reversed Knight of Cups tarot card",
+  "lang": "en",
+  "intent": "reversed {card} tarot card",
+  "score": 42,
+  "page": "en/cards/knight-of-cups/",
+  "source": "base",
+  "entity": "knight-of-cups"
+ },
+ {
+  "phrase": "reversed Knight of Pentacles tarot card",
+  "lang": "en",
+  "intent": "reversed {card} tarot card",
+  "score": 42,
+  "page": "en/cards/knight-of-pentacles/",
+  "source": "base",
+  "entity": "knight-of-pentacles"
+ },
+ {
+  "phrase": "reversed Knight of Swords tarot card",
+  "lang": "en",
+  "intent": "reversed {card} tarot card",
+  "score": 42,
+  "page": "en/cards/knight-of-swords/",
+  "source": "base",
+  "entity": "knight-of-swords"
+ },
+ {
+  "phrase": "reversed Knight of Wands tarot card",
+  "lang": "en",
+  "intent": "reversed {card} tarot card",
+  "score": 42,
+  "page": "en/cards/knight-of-wands/",
+  "source": "base",
+  "entity": "knight-of-wands"
+ },
+ {
+  "phrase": "reversed Nine of Cups tarot card",
+  "lang": "en",
+  "intent": "reversed {card} tarot card",
+  "score": 42,
+  "page": "en/cards/nine-of-cups/",
+  "source": "base",
+  "entity": "nine-of-cups"
+ },
+ {
+  "phrase": "reversed Nine of Pentacles tarot card",
+  "lang": "en",
+  "intent": "reversed {card} tarot card",
+  "score": 42,
+  "page": "en/cards/nine-of-pentacles/",
+  "source": "base",
+  "entity": "nine-of-pentacles"
+ },
+ {
+  "phrase": "reversed Nine of Swords tarot card",
+  "lang": "en",
+  "intent": "reversed {card} tarot card",
+  "score": 42,
+  "page": "en/cards/nine-of-swords/",
+  "source": "base",
+  "entity": "nine-of-swords"
+ },
+ {
+  "phrase": "reversed Nine of Wands tarot card",
+  "lang": "en",
+  "intent": "reversed {card} tarot card",
+  "score": 42,
+  "page": "en/cards/nine-of-wands/",
+  "source": "base",
+  "entity": "nine-of-wands"
+ },
+ {
+  "phrase": "reversed Page of Cups tarot card",
+  "lang": "en",
+  "intent": "reversed {card} tarot card",
+  "score": 42,
+  "page": "en/cards/page-of-cups/",
+  "source": "base",
+  "entity": "page-of-cups"
+ },
+ {
+  "phrase": "reversed Page of Pentacles tarot card",
+  "lang": "en",
+  "intent": "reversed {card} tarot card",
+  "score": 42,
+  "page": "en/cards/page-of-pentacles/",
+  "source": "base",
+  "entity": "page-of-pentacles"
+ },
+ {
+  "phrase": "reversed Page of Swords tarot card",
+  "lang": "en",
+  "intent": "reversed {card} tarot card",
+  "score": 42,
+  "page": "en/cards/page-of-swords/",
+  "source": "base",
+  "entity": "page-of-swords"
+ },
+ {
+  "phrase": "reversed Page of Wands tarot card",
+  "lang": "en",
+  "intent": "reversed {card} tarot card",
+  "score": 42,
+  "page": "en/cards/page-of-wands/",
+  "source": "base",
+  "entity": "page-of-wands"
+ },
+ {
+  "phrase": "reversed Queen of Cups tarot card",
+  "lang": "en",
+  "intent": "reversed {card} tarot card",
+  "score": 42,
+  "page": "en/cards/queen-of-cups/",
+  "source": "base",
+  "entity": "queen-of-cups"
+ },
+ {
+  "phrase": "reversed Queen of Pentacles tarot card",
+  "lang": "en",
+  "intent": "reversed {card} tarot card",
+  "score": 42,
+  "page": "en/cards/queen-of-pentacles/",
+  "source": "base",
+  "entity": "queen-of-pentacles"
+ },
+ {
+  "phrase": "reversed Queen of Swords tarot card",
+  "lang": "en",
+  "intent": "reversed {card} tarot card",
+  "score": 42,
+  "page": "en/cards/queen-of-swords/",
+  "source": "base",
+  "entity": "queen-of-swords"
+ },
+ {
+  "phrase": "reversed Queen of Wands tarot card",
+  "lang": "en",
+  "intent": "reversed {card} tarot card",
+  "score": 42,
+  "page": "en/cards/queen-of-wands/",
+  "source": "base",
+  "entity": "queen-of-wands"
+ },
+ {
+  "phrase": "reversed Seven of Cups tarot card",
+  "lang": "en",
+  "intent": "reversed {card} tarot card",
+  "score": 42,
+  "page": "en/cards/seven-of-cups/",
+  "source": "base",
+  "entity": "seven-of-cups"
+ },
+ {
+  "phrase": "reversed Seven of Pentacles tarot card",
+  "lang": "en",
+  "intent": "reversed {card} tarot card",
+  "score": 42,
+  "page": "en/cards/seven-of-pentacles/",
+  "source": "base",
+  "entity": "seven-of-pentacles"
+ },
+ {
+  "phrase": "reversed Seven of Swords tarot card",
+  "lang": "en",
+  "intent": "reversed {card} tarot card",
+  "score": 42,
+  "page": "en/cards/seven-of-swords/",
+  "source": "base",
+  "entity": "seven-of-swords"
+ },
+ {
+  "phrase": "reversed Seven of Wands tarot card",
+  "lang": "en",
+  "intent": "reversed {card} tarot card",
+  "score": 42,
+  "page": "en/cards/seven-of-wands/",
+  "source": "base",
+  "entity": "seven-of-wands"
+ },
+ {
+  "phrase": "reversed Six of Cups tarot card",
+  "lang": "en",
+  "intent": "reversed {card} tarot card",
+  "score": 42,
+  "page": "en/cards/six-of-cups/",
+  "source": "base",
+  "entity": "six-of-cups"
+ },
+ {
+  "phrase": "reversed Six of Pentacles tarot card",
+  "lang": "en",
+  "intent": "reversed {card} tarot card",
+  "score": 42,
+  "page": "en/cards/six-of-pentacles/",
+  "source": "base",
+  "entity": "six-of-pentacles"
+ },
+ {
+  "phrase": "reversed Six of Swords tarot card",
+  "lang": "en",
+  "intent": "reversed {card} tarot card",
+  "score": 42,
+  "page": "en/cards/six-of-swords/",
+  "source": "base",
+  "entity": "six-of-swords"
+ },
+ {
+  "phrase": "reversed Six of Wands tarot card",
+  "lang": "en",
+  "intent": "reversed {card} tarot card",
+  "score": 42,
+  "page": "en/cards/six-of-wands/",
+  "source": "base",
+  "entity": "six-of-wands"
+ },
+ {
+  "phrase": "reversed Ten of Cups tarot card",
+  "lang": "en",
+  "intent": "reversed {card} tarot card",
+  "score": 42,
+  "page": "en/cards/ten-of-cups/",
+  "source": "base",
+  "entity": "ten-of-cups"
+ },
+ {
+  "phrase": "reversed Ten of Pentacles tarot card",
+  "lang": "en",
+  "intent": "reversed {card} tarot card",
+  "score": 42,
+  "page": "en/cards/ten-of-pentacles/",
+  "source": "base",
+  "entity": "ten-of-pentacles"
+ },
+ {
+  "phrase": "reversed Ten of Swords tarot card",
+  "lang": "en",
+  "intent": "reversed {card} tarot card",
+  "score": 42,
+  "page": "en/cards/ten-of-swords/",
+  "source": "base",
+  "entity": "ten-of-swords"
+ },
+ {
+  "phrase": "reversed Ten of Wands tarot card",
+  "lang": "en",
+  "intent": "reversed {card} tarot card",
+  "score": 42,
+  "page": "en/cards/ten-of-wands/",
+  "source": "base",
+  "entity": "ten-of-wands"
+ },
+ {
+  "phrase": "reversed Three of Cups tarot card",
+  "lang": "en",
+  "intent": "reversed {card} tarot card",
+  "score": 42,
+  "page": "en/cards/three-of-cups/",
+  "source": "base",
+  "entity": "three-of-cups"
+ },
+ {
+  "phrase": "reversed Three of Pentacles tarot card",
+  "lang": "en",
+  "intent": "reversed {card} tarot card",
+  "score": 42,
+  "page": "en/cards/three-of-pentacles/",
+  "source": "base",
+  "entity": "three-of-pentacles"
+ },
+ {
+  "phrase": "reversed Three of Swords tarot card",
+  "lang": "en",
+  "intent": "reversed {card} tarot card",
+  "score": 42,
+  "page": "en/cards/three-of-swords/",
+  "source": "base",
+  "entity": "three-of-swords"
+ },
+ {
+  "phrase": "reversed Three of Wands tarot card",
+  "lang": "en",
+  "intent": "reversed {card} tarot card",
+  "score": 42,
+  "page": "en/cards/three-of-wands/",
+  "source": "base",
+  "entity": "three-of-wands"
+ },
+ {
+  "phrase": "reversed Two of Cups tarot card",
+  "lang": "en",
+  "intent": "reversed {card} tarot card",
+  "score": 42,
+  "page": "en/cards/two-of-cups/",
+  "source": "base",
+  "entity": "two-of-cups"
+ },
+ {
+  "phrase": "reversed Two of Pentacles tarot card",
+  "lang": "en",
+  "intent": "reversed {card} tarot card",
+  "score": 42,
+  "page": "en/cards/two-of-pentacles/",
+  "source": "base",
+  "entity": "two-of-pentacles"
+ },
+ {
+  "phrase": "reversed Two of Swords tarot card",
+  "lang": "en",
+  "intent": "reversed {card} tarot card",
+  "score": 42,
+  "page": "en/cards/two-of-swords/",
+  "source": "base",
+  "entity": "two-of-swords"
+ },
+ {
+  "phrase": "reversed Two of Wands tarot card",
+  "lang": "en",
+  "intent": "reversed {card} tarot card",
+  "score": 42,
+  "page": "en/cards/two-of-wands/",
+  "source": "base",
+  "entity": "two-of-wands"
+ },
+ {
+  "phrase": "yes or no tarot",
+  "lang": "en",
+  "intent": "spread",
+  "score": 41,
+  "page": "en/spreads/yes-no/",
+  "source": "base",
+  "entity": "yes-no"
+ },
+ {
+  "phrase": "three card tarot spread",
+  "lang": "en",
+  "intent": "spread",
+  "score": 40,
+  "page": "en/spreads/past-present-future/",
+  "source": "base",
+  "entity": "past-present-future"
+ },
+ {
+  "phrase": "tarot card meanings",
+  "lang": "en",
+  "intent": "bot",
+  "score": 39,
+  "page": "en/index.html",
+  "source": "base",
+  "entity": ""
+ },
+ {
+  "phrase": "love tarot reading",
+  "lang": "en",
+  "intent": "spread",
+  "score": 37,
+  "page": "en/spreads/love-deep/",
+  "source": "base",
+  "entity": "love-deep"
+ },
+ {
+  "phrase": "tarot telegram bot",
+  "lang": "en",
+  "intent": "bot",
+  "score": 35,
+  "page": "en/index.html",
+  "source": "base",
+  "entity": ""
+ },
+ {
+  "phrase": "my 2027 tarot card",
+  "lang": "en",
+  "intent": "season",
+  "score": 33,
+  "page": "en/arcana-2027/",
+  "source": "base",
+  "entity": ""
+ },
+ {
+  "phrase": "free tarot reading telegram",
+  "lang": "en",
+  "intent": "bot",
+  "score": 32,
+  "page": "en/index.html",
+  "source": "base",
+  "entity": ""
+ }
+]

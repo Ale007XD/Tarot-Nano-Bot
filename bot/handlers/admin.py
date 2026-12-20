@@ -9,7 +9,7 @@ from pathlib import Path
 from typing import Any, cast
 
 import aiosqlite
-from aiogram import F, Router
+from aiogram import Bot, F, Router
 from aiogram.exceptions import TelegramBadRequest
 from aiogram.filters import Command, CommandObject
 from aiogram.fsm.context import FSMContext
@@ -1756,3 +1756,54 @@ async def admin_feedback(message: Message, command: CommandObject | None = None)
             )
 
     await message.answer("\n".join(lines), parse_mode=None)
+
+
+# ---------------------------------------------------------------------------
+# Site autopost approval (workflows/autopost.yml, scripts/autopost.py)
+# ---------------------------------------------------------------------------
+
+
+@router.callback_query(F.data.in_({"post:ok", "post:no"}))
+async def site_post_decision(callback: CallbackQuery, bot: Bot) -> None:
+    """Решение по черновику поста из конвейера автопостинга сайта (SEO-воронка).
+
+    Публикуется ровно то сообщение, которое админ видит перед собой (copy_message
+    сохраняет фото и подпись; клавиатура подтверждения не копируется). Защита от
+    повторного нажатия — смена клавиатуры на итоговый статус (post:done).
+    """
+    from aiogram.types import InlineKeyboardButton
+
+    msg = callback.message
+    if not ADMIN_ID or callback.from_user.id != ADMIN_ID or not isinstance(msg, Message):
+        await callback.answer()
+        return
+    if callback.data == "post:no":
+        mark = "Отклонено"
+    else:
+        if not bot_config.CHANNEL_ID:
+            await callback.answer("Не задан CHANNEL_ID в .env", show_alert=True)
+            return
+        try:
+            await bot.copy_message(
+                chat_id=bot_config.CHANNEL_ID,
+                from_chat_id=msg.chat.id,
+                message_id=msg.message_id,
+            )
+        except TelegramBadRequest as e:
+            logging.warning("[site-post] publish failed: %s", e)
+            await callback.answer(f"Не удалось опубликовать: {e}"[:190], show_alert=True)
+            return
+        mark = "Опубликовано в канал"
+    if msg is not None:
+        await msg.edit_reply_markup(
+            reply_markup=InlineKeyboardMarkup(
+                inline_keyboard=[[InlineKeyboardButton(text=mark, callback_data="post:done")]]
+            )
+        )
+    await callback.answer(mark)
+
+
+@router.callback_query(F.data == "post:done")
+async def site_post_done(callback: CallbackQuery) -> None:
+    """Клавиатура уже заменена итогом — повторные нажатия ничего не делают."""
+    await callback.answer("Уже обработано")

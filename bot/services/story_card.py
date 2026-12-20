@@ -8,7 +8,6 @@ import io
 import random
 import re
 from pathlib import Path
-from typing import TypeAlias
 
 from PIL import Image, ImageDraw, ImageFilter, ImageFont, ImageOps
 
@@ -29,7 +28,7 @@ __all__ = [
 STORY_WIDTH = 1080
 STORY_HEIGHT = 1920
 
-_PilFont: TypeAlias = ImageFont.FreeTypeFont | ImageFont.ImageFont
+type _PilFont = ImageFont.FreeTypeFont | ImageFont.ImageFont
 
 _FONT_CANDIDATES: dict[tuple[bool, bool], tuple[str, ...]] = {
     (True, True): (

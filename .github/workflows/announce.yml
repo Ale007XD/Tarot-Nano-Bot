@@ -1,0 +1,78 @@
+name: announce
+
+# Объявление о релизе: модель (OpenRouter/Gemini) готовит черновик RU+EN, решение всегда за админом.
+# Если черновик для этого тега с теми же исходными данными уже есть в кэше — модель не вызывается
+# повторно (токены не тратятся). Изменилась исходная информация — обновлённый черновик
+# отправляется только с подтверждения (approval).
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Тег релиза
+        required: true
+      mode:
+        description: Режим доставки
+        type: choice
+        options: [approval, auto]
+        default: approval
+      dry_run:
+        description: Только показать текст (не отправлять в Telegram)
+        type: boolean
+        default: false
+      resend:
+        description: Повторно отправить сохранённый черновик без вызова модели
+        type: boolean
+        default: false
+      notes:
+        description: Заметки релиза (опционально; если пусто — подтянем из GitHub Release)
+        required: false
+        default: ""
+
+permissions:
+  contents: read
+
+jobs:
+  announce:
+    runs-on: ubuntu-latest
+    env:
+      TELEGRAM_TOKEN: "123456:CI-FAKE"
+      LLM_PROVIDER: ${{ vars.LLM_PROVIDER || 'auto' }}
+      GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+      GEMINI_MODELS: ${{ secrets.GEMINI_MODELS || vars.GEMINI_MODELS }}
+      OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+      OPENROUTER_MODELS: ${{ secrets.OPENROUTER_MODELS || vars.OPENROUTER_MODELS }}
+      TELEGRAM_BOT_TOKEN: ${{ secrets.BOT_TOKEN }}
+      ADMIN_ID: ${{ secrets.ADMIN_ID || vars.ADMIN_ID }}
+      CHANNEL_ID: ${{ secrets.CHANNEL_ID || vars.CHANNEL_ID }}
+      ANNOUNCE_MODE: ${{ inputs.mode || vars.ANNOUNCE_MODE || 'approval' }}
+      DRY_RUN: ${{ inputs.dry_run }}
+      RESEND: ${{ inputs.resend }}
+      TAG: ${{ inputs.tag || github.event.release.tag_name }}
+      RELEASE_NOTES: ${{ inputs.notes || github.event.release.body }}
+      ANNOUNCE_CACHE_DIR: .announce-cache
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: requirements.txt
+      - uses: actions/cache@v4
+        with:
+          path: .announce-cache
+          key: announce-${{ inputs.tag || github.event.release.tag_name }}-${{ github.run_id }}
+          restore-keys: |
+            announce-${{ inputs.tag || github.event.release.tag_name }}-
+      - run: pip install -r requirements.txt
+      - name: announce
+        run: |
+          if [ -z "${RELEASE_NOTES:-}" ] && [ -n "${TAG:-}" ]; then
+            RELEASE_NOTES="$(gh release view "$TAG" --json body -q .body 2>/dev/null || true)"
+            export RELEASE_NOTES
+          fi
+          python -m scripts.ai.announce

@@ -1,0 +1,419 @@
+﻿lang,phrase,score,page,intent,source,entity
+en,The Hanged Man tarot card meaning,66,en/cards/the-hanged-man/,{card} tarot card meaning,base,the-hanged-man
+en,The High Priestess tarot card meaning,66,en/cards/the-high-priestess/,{card} tarot card meaning,base,the-high-priestess
+en,Wheel of Fortune tarot card meaning,66,en/cards/wheel-of-fortune/,{card} tarot card meaning,base,wheel-of-fortune
+en,The Hierophant tarot card meaning,65,en/cards/the-hierophant/,{card} tarot card meaning,base,the-hierophant
+en,The Magician tarot card meaning,65,en/cards/the-magician/,{card} tarot card meaning,base,the-magician
+ru,значение карты Верховная Жрица таро,65,ru/cards/the-high-priestess/,значение карты {card} таро,base,the-high-priestess
+ru,значение карты Колесо Фортуны таро,65,ru/cards/wheel-of-fortune/,значение карты {card} таро,base,wheel-of-fortune
+ru,значение карты Императрица таро,64,ru/cards/the-empress/,значение карты {card} таро,base,the-empress
+ru,значение карты Справедливость таро,64,ru/cards/justice/,значение карты {card} таро,base,justice
+ru,значение карты Умеренность таро,64,ru/cards/temperance/,значение карты {card} таро,base,temperance
+en,The Chariot tarot card meaning,63,en/cards/the-chariot/,{card} tarot card meaning,base,the-chariot
+en,The Devil tarot card meaning,63,en/cards/the-devil/,{card} tarot card meaning,base,the-devil
+en,The Emperor tarot card meaning,63,en/cards/the-emperor/,{card} tarot card meaning,base,the-emperor
+en,The Empress tarot card meaning,63,en/cards/the-empress/,{card} tarot card meaning,base,the-empress
+en,The Fool tarot card meaning,63,en/cards/the-fool/,{card} tarot card meaning,base,the-fool
+en,The Hermit tarot card meaning,63,en/cards/the-hermit/,{card} tarot card meaning,base,the-hermit
+en,The Lovers tarot card meaning,63,en/cards/the-lovers/,{card} tarot card meaning,base,the-lovers
+en,The Moon tarot card meaning,63,en/cards/the-moon/,{card} tarot card meaning,base,the-moon
+en,The Star tarot card meaning,63,en/cards/the-star/,{card} tarot card meaning,base,the-star
+en,The Sun tarot card meaning,63,en/cards/the-sun/,{card} tarot card meaning,base,the-sun
+en,The Tower tarot card meaning,63,en/cards/the-tower/,{card} tarot card meaning,base,the-tower
+en,The World tarot card meaning,63,en/cards/the-world/,{card} tarot card meaning,base,the-world
+en,Death tarot card meaning,62,en/cards/death/,{card} tarot card meaning,base,death
+en,Judgement tarot card meaning,62,en/cards/judgement/,{card} tarot card meaning,base,judgement
+en,Justice tarot card meaning,62,en/cards/justice/,{card} tarot card meaning,base,justice
+en,Strength tarot card meaning,62,en/cards/strength/,{card} tarot card meaning,base,strength
+en,Temperance tarot card meaning,62,en/cards/temperance/,{card} tarot card meaning,base,temperance
+ru,значение карты Башня таро,62,ru/cards/the-tower/,значение карты {card} таро,base,the-tower
+ru,значение карты Влюблённые таро,62,ru/cards/the-lovers/,значение карты {card} таро,base,the-lovers
+ru,значение карты Дьявол таро,62,ru/cards/the-devil/,значение карты {card} таро,base,the-devil
+ru,значение карты Звезда таро,62,ru/cards/the-star/,значение карты {card} таро,base,the-star
+ru,значение карты Иерофант таро,62,ru/cards/the-hierophant/,значение карты {card} таро,base,the-hierophant
+ru,значение карты Император таро,62,ru/cards/the-emperor/,значение карты {card} таро,base,the-emperor
+ru,значение карты Колесница таро,62,ru/cards/the-chariot/,значение карты {card} таро,base,the-chariot
+ru,значение карты Луна таро,62,ru/cards/the-moon/,значение карты {card} таро,base,the-moon
+ru,значение карты Маг таро,62,ru/cards/the-magician/,значение карты {card} таро,base,the-magician
+ru,значение карты Мир таро,62,ru/cards/the-world/,значение карты {card} таро,base,the-world
+ru,значение карты Отшельник таро,62,ru/cards/the-hermit/,значение карты {card} таро,base,the-hermit
+ru,значение карты Повешенный таро,62,ru/cards/the-hanged-man/,значение карты {card} таро,base,the-hanged-man
+ru,значение карты Сила таро,62,ru/cards/strength/,значение карты {card} таро,base,strength
+ru,значение карты Смерть таро,62,ru/cards/death/,значение карты {card} таро,base,death
+ru,значение карты Солнце таро,62,ru/cards/the-sun/,значение карты {card} таро,base,the-sun
+ru,значение карты Суд таро,62,ru/cards/judgement/,значение карты {card} таро,base,judgement
+ru,значение карты Шут таро,62,ru/cards/the-fool/,значение карты {card} таро,base,the-fool
+en,The High Priestess tarot meaning,61,en/cards/the-high-priestess/,{card} tarot meaning,base,the-high-priestess
+en,Ace of Pentacles tarot card meaning,60,en/cards/ace-of-pentacles/,{card} tarot card meaning,base,ace-of-pentacles
+en,Ace of Swords tarot card meaning,60,en/cards/ace-of-swords/,{card} tarot card meaning,base,ace-of-swords
+en,Ace of Wands tarot card meaning,60,en/cards/ace-of-wands/,{card} tarot card meaning,base,ace-of-wands
+en,Eight of Cups tarot card meaning,60,en/cards/eight-of-cups/,{card} tarot card meaning,base,eight-of-cups
+en,Eight of Pentacles tarot card meaning,60,en/cards/eight-of-pentacles/,{card} tarot card meaning,base,eight-of-pentacles
+en,Eight of Swords tarot card meaning,60,en/cards/eight-of-swords/,{card} tarot card meaning,base,eight-of-swords
+en,Eight of Wands tarot card meaning,60,en/cards/eight-of-wands/,{card} tarot card meaning,base,eight-of-wands
+en,Five of Cups tarot card meaning,60,en/cards/five-of-cups/,{card} tarot card meaning,base,five-of-cups
+en,Five of Pentacles tarot card meaning,60,en/cards/five-of-pentacles/,{card} tarot card meaning,base,five-of-pentacles
+en,Five of Swords tarot card meaning,60,en/cards/five-of-swords/,{card} tarot card meaning,base,five-of-swords
+en,Five of Wands tarot card meaning,60,en/cards/five-of-wands/,{card} tarot card meaning,base,five-of-wands
+en,Four of Cups tarot card meaning,60,en/cards/four-of-cups/,{card} tarot card meaning,base,four-of-cups
+en,Four of Pentacles tarot card meaning,60,en/cards/four-of-pentacles/,{card} tarot card meaning,base,four-of-pentacles
+en,Four of Swords tarot card meaning,60,en/cards/four-of-swords/,{card} tarot card meaning,base,four-of-swords
+en,Four of Wands tarot card meaning,60,en/cards/four-of-wands/,{card} tarot card meaning,base,four-of-wands
+en,King of Cups tarot card meaning,60,en/cards/king-of-cups/,{card} tarot card meaning,base,king-of-cups
+en,King of Pentacles tarot card meaning,60,en/cards/king-of-pentacles/,{card} tarot card meaning,base,king-of-pentacles
+en,King of Swords tarot card meaning,60,en/cards/king-of-swords/,{card} tarot card meaning,base,king-of-swords
+en,King of Wands tarot card meaning,60,en/cards/king-of-wands/,{card} tarot card meaning,base,king-of-wands
+en,Knight of Cups tarot card meaning,60,en/cards/knight-of-cups/,{card} tarot card meaning,base,knight-of-cups
+en,Knight of Pentacles tarot card meaning,60,en/cards/knight-of-pentacles/,{card} tarot card meaning,base,knight-of-pentacles
+en,Knight of Swords tarot card meaning,60,en/cards/knight-of-swords/,{card} tarot card meaning,base,knight-of-swords
+en,Knight of Wands tarot card meaning,60,en/cards/knight-of-wands/,{card} tarot card meaning,base,knight-of-wands
+en,Nine of Cups tarot card meaning,60,en/cards/nine-of-cups/,{card} tarot card meaning,base,nine-of-cups
+en,Nine of Pentacles tarot card meaning,60,en/cards/nine-of-pentacles/,{card} tarot card meaning,base,nine-of-pentacles
+en,Nine of Swords tarot card meaning,60,en/cards/nine-of-swords/,{card} tarot card meaning,base,nine-of-swords
+en,Nine of Wands tarot card meaning,60,en/cards/nine-of-wands/,{card} tarot card meaning,base,nine-of-wands
+en,Page of Cups tarot card meaning,60,en/cards/page-of-cups/,{card} tarot card meaning,base,page-of-cups
+en,Page of Pentacles tarot card meaning,60,en/cards/page-of-pentacles/,{card} tarot card meaning,base,page-of-pentacles
+en,Page of Swords tarot card meaning,60,en/cards/page-of-swords/,{card} tarot card meaning,base,page-of-swords
+en,Page of Wands tarot card meaning,60,en/cards/page-of-wands/,{card} tarot card meaning,base,page-of-wands
+en,Queen of Cups tarot card meaning,60,en/cards/queen-of-cups/,{card} tarot card meaning,base,queen-of-cups
+en,Queen of Pentacles tarot card meaning,60,en/cards/queen-of-pentacles/,{card} tarot card meaning,base,queen-of-pentacles
+en,Queen of Swords tarot card meaning,60,en/cards/queen-of-swords/,{card} tarot card meaning,base,queen-of-swords
+en,Queen of Wands tarot card meaning,60,en/cards/queen-of-wands/,{card} tarot card meaning,base,queen-of-wands
+en,Seven of Cups tarot card meaning,60,en/cards/seven-of-cups/,{card} tarot card meaning,base,seven-of-cups
+en,Seven of Pentacles tarot card meaning,60,en/cards/seven-of-pentacles/,{card} tarot card meaning,base,seven-of-pentacles
+en,Seven of Swords tarot card meaning,60,en/cards/seven-of-swords/,{card} tarot card meaning,base,seven-of-swords
+en,Seven of Wands tarot card meaning,60,en/cards/seven-of-wands/,{card} tarot card meaning,base,seven-of-wands
+en,Six of Pentacles tarot card meaning,60,en/cards/six-of-pentacles/,{card} tarot card meaning,base,six-of-pentacles
+en,Six of Swords tarot card meaning,60,en/cards/six-of-swords/,{card} tarot card meaning,base,six-of-swords
+en,Six of Wands tarot card meaning,60,en/cards/six-of-wands/,{card} tarot card meaning,base,six-of-wands
+en,Ten of Pentacles tarot card meaning,60,en/cards/ten-of-pentacles/,{card} tarot card meaning,base,ten-of-pentacles
+en,Ten of Swords tarot card meaning,60,en/cards/ten-of-swords/,{card} tarot card meaning,base,ten-of-swords
+en,Ten of Wands tarot card meaning,60,en/cards/ten-of-wands/,{card} tarot card meaning,base,ten-of-wands
+en,Three of Cups tarot card meaning,60,en/cards/three-of-cups/,{card} tarot card meaning,base,three-of-cups
+en,Three of Pentacles tarot card meaning,60,en/cards/three-of-pentacles/,{card} tarot card meaning,base,three-of-pentacles
+en,Three of Swords tarot card meaning,60,en/cards/three-of-swords/,{card} tarot card meaning,base,three-of-swords
+en,Three of Wands tarot card meaning,60,en/cards/three-of-wands/,{card} tarot card meaning,base,three-of-wands
+en,Two of Pentacles tarot card meaning,60,en/cards/two-of-pentacles/,{card} tarot card meaning,base,two-of-pentacles
+en,Two of Swords tarot card meaning,60,en/cards/two-of-swords/,{card} tarot card meaning,base,two-of-swords
+en,Two of Wands tarot card meaning,60,en/cards/two-of-wands/,{card} tarot card meaning,base,two-of-wands
+en,The Hanged Man tarot meaning,59,en/cards/the-hanged-man/,{card} tarot meaning,base,the-hanged-man
+en,Wheel of Fortune tarot meaning,59,en/cards/wheel-of-fortune/,{card} tarot meaning,base,wheel-of-fortune
+en,Ace of Cups tarot card meaning,58,en/cards/ace-of-cups/,{card} tarot card meaning,base,ace-of-cups
+en,Six of Cups tarot card meaning,58,en/cards/six-of-cups/,{card} tarot card meaning,base,six-of-cups
+en,Ten of Cups tarot card meaning,58,en/cards/ten-of-cups/,{card} tarot card meaning,base,ten-of-cups
+en,The Chariot tarot meaning,58,en/cards/the-chariot/,{card} tarot meaning,base,the-chariot
+en,The Devil tarot meaning,58,en/cards/the-devil/,{card} tarot meaning,base,the-devil
+en,The Emperor tarot meaning,58,en/cards/the-emperor/,{card} tarot meaning,base,the-emperor
+en,The Empress tarot meaning,58,en/cards/the-empress/,{card} tarot meaning,base,the-empress
+en,The Fool tarot meaning,58,en/cards/the-fool/,{card} tarot meaning,base,the-fool
+en,The Hermit tarot meaning,58,en/cards/the-hermit/,{card} tarot meaning,base,the-hermit
+en,The Hierophant tarot meaning,58,en/cards/the-hierophant/,{card} tarot meaning,base,the-hierophant
+en,The Lovers tarot meaning,58,en/cards/the-lovers/,{card} tarot meaning,base,the-lovers
+en,The Magician tarot meaning,58,en/cards/the-magician/,{card} tarot meaning,base,the-magician
+en,The Moon tarot meaning,58,en/cards/the-moon/,{card} tarot meaning,base,the-moon
+en,The Star tarot meaning,58,en/cards/the-star/,{card} tarot meaning,base,the-star
+en,The Sun tarot meaning,58,en/cards/the-sun/,{card} tarot meaning,base,the-sun
+en,The Tower tarot meaning,58,en/cards/the-tower/,{card} tarot meaning,base,the-tower
+en,The World tarot meaning,58,en/cards/the-world/,{card} tarot meaning,base,the-world
+en,Two of Cups tarot card meaning,58,en/cards/two-of-cups/,{card} tarot card meaning,base,two-of-cups
+ru,Верховная Жрица таро значение,58,ru/cards/the-high-priestess/,{card} таро значение,base,the-high-priestess
+ru,Колесо Фортуны таро значение,58,ru/cards/wheel-of-fortune/,{card} таро значение,base,wheel-of-fortune
+en,Death tarot meaning,57,en/cards/death/,{card} tarot meaning,base,death
+en,Judgement tarot meaning,57,en/cards/judgement/,{card} tarot meaning,base,judgement
+en,Justice tarot meaning,57,en/cards/justice/,{card} tarot meaning,base,justice
+en,Strength tarot meaning,57,en/cards/strength/,{card} tarot meaning,base,strength
+en,Temperance tarot meaning,57,en/cards/temperance/,{card} tarot meaning,base,temperance
+ru,Башня таро значение,57,ru/cards/the-tower/,{card} таро значение,base,the-tower
+ru,Влюблённые таро значение,57,ru/cards/the-lovers/,{card} таро значение,base,the-lovers
+ru,Дьявол таро значение,57,ru/cards/the-devil/,{card} таро значение,base,the-devil
+ru,Звезда таро значение,57,ru/cards/the-star/,{card} таро значение,base,the-star
+ru,Иерофант таро значение,57,ru/cards/the-hierophant/,{card} таро значение,base,the-hierophant
+ru,Император таро значение,57,ru/cards/the-emperor/,{card} таро значение,base,the-emperor
+ru,Императрица таро значение,57,ru/cards/the-empress/,{card} таро значение,base,the-empress
+ru,Колесница таро значение,57,ru/cards/the-chariot/,{card} таро значение,base,the-chariot
+ru,Луна таро значение,57,ru/cards/the-moon/,{card} таро значение,base,the-moon
+ru,Маг таро значение,57,ru/cards/the-magician/,{card} таро значение,base,the-magician
+ru,Мир таро значение,57,ru/cards/the-world/,{card} таро значение,base,the-world
+ru,Отшельник таро значение,57,ru/cards/the-hermit/,{card} таро значение,base,the-hermit
+ru,Повешенный таро значение,57,ru/cards/the-hanged-man/,{card} таро значение,base,the-hanged-man
+ru,Сила таро значение,57,ru/cards/strength/,{card} таро значение,base,strength
+ru,Смерть таро значение,57,ru/cards/death/,{card} таро значение,base,death
+ru,Солнце таро значение,57,ru/cards/the-sun/,{card} таро значение,base,the-sun
+ru,Справедливость таро значение,57,ru/cards/justice/,{card} таро значение,base,justice
+ru,Суд таро значение,57,ru/cards/judgement/,{card} таро значение,base,judgement
+ru,Умеренность таро значение,57,ru/cards/temperance/,{card} таро значение,base,temperance
+ru,Шут таро значение,57,ru/cards/the-fool/,{card} таро значение,base,the-fool
+en,Eight of Pentacles tarot meaning,55,en/cards/eight-of-pentacles/,{card} tarot meaning,base,eight-of-pentacles
+en,Five of Pentacles tarot meaning,55,en/cards/five-of-pentacles/,{card} tarot meaning,base,five-of-pentacles
+en,Four of Pentacles tarot meaning,55,en/cards/four-of-pentacles/,{card} tarot meaning,base,four-of-pentacles
+en,King of Pentacles tarot meaning,55,en/cards/king-of-pentacles/,{card} tarot meaning,base,king-of-pentacles
+en,Knight of Pentacles tarot meaning,55,en/cards/knight-of-pentacles/,{card} tarot meaning,base,knight-of-pentacles
+en,Nine of Pentacles tarot meaning,55,en/cards/nine-of-pentacles/,{card} tarot meaning,base,nine-of-pentacles
+en,Page of Pentacles tarot meaning,55,en/cards/page-of-pentacles/,{card} tarot meaning,base,page-of-pentacles
+en,Queen of Pentacles tarot meaning,55,en/cards/queen-of-pentacles/,{card} tarot meaning,base,queen-of-pentacles
+en,Seven of Pentacles tarot meaning,55,en/cards/seven-of-pentacles/,{card} tarot meaning,base,seven-of-pentacles
+en,Three of Pentacles tarot meaning,55,en/cards/three-of-pentacles/,{card} tarot meaning,base,three-of-pentacles
+en,Ace of Cups tarot meaning,53,en/cards/ace-of-cups/,{card} tarot meaning,base,ace-of-cups
+en,Ace of Pentacles tarot meaning,53,en/cards/ace-of-pentacles/,{card} tarot meaning,base,ace-of-pentacles
+en,Ace of Swords tarot meaning,53,en/cards/ace-of-swords/,{card} tarot meaning,base,ace-of-swords
+en,Ace of Wands tarot meaning,53,en/cards/ace-of-wands/,{card} tarot meaning,base,ace-of-wands
+en,Eight of Cups tarot meaning,53,en/cards/eight-of-cups/,{card} tarot meaning,base,eight-of-cups
+en,Eight of Swords tarot meaning,53,en/cards/eight-of-swords/,{card} tarot meaning,base,eight-of-swords
+en,Eight of Wands tarot meaning,53,en/cards/eight-of-wands/,{card} tarot meaning,base,eight-of-wands
+en,Five of Cups tarot meaning,53,en/cards/five-of-cups/,{card} tarot meaning,base,five-of-cups
+en,Five of Swords tarot meaning,53,en/cards/five-of-swords/,{card} tarot meaning,base,five-of-swords
+en,Five of Wands tarot meaning,53,en/cards/five-of-wands/,{card} tarot meaning,base,five-of-wands
+en,Four of Cups tarot meaning,53,en/cards/four-of-cups/,{card} tarot meaning,base,four-of-cups
+en,Four of Swords tarot meaning,53,en/cards/four-of-swords/,{card} tarot meaning,base,four-of-swords
+en,Four of Wands tarot meaning,53,en/cards/four-of-wands/,{card} tarot meaning,base,four-of-wands
+en,King of Cups tarot meaning,53,en/cards/king-of-cups/,{card} tarot meaning,base,king-of-cups
+en,King of Swords tarot meaning,53,en/cards/king-of-swords/,{card} tarot meaning,base,king-of-swords
+en,King of Wands tarot meaning,53,en/cards/king-of-wands/,{card} tarot meaning,base,king-of-wands
+en,Knight of Cups tarot meaning,53,en/cards/knight-of-cups/,{card} tarot meaning,base,knight-of-cups
+en,Knight of Swords tarot meaning,53,en/cards/knight-of-swords/,{card} tarot meaning,base,knight-of-swords
+en,Knight of Wands tarot meaning,53,en/cards/knight-of-wands/,{card} tarot meaning,base,knight-of-wands
+en,Nine of Cups tarot meaning,53,en/cards/nine-of-cups/,{card} tarot meaning,base,nine-of-cups
+en,Nine of Swords tarot meaning,53,en/cards/nine-of-swords/,{card} tarot meaning,base,nine-of-swords
+en,Nine of Wands tarot meaning,53,en/cards/nine-of-wands/,{card} tarot meaning,base,nine-of-wands
+en,Page of Cups tarot meaning,53,en/cards/page-of-cups/,{card} tarot meaning,base,page-of-cups
+en,Page of Swords tarot meaning,53,en/cards/page-of-swords/,{card} tarot meaning,base,page-of-swords
+en,Page of Wands tarot meaning,53,en/cards/page-of-wands/,{card} tarot meaning,base,page-of-wands
+en,Queen of Cups tarot meaning,53,en/cards/queen-of-cups/,{card} tarot meaning,base,queen-of-cups
+en,Queen of Swords tarot meaning,53,en/cards/queen-of-swords/,{card} tarot meaning,base,queen-of-swords
+en,Queen of Wands tarot meaning,53,en/cards/queen-of-wands/,{card} tarot meaning,base,queen-of-wands
+en,Seven of Cups tarot meaning,53,en/cards/seven-of-cups/,{card} tarot meaning,base,seven-of-cups
+en,Seven of Swords tarot meaning,53,en/cards/seven-of-swords/,{card} tarot meaning,base,seven-of-swords
+en,Seven of Wands tarot meaning,53,en/cards/seven-of-wands/,{card} tarot meaning,base,seven-of-wands
+en,Six of Cups tarot meaning,53,en/cards/six-of-cups/,{card} tarot meaning,base,six-of-cups
+en,Six of Pentacles tarot meaning,53,en/cards/six-of-pentacles/,{card} tarot meaning,base,six-of-pentacles
+en,Six of Swords tarot meaning,53,en/cards/six-of-swords/,{card} tarot meaning,base,six-of-swords
+en,Six of Wands tarot meaning,53,en/cards/six-of-wands/,{card} tarot meaning,base,six-of-wands
+en,Ten of Cups tarot meaning,53,en/cards/ten-of-cups/,{card} tarot meaning,base,ten-of-cups
+en,Ten of Pentacles tarot meaning,53,en/cards/ten-of-pentacles/,{card} tarot meaning,base,ten-of-pentacles
+en,Ten of Swords tarot meaning,53,en/cards/ten-of-swords/,{card} tarot meaning,base,ten-of-swords
+en,Ten of Wands tarot meaning,53,en/cards/ten-of-wands/,{card} tarot meaning,base,ten-of-wands
+en,The Hanged Man tarot card love meaning,53,en/cards/the-hanged-man/,{card} tarot card love meaning,base,the-hanged-man
+en,The High Priestess tarot card love meaning,53,en/cards/the-high-priestess/,{card} tarot card love meaning,base,the-high-priestess
+en,Three of Cups tarot meaning,53,en/cards/three-of-cups/,{card} tarot meaning,base,three-of-cups
+en,Three of Swords tarot meaning,53,en/cards/three-of-swords/,{card} tarot meaning,base,three-of-swords
+en,Three of Wands tarot meaning,53,en/cards/three-of-wands/,{card} tarot meaning,base,three-of-wands
+en,Two of Cups tarot meaning,53,en/cards/two-of-cups/,{card} tarot meaning,base,two-of-cups
+en,Two of Pentacles tarot meaning,53,en/cards/two-of-pentacles/,{card} tarot meaning,base,two-of-pentacles
+en,Two of Swords tarot meaning,53,en/cards/two-of-swords/,{card} tarot meaning,base,two-of-swords
+en,Two of Wands tarot meaning,53,en/cards/two-of-wands/,{card} tarot meaning,base,two-of-wands
+en,Wheel of Fortune tarot card love meaning,53,en/cards/wheel-of-fortune/,{card} tarot card love meaning,base,wheel-of-fortune
+en,The Chariot tarot card love meaning,52,en/cards/the-chariot/,{card} tarot card love meaning,base,the-chariot
+en,The Devil tarot card love meaning,52,en/cards/the-devil/,{card} tarot card love meaning,base,the-devil
+en,The Emperor tarot card love meaning,52,en/cards/the-emperor/,{card} tarot card love meaning,base,the-emperor
+en,The Empress tarot card love meaning,52,en/cards/the-empress/,{card} tarot card love meaning,base,the-empress
+en,The Fool tarot card love meaning,52,en/cards/the-fool/,{card} tarot card love meaning,base,the-fool
+en,The Hermit tarot card love meaning,52,en/cards/the-hermit/,{card} tarot card love meaning,base,the-hermit
+en,The Hierophant tarot card love meaning,52,en/cards/the-hierophant/,{card} tarot card love meaning,base,the-hierophant
+en,The Lovers tarot card love meaning,52,en/cards/the-lovers/,{card} tarot card love meaning,base,the-lovers
+en,The Magician tarot card love meaning,52,en/cards/the-magician/,{card} tarot card love meaning,base,the-magician
+en,The Moon tarot card love meaning,52,en/cards/the-moon/,{card} tarot card love meaning,base,the-moon
+en,The Star tarot card love meaning,52,en/cards/the-star/,{card} tarot card love meaning,base,the-star
+en,The Sun tarot card love meaning,52,en/cards/the-sun/,{card} tarot card love meaning,base,the-sun
+en,The Tower tarot card love meaning,52,en/cards/the-tower/,{card} tarot card love meaning,base,the-tower
+en,The World tarot card love meaning,52,en/cards/the-world/,{card} tarot card love meaning,base,the-world
+ru,карта Верховная Жрица значение в любви,52,ru/cards/the-high-priestess/,карта {card} значение в любви,base,the-high-priestess
+ru,карта Колесо Фортуны значение в любви,52,ru/cards/wheel-of-fortune/,карта {card} значение в любви,base,wheel-of-fortune
+en,Judgement tarot card love meaning,51,en/cards/judgement/,{card} tarot card love meaning,base,judgement
+en,Justice tarot card love meaning,51,en/cards/justice/,{card} tarot card love meaning,base,justice
+en,Strength tarot card love meaning,51,en/cards/strength/,{card} tarot card love meaning,base,strength
+en,Temperance tarot card love meaning,51,en/cards/temperance/,{card} tarot card love meaning,base,temperance
+ru,карта Влюблённые значение в любви,51,ru/cards/the-lovers/,карта {card} значение в любви,base,the-lovers
+ru,карта Иерофант значение в любви,51,ru/cards/the-hierophant/,карта {card} значение в любви,base,the-hierophant
+ru,карта Император значение в любви,51,ru/cards/the-emperor/,карта {card} значение в любви,base,the-emperor
+ru,карта Императрица значение в любви,51,ru/cards/the-empress/,карта {card} значение в любви,base,the-empress
+ru,карта Колесница значение в любви,51,ru/cards/the-chariot/,карта {card} значение в любви,base,the-chariot
+ru,карта Отшельник значение в любви,51,ru/cards/the-hermit/,карта {card} значение в любви,base,the-hermit
+ru,карта Повешенный значение в любви,51,ru/cards/the-hanged-man/,карта {card} значение в любви,base,the-hanged-man
+ru,карта Справедливость значение в любви,51,ru/cards/justice/,карта {card} значение в любви,base,justice
+ru,карта Умеренность значение в любви,51,ru/cards/temperance/,карта {card} значение в любви,base,temperance
+en,Death tarot card love meaning,49,en/cards/death/,{card} tarot card love meaning,base,death
+ru,карта Башня значение в любви,49,ru/cards/the-tower/,карта {card} значение в любви,base,the-tower
+ru,карта Дьявол значение в любви,49,ru/cards/the-devil/,карта {card} значение в любви,base,the-devil
+ru,карта Звезда значение в любви,49,ru/cards/the-star/,карта {card} значение в любви,base,the-star
+ru,карта Луна значение в любви,49,ru/cards/the-moon/,карта {card} значение в любви,base,the-moon
+ru,карта Маг значение в любви,49,ru/cards/the-magician/,карта {card} значение в любви,base,the-magician
+ru,карта Мир значение в любви,49,ru/cards/the-world/,карта {card} значение в любви,base,the-world
+ru,карта Сила значение в любви,49,ru/cards/strength/,карта {card} значение в любви,base,strength
+ru,карта Смерть значение в любви,49,ru/cards/death/,карта {card} значение в любви,base,death
+ru,карта Солнце значение в любви,49,ru/cards/the-sun/,карта {card} значение в любви,base,the-sun
+ru,карта Суд значение в любви,49,ru/cards/judgement/,карта {card} значение в любви,base,judgement
+ru,карта Шут значение в любви,49,ru/cards/the-fool/,карта {card} значение в любви,base,the-fool
+en,reversed The Hanged Man tarot card,48,en/cards/the-hanged-man/,reversed {card} tarot card,base,the-hanged-man
+en,reversed The High Priestess tarot card,48,en/cards/the-high-priestess/,reversed {card} tarot card,base,the-high-priestess
+en,reversed Wheel of Fortune tarot card,48,en/cards/wheel-of-fortune/,reversed {card} tarot card,base,wheel-of-fortune
+en,Ace of Cups tarot card love meaning,47,en/cards/ace-of-cups/,{card} tarot card love meaning,base,ace-of-cups
+en,Ace of Pentacles tarot card love meaning,47,en/cards/ace-of-pentacles/,{card} tarot card love meaning,base,ace-of-pentacles
+en,Ace of Swords tarot card love meaning,47,en/cards/ace-of-swords/,{card} tarot card love meaning,base,ace-of-swords
+en,Ace of Wands tarot card love meaning,47,en/cards/ace-of-wands/,{card} tarot card love meaning,base,ace-of-wands
+en,Eight of Cups tarot card love meaning,47,en/cards/eight-of-cups/,{card} tarot card love meaning,base,eight-of-cups
+en,Eight of Pentacles tarot card love meaning,47,en/cards/eight-of-pentacles/,{card} tarot card love meaning,base,eight-of-pentacles
+en,Eight of Swords tarot card love meaning,47,en/cards/eight-of-swords/,{card} tarot card love meaning,base,eight-of-swords
+en,Eight of Wands tarot card love meaning,47,en/cards/eight-of-wands/,{card} tarot card love meaning,base,eight-of-wands
+en,Five of Cups tarot card love meaning,47,en/cards/five-of-cups/,{card} tarot card love meaning,base,five-of-cups
+en,Five of Pentacles tarot card love meaning,47,en/cards/five-of-pentacles/,{card} tarot card love meaning,base,five-of-pentacles
+en,Five of Swords tarot card love meaning,47,en/cards/five-of-swords/,{card} tarot card love meaning,base,five-of-swords
+en,Five of Wands tarot card love meaning,47,en/cards/five-of-wands/,{card} tarot card love meaning,base,five-of-wands
+en,Four of Cups tarot card love meaning,47,en/cards/four-of-cups/,{card} tarot card love meaning,base,four-of-cups
+en,Four of Pentacles tarot card love meaning,47,en/cards/four-of-pentacles/,{card} tarot card love meaning,base,four-of-pentacles
+en,Four of Swords tarot card love meaning,47,en/cards/four-of-swords/,{card} tarot card love meaning,base,four-of-swords
+en,Four of Wands tarot card love meaning,47,en/cards/four-of-wands/,{card} tarot card love meaning,base,four-of-wands
+en,King of Cups tarot card love meaning,47,en/cards/king-of-cups/,{card} tarot card love meaning,base,king-of-cups
+en,King of Pentacles tarot card love meaning,47,en/cards/king-of-pentacles/,{card} tarot card love meaning,base,king-of-pentacles
+en,King of Swords tarot card love meaning,47,en/cards/king-of-swords/,{card} tarot card love meaning,base,king-of-swords
+en,King of Wands tarot card love meaning,47,en/cards/king-of-wands/,{card} tarot card love meaning,base,king-of-wands
+en,Knight of Cups tarot card love meaning,47,en/cards/knight-of-cups/,{card} tarot card love meaning,base,knight-of-cups
+en,Knight of Pentacles tarot card love meaning,47,en/cards/knight-of-pentacles/,{card} tarot card love meaning,base,knight-of-pentacles
+en,Knight of Swords tarot card love meaning,47,en/cards/knight-of-swords/,{card} tarot card love meaning,base,knight-of-swords
+en,Knight of Wands tarot card love meaning,47,en/cards/knight-of-wands/,{card} tarot card love meaning,base,knight-of-wands
+en,Nine of Cups tarot card love meaning,47,en/cards/nine-of-cups/,{card} tarot card love meaning,base,nine-of-cups
+en,Nine of Pentacles tarot card love meaning,47,en/cards/nine-of-pentacles/,{card} tarot card love meaning,base,nine-of-pentacles
+en,Nine of Swords tarot card love meaning,47,en/cards/nine-of-swords/,{card} tarot card love meaning,base,nine-of-swords
+en,Nine of Wands tarot card love meaning,47,en/cards/nine-of-wands/,{card} tarot card love meaning,base,nine-of-wands
+en,Page of Cups tarot card love meaning,47,en/cards/page-of-cups/,{card} tarot card love meaning,base,page-of-cups
+en,Page of Pentacles tarot card love meaning,47,en/cards/page-of-pentacles/,{card} tarot card love meaning,base,page-of-pentacles
+en,Page of Swords tarot card love meaning,47,en/cards/page-of-swords/,{card} tarot card love meaning,base,page-of-swords
+en,Page of Wands tarot card love meaning,47,en/cards/page-of-wands/,{card} tarot card love meaning,base,page-of-wands
+en,Queen of Cups tarot card love meaning,47,en/cards/queen-of-cups/,{card} tarot card love meaning,base,queen-of-cups
+en,Queen of Pentacles tarot card love meaning,47,en/cards/queen-of-pentacles/,{card} tarot card love meaning,base,queen-of-pentacles
+en,Queen of Swords tarot card love meaning,47,en/cards/queen-of-swords/,{card} tarot card love meaning,base,queen-of-swords
+en,Queen of Wands tarot card love meaning,47,en/cards/queen-of-wands/,{card} tarot card love meaning,base,queen-of-wands
+en,Seven of Cups tarot card love meaning,47,en/cards/seven-of-cups/,{card} tarot card love meaning,base,seven-of-cups
+en,Seven of Pentacles tarot card love meaning,47,en/cards/seven-of-pentacles/,{card} tarot card love meaning,base,seven-of-pentacles
+en,Seven of Swords tarot card love meaning,47,en/cards/seven-of-swords/,{card} tarot card love meaning,base,seven-of-swords
+en,Seven of Wands tarot card love meaning,47,en/cards/seven-of-wands/,{card} tarot card love meaning,base,seven-of-wands
+en,Six of Cups tarot card love meaning,47,en/cards/six-of-cups/,{card} tarot card love meaning,base,six-of-cups
+en,Six of Pentacles tarot card love meaning,47,en/cards/six-of-pentacles/,{card} tarot card love meaning,base,six-of-pentacles
+en,Six of Swords tarot card love meaning,47,en/cards/six-of-swords/,{card} tarot card love meaning,base,six-of-swords
+en,Six of Wands tarot card love meaning,47,en/cards/six-of-wands/,{card} tarot card love meaning,base,six-of-wands
+en,Ten of Cups tarot card love meaning,47,en/cards/ten-of-cups/,{card} tarot card love meaning,base,ten-of-cups
+en,Ten of Pentacles tarot card love meaning,47,en/cards/ten-of-pentacles/,{card} tarot card love meaning,base,ten-of-pentacles
+en,Ten of Swords tarot card love meaning,47,en/cards/ten-of-swords/,{card} tarot card love meaning,base,ten-of-swords
+en,Ten of Wands tarot card love meaning,47,en/cards/ten-of-wands/,{card} tarot card love meaning,base,ten-of-wands
+en,Three of Cups tarot card love meaning,47,en/cards/three-of-cups/,{card} tarot card love meaning,base,three-of-cups
+en,Three of Pentacles tarot card love meaning,47,en/cards/three-of-pentacles/,{card} tarot card love meaning,base,three-of-pentacles
+en,Three of Swords tarot card love meaning,47,en/cards/three-of-swords/,{card} tarot card love meaning,base,three-of-swords
+en,Three of Wands tarot card love meaning,47,en/cards/three-of-wands/,{card} tarot card love meaning,base,three-of-wands
+en,Two of Cups tarot card love meaning,47,en/cards/two-of-cups/,{card} tarot card love meaning,base,two-of-cups
+en,Two of Pentacles tarot card love meaning,47,en/cards/two-of-pentacles/,{card} tarot card love meaning,base,two-of-pentacles
+en,Two of Swords tarot card love meaning,47,en/cards/two-of-swords/,{card} tarot card love meaning,base,two-of-swords
+en,Two of Wands tarot card love meaning,47,en/cards/two-of-wands/,{card} tarot card love meaning,base,two-of-wands
+en,reversed The Chariot tarot card,47,en/cards/the-chariot/,reversed {card} tarot card,base,the-chariot
+en,reversed The Emperor tarot card,47,en/cards/the-emperor/,reversed {card} tarot card,base,the-emperor
+en,reversed The Empress tarot card,47,en/cards/the-empress/,reversed {card} tarot card,base,the-empress
+en,reversed The Hierophant tarot card,47,en/cards/the-hierophant/,reversed {card} tarot card,base,the-hierophant
+en,reversed The Magician tarot card,47,en/cards/the-magician/,reversed {card} tarot card,base,the-magician
+en,tarot 2027 arcana,47,en/arcana-2027/,season,base,
+ru,перевёрнутая карта Верховная Жрица,46,ru/cards/the-high-priestess/,перевёрнутая карта {card},base,the-high-priestess
+ru,перевёрнутая карта Колесо Фортуны,46,ru/cards/wheel-of-fortune/,перевёрнутая карта {card},base,wheel-of-fortune
+en,reversed The Devil tarot card,45,en/cards/the-devil/,reversed {card} tarot card,base,the-devil
+en,reversed The Fool tarot card,45,en/cards/the-fool/,reversed {card} tarot card,base,the-fool
+en,reversed The Hermit tarot card,45,en/cards/the-hermit/,reversed {card} tarot card,base,the-hermit
+en,reversed The Lovers tarot card,45,en/cards/the-lovers/,reversed {card} tarot card,base,the-lovers
+en,reversed The Moon tarot card,45,en/cards/the-moon/,reversed {card} tarot card,base,the-moon
+en,reversed The Star tarot card,45,en/cards/the-star/,reversed {card} tarot card,base,the-star
+en,reversed The Sun tarot card,45,en/cards/the-sun/,reversed {card} tarot card,base,the-sun
+en,reversed The Tower tarot card,45,en/cards/the-tower/,reversed {card} tarot card,base,the-tower
+en,reversed The World tarot card,45,en/cards/the-world/,reversed {card} tarot card,base,the-world
+ru,перевёрнутая карта Справедливость,45,ru/cards/justice/,перевёрнутая карта {card},base,justice
+ru,таро прогноз на 2027 год,45,ru/arcana-2027/,season,base,
+en,reversed Death tarot card,44,en/cards/death/,reversed {card} tarot card,base,death
+en,reversed Judgement tarot card,44,en/cards/judgement/,reversed {card} tarot card,base,judgement
+en,reversed Justice tarot card,44,en/cards/justice/,reversed {card} tarot card,base,justice
+en,reversed Strength tarot card,44,en/cards/strength/,reversed {card} tarot card,base,strength
+en,reversed Temperance tarot card,44,en/cards/temperance/,reversed {card} tarot card,base,temperance
+en,tarot reading for 2027,44,en/arcana-2027/,season,base,
+ru,аркан года 2027,44,ru/arcana-2027/,season,base,
+ru,перевёрнутая карта Башня,43,ru/cards/the-tower/,перевёрнутая карта {card},base,the-tower
+ru,перевёрнутая карта Влюблённые,43,ru/cards/the-lovers/,перевёрнутая карта {card},base,the-lovers
+ru,перевёрнутая карта Дьявол,43,ru/cards/the-devil/,перевёрнутая карта {card},base,the-devil
+ru,перевёрнутая карта Звезда,43,ru/cards/the-star/,перевёрнутая карта {card},base,the-star
+ru,перевёрнутая карта Иерофант,43,ru/cards/the-hierophant/,перевёрнутая карта {card},base,the-hierophant
+ru,перевёрнутая карта Император,43,ru/cards/the-emperor/,перевёрнутая карта {card},base,the-emperor
+ru,перевёрнутая карта Императрица,43,ru/cards/the-empress/,перевёрнутая карта {card},base,the-empress
+ru,перевёрнутая карта Колесница,43,ru/cards/the-chariot/,перевёрнутая карта {card},base,the-chariot
+ru,перевёрнутая карта Луна,43,ru/cards/the-moon/,перевёрнутая карта {card},base,the-moon
+ru,перевёрнутая карта Маг,43,ru/cards/the-magician/,перевёрнутая карта {card},base,the-magician
+ru,перевёрнутая карта Мир,43,ru/cards/the-world/,перевёрнутая карта {card},base,the-world
+ru,перевёрнутая карта Отшельник,43,ru/cards/the-hermit/,перевёрнутая карта {card},base,the-hermit
+ru,перевёрнутая карта Повешенный,43,ru/cards/the-hanged-man/,перевёрнутая карта {card},base,the-hanged-man
+ru,перевёрнутая карта Сила,43,ru/cards/strength/,перевёрнутая карта {card},base,strength
+ru,перевёрнутая карта Смерть,43,ru/cards/death/,перевёрнутая карта {card},base,death
+ru,перевёрнутая карта Солнце,43,ru/cards/the-sun/,перевёрнутая карта {card},base,the-sun
+ru,перевёрнутая карта Суд,43,ru/cards/judgement/,перевёрнутая карта {card},base,judgement
+ru,перевёрнутая карта Умеренность,43,ru/cards/temperance/,перевёрнутая карта {card},base,temperance
+ru,перевёрнутая карта Шут,43,ru/cards/the-fool/,перевёрнутая карта {card},base,the-fool
+en,reversed Ace of Cups tarot card,42,en/cards/ace-of-cups/,reversed {card} tarot card,base,ace-of-cups
+en,reversed Ace of Pentacles tarot card,42,en/cards/ace-of-pentacles/,reversed {card} tarot card,base,ace-of-pentacles
+en,reversed Ace of Swords tarot card,42,en/cards/ace-of-swords/,reversed {card} tarot card,base,ace-of-swords
+en,reversed Ace of Wands tarot card,42,en/cards/ace-of-wands/,reversed {card} tarot card,base,ace-of-wands
+en,reversed Eight of Cups tarot card,42,en/cards/eight-of-cups/,reversed {card} tarot card,base,eight-of-cups
+en,reversed Eight of Pentacles tarot card,42,en/cards/eight-of-pentacles/,reversed {card} tarot card,base,eight-of-pentacles
+en,reversed Eight of Swords tarot card,42,en/cards/eight-of-swords/,reversed {card} tarot card,base,eight-of-swords
+en,reversed Eight of Wands tarot card,42,en/cards/eight-of-wands/,reversed {card} tarot card,base,eight-of-wands
+en,reversed Five of Cups tarot card,42,en/cards/five-of-cups/,reversed {card} tarot card,base,five-of-cups
+en,reversed Five of Pentacles tarot card,42,en/cards/five-of-pentacles/,reversed {card} tarot card,base,five-of-pentacles
+en,reversed Five of Swords tarot card,42,en/cards/five-of-swords/,reversed {card} tarot card,base,five-of-swords
+en,reversed Five of Wands tarot card,42,en/cards/five-of-wands/,reversed {card} tarot card,base,five-of-wands
+en,reversed Four of Cups tarot card,42,en/cards/four-of-cups/,reversed {card} tarot card,base,four-of-cups
+en,reversed Four of Pentacles tarot card,42,en/cards/four-of-pentacles/,reversed {card} tarot card,base,four-of-pentacles
+en,reversed Four of Swords tarot card,42,en/cards/four-of-swords/,reversed {card} tarot card,base,four-of-swords
+en,reversed Four of Wands tarot card,42,en/cards/four-of-wands/,reversed {card} tarot card,base,four-of-wands
+en,reversed King of Cups tarot card,42,en/cards/king-of-cups/,reversed {card} tarot card,base,king-of-cups
+en,reversed King of Pentacles tarot card,42,en/cards/king-of-pentacles/,reversed {card} tarot card,base,king-of-pentacles
+en,reversed King of Swords tarot card,42,en/cards/king-of-swords/,reversed {card} tarot card,base,king-of-swords
+en,reversed King of Wands tarot card,42,en/cards/king-of-wands/,reversed {card} tarot card,base,king-of-wands
+en,reversed Knight of Cups tarot card,42,en/cards/knight-of-cups/,reversed {card} tarot card,base,knight-of-cups
+en,reversed Knight of Pentacles tarot card,42,en/cards/knight-of-pentacles/,reversed {card} tarot card,base,knight-of-pentacles
+en,reversed Knight of Swords tarot card,42,en/cards/knight-of-swords/,reversed {card} tarot card,base,knight-of-swords
+en,reversed Knight of Wands tarot card,42,en/cards/knight-of-wands/,reversed {card} tarot card,base,knight-of-wands
+en,reversed Nine of Cups tarot card,42,en/cards/nine-of-cups/,reversed {card} tarot card,base,nine-of-cups
+en,reversed Nine of Pentacles tarot card,42,en/cards/nine-of-pentacles/,reversed {card} tarot card,base,nine-of-pentacles
+en,reversed Nine of Swords tarot card,42,en/cards/nine-of-swords/,reversed {card} tarot card,base,nine-of-swords
+en,reversed Nine of Wands tarot card,42,en/cards/nine-of-wands/,reversed {card} tarot card,base,nine-of-wands
+en,reversed Page of Cups tarot card,42,en/cards/page-of-cups/,reversed {card} tarot card,base,page-of-cups
+en,reversed Page of Pentacles tarot card,42,en/cards/page-of-pentacles/,reversed {card} tarot card,base,page-of-pentacles
+en,reversed Page of Swords tarot card,42,en/cards/page-of-swords/,reversed {card} tarot card,base,page-of-swords
+en,reversed Page of Wands tarot card,42,en/cards/page-of-wands/,reversed {card} tarot card,base,page-of-wands
+en,reversed Queen of Cups tarot card,42,en/cards/queen-of-cups/,reversed {card} tarot card,base,queen-of-cups
+en,reversed Queen of Pentacles tarot card,42,en/cards/queen-of-pentacles/,reversed {card} tarot card,base,queen-of-pentacles
+en,reversed Queen of Swords tarot card,42,en/cards/queen-of-swords/,reversed {card} tarot card,base,queen-of-swords
+en,reversed Queen of Wands tarot card,42,en/cards/queen-of-wands/,reversed {card} tarot card,base,queen-of-wands
+en,reversed Seven of Cups tarot card,42,en/cards/seven-of-cups/,reversed {card} tarot card,base,seven-of-cups
+en,reversed Seven of Pentacles tarot card,42,en/cards/seven-of-pentacles/,reversed {card} tarot card,base,seven-of-pentacles
+en,reversed Seven of Swords tarot card,42,en/cards/seven-of-swords/,reversed {card} tarot card,base,seven-of-swords
+en,reversed Seven of Wands tarot card,42,en/cards/seven-of-wands/,reversed {card} tarot card,base,seven-of-wands
+en,reversed Six of Cups tarot card,42,en/cards/six-of-cups/,reversed {card} tarot card,base,six-of-cups
+en,reversed Six of Pentacles tarot card,42,en/cards/six-of-pentacles/,reversed {card} tarot card,base,six-of-pentacles
+en,reversed Six of Swords tarot card,42,en/cards/six-of-swords/,reversed {card} tarot card,base,six-of-swords
+en,reversed Six of Wands tarot card,42,en/cards/six-of-wands/,reversed {card} tarot card,base,six-of-wands
+en,reversed Ten of Cups tarot card,42,en/cards/ten-of-cups/,reversed {card} tarot card,base,ten-of-cups
+en,reversed Ten of Pentacles tarot card,42,en/cards/ten-of-pentacles/,reversed {card} tarot card,base,ten-of-pentacles
+en,reversed Ten of Swords tarot card,42,en/cards/ten-of-swords/,reversed {card} tarot card,base,ten-of-swords
+en,reversed Ten of Wands tarot card,42,en/cards/ten-of-wands/,reversed {card} tarot card,base,ten-of-wands
+en,reversed Three of Cups tarot card,42,en/cards/three-of-cups/,reversed {card} tarot card,base,three-of-cups
+en,reversed Three of Pentacles tarot card,42,en/cards/three-of-pentacles/,reversed {card} tarot card,base,three-of-pentacles
+en,reversed Three of Swords tarot card,42,en/cards/three-of-swords/,reversed {card} tarot card,base,three-of-swords
+en,reversed Three of Wands tarot card,42,en/cards/three-of-wands/,reversed {card} tarot card,base,three-of-wands
+en,reversed Two of Cups tarot card,42,en/cards/two-of-cups/,reversed {card} tarot card,base,two-of-cups
+en,reversed Two of Pentacles tarot card,42,en/cards/two-of-pentacles/,reversed {card} tarot card,base,two-of-pentacles
+en,reversed Two of Swords tarot card,42,en/cards/two-of-swords/,reversed {card} tarot card,base,two-of-swords
+en,reversed Two of Wands tarot card,42,en/cards/two-of-wands/,reversed {card} tarot card,base,two-of-wands
+en,yes or no tarot,41,en/spreads/yes-no/,spread,base,yes-no
+ru,да или нет таро,41,ru/spreads/yes-no/,spread,base,yes-no
+ru,расклад таро на три карты,41,ru/spreads/past-present-future/,spread,base,past-present-future
+en,three card tarot spread,40,en/spreads/past-present-future/,spread,base,past-present-future
+en,tarot card meanings,39,en/index.html,bot,base,
+ru,значение карт таро,39,ru/index.html,bot,base,
+ru,расклад на любовь таро,38,ru/spreads/love-deep/,spread,base,love-deep
+en,love tarot reading,37,en/spreads/love-deep/,spread,base,love-deep
+en,tarot telegram bot,35,en/index.html,bot,base,
+ru,таро телеграм бот,35,ru/index.html,bot,base,
+en,my 2027 tarot card,33,en/arcana-2027/,season,base,
+en,free tarot reading telegram,32,en/index.html,bot,base,
+ru,бот расклад таро бесплатно,32,ru/index.html,bot,base,
+ru,мой аркан 2027,32,ru/arcana-2027/,season,base,

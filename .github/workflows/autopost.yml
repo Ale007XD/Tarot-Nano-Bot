@@ -1,0 +1,45 @@
+name: autopost
+
+# Пост из опубликованного контента сайта в Telegram-канал, с подтверждением админа:
+# черновик приходит в личку бота с кнопками «Опубликовать в канал» / «Отклонить»
+# (тот же механизм, что у announce). Материал — только закоммиченный кэш
+# site/generated/ (прошёл ревью PR и выложен на Pages), LLM не нужен.
+# Элемент — по неделе (ротация: карты ru+en, расклады, гайды).
+# Требуется: секреты BOT_TOKEN и ADMIN_ID; бот должен быть админом канала
+# (destiny_oracle_channel) и в его окружении задан CHANNEL_ID (handlers/admin.py).
+on:
+  schedule:
+    # вт и пт 05:00 UTC = 12:00 по Хошимину; окно обеда, лучшее время для постов
+    - cron: "0 5 * * 2,5"
+  workflow_dispatch:
+    inputs:
+      item:
+        description: "слаг элемента (пусто — по неделе): the-fool, yes-no, how-to-ask…"
+        required: false
+        default: ""
+      dry_run:
+        description: "Только показать текст, не отправлять"
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  post:
+    runs-on: ubuntu-latest
+    env:
+      TELEGRAM_TOKEN: "123456:CI-FAKE"   # для импортов проекта; настоящий токен — TELEGRAM_BOT_TOKEN ниже
+      TELEGRAM_BOT_TOKEN: ${{ secrets.BOT_TOKEN }}
+      ADMIN_ID: ${{ secrets.ADMIN_ID || vars.ADMIN_ID }}
+      ITEM: ${{ inputs.item }}
+      DRY_RUN: ${{ inputs.dry_run }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: requirements.txt
+      - run: pip install -r requirements.txt
+      - run: python -m scripts.autopost

@@ -1,0 +1,84 @@
+name: seo-generate
+
+# Ручная генерация RU-страниц карт на GitHub: Actions -> seo-generate -> Run workflow.
+# EN собирается шаблоном без ключей; для RU нужен GEMINI_API_KEY и/или OPENROUTER_API_KEY —
+# без ключа job падает: иначе generate молча пропустит RU, а с --force нельзя затирать
+# существующий кэш пустотой. Результат уходит ПУЛЛ-РЕКВЕСТОМ (не в main): контент
+# публикуется только после ревью — правило из Google про scaled content abuse.
+on:
+  workflow_dispatch:
+    inputs:
+      cards:
+        description: "слаги карт через пробел (пусто — все без кэша ru)"
+        default: ""
+      langs:
+        description: "языки через пробел"
+        default: "ru"
+      force:
+        description: "перегенерировать, даже если кэш есть"
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+  pull-requests: write
+
+concurrency:
+  group: seo-generate
+  cancel-in-progress: false
+
+jobs:
+  generate:
+    runs-on: ubuntu-latest
+    env:
+      TELEGRAM_TOKEN: "123456:CI-FAKE"
+      GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+      OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+      CARDS: ${{ inputs.cards }}
+      LANGS: ${{ inputs.langs }}
+      FORCE_FLAG: ${{ inputs.force && '--force' || '' }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: requirements.txt
+      - run: pip install -r requirements.txt
+
+      - name: проверка ключа
+        run: |
+          if [ -z "$GEMINI_API_KEY$OPENROUTER_API_KEY" ]; then
+            echo "::error::Нет GEMINI_API_KEY/OPENROUTER_API_KEY в Secrets — RU не сгенерируется (EN и так шаблонный)"
+            exit 1
+          fi
+
+      - name: генерация
+        run: python -m seo generate --type cards $([ -n "$CARDS" ] && echo "--cards $CARDS") --langs $LANGS $FORCE_FLAG
+
+      - name: проверка сборки с новыми текстами
+        run: |
+          python -m scripts.build_site --out _site --check
+          python -m seo enhance --site _site --today
+          python -m seo audit --dir _site
+
+      - name: пулл-реквест с результатом
+        run: |
+          git add site/generated
+          if git diff --cached --quiet; then
+            echo "Изменений нет — всё уже было свежо"
+            exit 0
+          fi
+          BRANCH="seo/generate-${{ github.run_id }}"
+          git checkout -b "$BRANCH"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "seo: cards refresh (${LANGS})"
+          git push origin "$BRANCH"
+          gh pr create \
+            --title "seo: свежий кэш карт (${LANGS})" \
+            --body "Сгенерировано workflow seo-generate. После ревью merge запустит деплой pages автоматически." \
+            --base main --head "$BRANCH"

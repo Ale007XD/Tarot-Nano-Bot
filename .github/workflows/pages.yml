@@ -1,0 +1,94 @@
+name: pages
+
+# Сайт собирается из репозитория (site/, кэш site/generated/, колода assets/cards)
+# и выкладывается на GitHub Pages. Сборка двухступенчатая: базовая
+# (scripts/build_site.py) + SEO-пост-обработка (python -m seo enhance):
+# JSON-LD, полный hreflang с x-default, sitemap с lastmod, og-карточка.
+# Однократная настройка: Settings -> Pages -> Build and deployment -> Source: «GitHub Actions».
+# После переключения Sources обновите URL Mini App в BotFather:
+# https://ale007xd.github.io/Tarot-Nano-Bot/ -> .../Tarot-Nano-Bot/app/
+# (лаунчер docs/index.html живёт в сборке на /app/, файл в docs/ не трогается).
+on:
+  push:
+    branches: [main]
+    paths:
+      - "site/**"
+      - "scripts/build_site.py"
+      - "seo/**"
+      - "bot/content/card_notes.json"
+      - "assets/cards/**"
+      - "docs/index.html"
+      - ".github/workflows/pages.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    env:
+      TELEGRAM_TOKEN: "123456:CI-FAKE"  # для импортов bot.*; бот не запускается
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: requirements.txt
+      - run: pip install -r requirements.txt
+      - name: tests
+        run: PYTHONPATH=. pytest -q
+      - name: build
+        run: python -m scripts.build_site --out _site --check
+      - name: seo enhance
+        run: python -m seo enhance --site _site --today
+        env:
+          # Яндекс (seo/engines.py): не заданы — сборка просто без этих тегов.
+          # Верификация нужна ДО первого деплоя в Вебмастер — задайте секрет и пушьте.
+          YANDEX_VERIFICATION: ${{ secrets.YANDEX_VERIFICATION }}
+          YANDEX_METRICA_ID: ${{ secrets.YANDEX_METRICA_ID }}
+      - name: seo audit (критика роняет деплой)
+        run: python -m seo audit --dir _site --report seo/reports/audit-build.md
+      - name: indexnow key file
+        run: python -m seo indexnow --write-key --site _site
+        env:
+          INDEXNOW_KEY: ${{ secrets.INDEXNOW_KEY }}
+      - uses: actions/configure-pages@v6
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: _site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v5
+
+  # IndexNow: после деплоя сообщаем Яндексу и Bing адреса из живого sitemap.xml.
+  # Ключ — site/config.json -> seo.indexnow_key (публичный по протоколу) или секрет INDEXNOW_KEY.
+  indexnow:
+    needs: deploy
+    runs-on: ubuntu-latest
+    env:
+      TELEGRAM_TOKEN: "123456:CI-FAKE"
+      INDEXNOW_KEY: ${{ secrets.INDEXNOW_KEY }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: requirements.txt
+      - run: pip install -r requirements.txt
+      - run: python -m seo indexnow --submit

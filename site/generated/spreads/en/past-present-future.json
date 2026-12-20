@@ -1,0 +1,13 @@
+{
+ "spread": "past-present-future",
+ "lang": "en",
+ "generated_at": "2026-12-20",
+ "intro": "The classic three-card spread: the past as the source, the present as the point of choice, the future as a tendency.",
+ "body": [
+  "Three positions are read together: the past shows where the situation came from, the present is where the choice sits now, the future is where the theme drifts if nothing changes.",
+  "Write the question in your own words, up to 300 characters. The more concrete the topic, the more specific each position reads — one card per position, plus the link between them.",
+  "The spread is free; a sample question sits lower on this page. The button opens the bot with a source tag."
+ ],
+ "meta_title": "Three-Card Tarot Spread — Past, Present, Future",
+ "meta_description": "Three cards: the past as the source, the present as the choice point, the future as a tendency. Free reading in a Telegram bot."
+}

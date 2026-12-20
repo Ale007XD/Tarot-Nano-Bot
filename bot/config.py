@@ -12,6 +12,9 @@ load_dotenv()
 TELEGRAM_TOKEN: str = os.getenv("TELEGRAM_TOKEN", "")
 ADMIN_ID: int = int(os.getenv("ADMIN_ID", "0"))
 SUPPORT_CONTACT: str = os.getenv("SUPPORT_CONTACT", "").strip()
+# Канал для автопостинга сайта (seo-конвейер): бот должен быть его админом;
+# хендлер post:ok в admin.py публикует туда одобренный черновик.
+CHANNEL_ID: str = os.getenv("CHANNEL_ID", "").strip()
 
 # LLM — LiteLLM model string (OpenRouter or any LiteLLM-compatible provider)
 # Example: "openrouter/google/gemini-2.5-flash-lite"

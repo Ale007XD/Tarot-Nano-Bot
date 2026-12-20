@@ -137,15 +137,37 @@ Tarot-Nano-Bot/
 │   ├── tools/                       # Детерминированные инструменты колоды, баланса и сохранения
 │   └── observatory/                 # Аналитика конверсии и состояний рантайма
 ├── assets/cards/                    # Изображения 78 карт Райдера–Уэйта
+├── site/                            # Статический сайт (RU/EN): контент, кэш страниц, сборка на GitHub Pages
+│   ├── config.json                  # Бренд, юзернейм бота, канал, URL, ключ IndexNow
+│   ├── content/{ru,en}.json         # Тексты интерфейса сайта, лендинг, legal, FAQ
+│   ├── generated/                   # Кэш контентных страниц: карты/расклады/гайды/arcana-2027 (коммитится)
+│   ├── static/                      # style.css, favicon, og.png
+│   └── app/… (собирается из docs/)   # Лаунчер Mini App живёт в сборке на /app/
+├── seo/                             # SEO-движок: generate/enhance/keywords/audit/rank/report/indexnow (см. seo/README.md)
 ├── docs/index.html                  # Заглушка Mini App (проброс startapp / _tgr_... в /start)
 ├── scripts/eval_prompts.py          # Офлайн-прогон эталонных кейсов через боевые промпты
+├── scripts/build_site.py            # Сборка статического сайта в _site/ (+ --check ссылок)
+├── scripts/autopost.py              # Пост в канал из опубликованного контента (approval post:ok)
+├── scripts/ai/                      # LLM-клиент и announce (релизные объявления)
 ├── tests/                           # Unit- и интеграционные тесты (pytest + моки LLM)
-├── .github/workflows/               # CI (ruff + mypy --strict + pytest) и снапшот репозитория
+├── .github/workflows/               # CI + pages/seo/seo-generate/autopost/announce + deploy (self-hosted)
 ├── Dockerfile                       # Контейнерный образ
 ├── docker-compose.yml               # Docker Compose (том ./data:/app/data + healthcheck)
 ├── healthcheck.py                   # Read-only проверка доступности SQLite для Docker
 └── .env.example                     # Шаблон переменных окружения
 ```
+
+### 🌐 Сайт и SEO-конвейер
+
+Статический RU/EN-сайт (`ale007xd.github.io/Tarot-Nano-Bot`) — справочник 78 карт с разбором
+сцены Райдера—Уэйта (EN — из `card_notes.json` шаблоном, RU — LLM-адаптацией, первые 22
+Старших Аркана уже в кэше), страницы раскладов и руководств, сезонная `/arcana-2027`.
+Сборка: `pages.yml` (тесты → build → enhance → аудит, критика роняет деплой → Pages → IndexNow).
+Диплинки с метками `src_seo_*`/`pick_*` атрибутируются существующим `attribution.py` (`/sources`,
+`/funnel`). Автопостинг в `@destiny_oracle_channel` — `autopost.yml` (вт/пт 12:00 Хошимин):
+черновик админу в ЛС, публикация по кнопке `post:ok` (bot/handlers/admin.py, нужен
+`CHANNEL_ID`). Новые RU-карты — `seo-generate.yml` (результат приходит PR-ом). Подробности:
+`seo/README.md`.
 
 ---
 
@@ -157,6 +179,7 @@ Tarot-Nano-Bot/
 | --- | --- | --- |
 | `TELEGRAM_TOKEN` | Токен бота от `@BotFather` | — (обязательно) |
 | `ADMIN_ID` | Числовой Telegram ID администратора (`@userinfobot`) | `0` |
+| `CHANNEL_ID` | ID канала для автопостинга сайта (seo-конвейер); бот — админ канала, хендлер `post:ok` в admin.py | пусто |
 | `SUPPORT_CONTACT` | Контакт поддержки в `/paysupport` (например `@support`) | пусто |
 | `OPENROUTER_API_KEY`, `GROQ_API_KEY`, `OPENAI_API_KEY`, `GEMINI_API_KEY`, `CEREBRAS_API_KEY`, `ZAI_API_KEY` | Ключи LLM-провайдеров (можно загрузить позже через `/llm` или `/setkey`) | пусто |
 | `LLM_MODEL` | Стартовая модель для seed-конфигурации | `openrouter/google/gemini-2.5-flash-lite` |

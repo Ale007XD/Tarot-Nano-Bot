@@ -1,0 +1,875 @@
+[
+ {
+  "phrase": "значение карты Верховная Жрица таро",
+  "lang": "ru",
+  "intent": "значение карты {card} таро",
+  "score": 65,
+  "page": "ru/cards/the-high-priestess/",
+  "source": "base",
+  "entity": "the-high-priestess"
+ },
+ {
+  "phrase": "значение карты Колесо Фортуны таро",
+  "lang": "ru",
+  "intent": "значение карты {card} таро",
+  "score": 65,
+  "page": "ru/cards/wheel-of-fortune/",
+  "source": "base",
+  "entity": "wheel-of-fortune"
+ },
+ {
+  "phrase": "значение карты Императрица таро",
+  "lang": "ru",
+  "intent": "значение карты {card} таро",
+  "score": 64,
+  "page": "ru/cards/the-empress/",
+  "source": "base",
+  "entity": "the-empress"
+ },
+ {
+  "phrase": "значение карты Справедливость таро",
+  "lang": "ru",
+  "intent": "значение карты {card} таро",
+  "score": 64,
+  "page": "ru/cards/justice/",
+  "source": "base",
+  "entity": "justice"
+ },
+ {
+  "phrase": "значение карты Умеренность таро",
+  "lang": "ru",
+  "intent": "значение карты {card} таро",
+  "score": 64,
+  "page": "ru/cards/temperance/",
+  "source": "base",
+  "entity": "temperance"
+ },
+ {
+  "phrase": "значение карты Башня таро",
+  "lang": "ru",
+  "intent": "значение карты {card} таро",
+  "score": 62,
+  "page": "ru/cards/the-tower/",
+  "source": "base",
+  "entity": "the-tower"
+ },
+ {
+  "phrase": "значение карты Влюблённые таро",
+  "lang": "ru",
+  "intent": "значение карты {card} таро",
+  "score": 62,
+  "page": "ru/cards/the-lovers/",
+  "source": "base",
+  "entity": "the-lovers"
+ },
+ {
+  "phrase": "значение карты Дьявол таро",
+  "lang": "ru",
+  "intent": "значение карты {card} таро",
+  "score": 62,
+  "page": "ru/cards/the-devil/",
+  "source": "base",
+  "entity": "the-devil"
+ },
+ {
+  "phrase": "значение карты Звезда таро",
+  "lang": "ru",
+  "intent": "значение карты {card} таро",
+  "score": 62,
+  "page": "ru/cards/the-star/",
+  "source": "base",
+  "entity": "the-star"
+ },
+ {
+  "phrase": "значение карты Иерофант таро",
+  "lang": "ru",
+  "intent": "значение карты {card} таро",
+  "score": 62,
+  "page": "ru/cards/the-hierophant/",
+  "source": "base",
+  "entity": "the-hierophant"
+ },
+ {
+  "phrase": "значение карты Император таро",
+  "lang": "ru",
+  "intent": "значение карты {card} таро",
+  "score": 62,
+  "page": "ru/cards/the-emperor/",
+  "source": "base",
+  "entity": "the-emperor"
+ },
+ {
+  "phrase": "значение карты Колесница таро",
+  "lang": "ru",
+  "intent": "значение карты {card} таро",
+  "score": 62,
+  "page": "ru/cards/the-chariot/",
+  "source": "base",
+  "entity": "the-chariot"
+ },
+ {
+  "phrase": "значение карты Луна таро",
+  "lang": "ru",
+  "intent": "значение карты {card} таро",
+  "score": 62,
+  "page": "ru/cards/the-moon/",
+  "source": "base",
+  "entity": "the-moon"
+ },
+ {
+  "phrase": "значение карты Маг таро",
+  "lang": "ru",
+  "intent": "значение карты {card} таро",
+  "score": 62,
+  "page": "ru/cards/the-magician/",
+  "source": "base",
+  "entity": "the-magician"
+ },
+ {
+  "phrase": "значение карты Мир таро",
+  "lang": "ru",
+  "intent": "значение карты {card} таро",
+  "score": 62,
+  "page": "ru/cards/the-world/",
+  "source": "base",
+  "entity": "the-world"
+ },
+ {
+  "phrase": "значение карты Отшельник таро",
+  "lang": "ru",
+  "intent": "значение карты {card} таро",
+  "score": 62,
+  "page": "ru/cards/the-hermit/",
+  "source": "base",
+  "entity": "the-hermit"
+ },
+ {
+  "phrase": "значение карты Повешенный таро",
+  "lang": "ru",
+  "intent": "значение карты {card} таро",
+  "score": 62,
+  "page": "ru/cards/the-hanged-man/",
+  "source": "base",
+  "entity": "the-hanged-man"
+ },
+ {
+  "phrase": "значение карты Сила таро",
+  "lang": "ru",
+  "intent": "значение карты {card} таро",
+  "score": 62,
+  "page": "ru/cards/strength/",
+  "source": "base",
+  "entity": "strength"
+ },
+ {
+  "phrase": "значение карты Смерть таро",
+  "lang": "ru",
+  "intent": "значение карты {card} таро",
+  "score": 62,
+  "page": "ru/cards/death/",
+  "source": "base",
+  "entity": "death"
+ },
+ {
+  "phrase": "значение карты Солнце таро",
+  "lang": "ru",
+  "intent": "значение карты {card} таро",
+  "score": 62,
+  "page": "ru/cards/the-sun/",
+  "source": "base",
+  "entity": "the-sun"
+ },
+ {
+  "phrase": "значение карты Суд таро",
+  "lang": "ru",
+  "intent": "значение карты {card} таро",
+  "score": 62,
+  "page": "ru/cards/judgement/",
+  "source": "base",
+  "entity": "judgement"
+ },
+ {
+  "phrase": "значение карты Шут таро",
+  "lang": "ru",
+  "intent": "значение карты {card} таро",
+  "score": 62,
+  "page": "ru/cards/the-fool/",
+  "source": "base",
+  "entity": "the-fool"
+ },
+ {
+  "phrase": "Верховная Жрица таро значение",
+  "lang": "ru",
+  "intent": "{card} таро значение",
+  "score": 58,
+  "page": "ru/cards/the-high-priestess/",
+  "source": "base",
+  "entity": "the-high-priestess"
+ },
+ {
+  "phrase": "Колесо Фортуны таро значение",
+  "lang": "ru",
+  "intent": "{card} таро значение",
+  "score": 58,
+  "page": "ru/cards/wheel-of-fortune/",
+  "source": "base",
+  "entity": "wheel-of-fortune"
+ },
+ {
+  "phrase": "Башня таро значение",
+  "lang": "ru",
+  "intent": "{card} таро значение",
+  "score": 57,
+  "page": "ru/cards/the-tower/",
+  "source": "base",
+  "entity": "the-tower"
+ },
+ {
+  "phrase": "Влюблённые таро значение",
+  "lang": "ru",
+  "intent": "{card} таро значение",
+  "score": 57,
+  "page": "ru/cards/the-lovers/",
+  "source": "base",
+  "entity": "the-lovers"
+ },
+ {
+  "phrase": "Дьявол таро значение",
+  "lang": "ru",
+  "intent": "{card} таро значение",
+  "score": 57,
+  "page": "ru/cards/the-devil/",
+  "source": "base",
+  "entity": "the-devil"
+ },
+ {
+  "phrase": "Звезда таро значение",
+  "lang": "ru",
+  "intent": "{card} таро значение",
+  "score": 57,
+  "page": "ru/cards/the-star/",
+  "source": "base",
+  "entity": "the-star"
+ },
+ {
+  "phrase": "Иерофант таро значение",
+  "lang": "ru",
+  "intent": "{card} таро значение",
+  "score": 57,
+  "page": "ru/cards/the-hierophant/",
+  "source": "base",
+  "entity": "the-hierophant"
+ },
+ {
+  "phrase": "Император таро значение",
+  "lang": "ru",
+  "intent": "{card} таро значение",
+  "score": 57,
+  "page": "ru/cards/the-emperor/",
+  "source": "base",
+  "entity": "the-emperor"
+ },
+ {
+  "phrase": "Императрица таро значение",
+  "lang": "ru",
+  "intent": "{card} таро значение",
+  "score": 57,
+  "page": "ru/cards/the-empress/",
+  "source": "base",
+  "entity": "the-empress"
+ },
+ {
+  "phrase": "Колесница таро значение",
+  "lang": "ru",
+  "intent": "{card} таро значение",
+  "score": 57,
+  "page": "ru/cards/the-chariot/",
+  "source": "base",
+  "entity": "the-chariot"
+ },
+ {
+  "phrase": "Луна таро значение",
+  "lang": "ru",
+  "intent": "{card} таро значение",
+  "score": 57,
+  "page": "ru/cards/the-moon/",
+  "source": "base",
+  "entity": "the-moon"
+ },
+ {
+  "phrase": "Маг таро значение",
+  "lang": "ru",
+  "intent": "{card} таро значение",
+  "score": 57,
+  "page": "ru/cards/the-magician/",
+  "source": "base",
+  "entity": "the-magician"
+ },
+ {
+  "phrase": "Мир таро значение",
+  "lang": "ru",
+  "intent": "{card} таро значение",
+  "score": 57,
+  "page": "ru/cards/the-world/",
+  "source": "base",
+  "entity": "the-world"
+ },
+ {
+  "phrase": "Отшельник таро значение",
+  "lang": "ru",
+  "intent": "{card} таро значение",
+  "score": 57,
+  "page": "ru/cards/the-hermit/",
+  "source": "base",
+  "entity": "the-hermit"
+ },
+ {
+  "phrase": "Повешенный таро значение",
+  "lang": "ru",
+  "intent": "{card} таро значение",
+  "score": 57,
+  "page": "ru/cards/the-hanged-man/",
+  "source": "base",
+  "entity": "the-hanged-man"
+ },
+ {
+  "phrase": "Сила таро значение",
+  "lang": "ru",
+  "intent": "{card} таро значение",
+  "score": 57,
+  "page": "ru/cards/strength/",
+  "source": "base",
+  "entity": "strength"
+ },
+ {
+  "phrase": "Смерть таро значение",
+  "lang": "ru",
+  "intent": "{card} таро значение",
+  "score": 57,
+  "page": "ru/cards/death/",
+  "source": "base",
+  "entity": "death"
+ },
+ {
+  "phrase": "Солнце таро значение",
+  "lang": "ru",
+  "intent": "{card} таро значение",
+  "score": 57,
+  "page": "ru/cards/the-sun/",
+  "source": "base",
+  "entity": "the-sun"
+ },
+ {
+  "phrase": "Справедливость таро значение",
+  "lang": "ru",
+  "intent": "{card} таро значение",
+  "score": 57,
+  "page": "ru/cards/justice/",
+  "source": "base",
+  "entity": "justice"
+ },
+ {
+  "phrase": "Суд таро значение",
+  "lang": "ru",
+  "intent": "{card} таро значение",
+  "score": 57,
+  "page": "ru/cards/judgement/",
+  "source": "base",
+  "entity": "judgement"
+ },
+ {
+  "phrase": "Умеренность таро значение",
+  "lang": "ru",
+  "intent": "{card} таро значение",
+  "score": 57,
+  "page": "ru/cards/temperance/",
+  "source": "base",
+  "entity": "temperance"
+ },
+ {
+  "phrase": "Шут таро значение",
+  "lang": "ru",
+  "intent": "{card} таро значение",
+  "score": 57,
+  "page": "ru/cards/the-fool/",
+  "source": "base",
+  "entity": "the-fool"
+ },
+ {
+  "phrase": "карта Верховная Жрица значение в любви",
+  "lang": "ru",
+  "intent": "карта {card} значение в любви",
+  "score": 52,
+  "page": "ru/cards/the-high-priestess/",
+  "source": "base",
+  "entity": "the-high-priestess"
+ },
+ {
+  "phrase": "карта Колесо Фортуны значение в любви",
+  "lang": "ru",
+  "intent": "карта {card} значение в любви",
+  "score": 52,
+  "page": "ru/cards/wheel-of-fortune/",
+  "source": "base",
+  "entity": "wheel-of-fortune"
+ },
+ {
+  "phrase": "карта Влюблённые значение в любви",
+  "lang": "ru",
+  "intent": "карта {card} значение в любви",
+  "score": 51,
+  "page": "ru/cards/the-lovers/",
+  "source": "base",
+  "entity": "the-lovers"
+ },
+ {
+  "phrase": "карта Иерофант значение в любви",
+  "lang": "ru",
+  "intent": "карта {card} значение в любви",
+  "score": 51,
+  "page": "ru/cards/the-hierophant/",
+  "source": "base",
+  "entity": "the-hierophant"
+ },
+ {
+  "phrase": "карта Император значение в любви",
+  "lang": "ru",
+  "intent": "карта {card} значение в любви",
+  "score": 51,
+  "page": "ru/cards/the-emperor/",
+  "source": "base",
+  "entity": "the-emperor"
+ },
+ {
+  "phrase": "карта Императрица значение в любви",
+  "lang": "ru",
+  "intent": "карта {card} значение в любви",
+  "score": 51,
+  "page": "ru/cards/the-empress/",
+  "source": "base",
+  "entity": "the-empress"
+ },
+ {
+  "phrase": "карта Колесница значение в любви",
+  "lang": "ru",
+  "intent": "карта {card} значение в любви",
+  "score": 51,
+  "page": "ru/cards/the-chariot/",
+  "source": "base",
+  "entity": "the-chariot"
+ },
+ {
+  "phrase": "карта Отшельник значение в любви",
+  "lang": "ru",
+  "intent": "карта {card} значение в любви",
+  "score": 51,
+  "page": "ru/cards/the-hermit/",
+  "source": "base",
+  "entity": "the-hermit"
+ },
+ {
+  "phrase": "карта Повешенный значение в любви",
+  "lang": "ru",
+  "intent": "карта {card} значение в любви",
+  "score": 51,
+  "page": "ru/cards/the-hanged-man/",
+  "source": "base",
+  "entity": "the-hanged-man"
+ },
+ {
+  "phrase": "карта Справедливость значение в любви",
+  "lang": "ru",
+  "intent": "карта {card} значение в любви",
+  "score": 51,
+  "page": "ru/cards/justice/",
+  "source": "base",
+  "entity": "justice"
+ },
+ {
+  "phrase": "карта Умеренность значение в любви",
+  "lang": "ru",
+  "intent": "карта {card} значение в любви",
+  "score": 51,
+  "page": "ru/cards/temperance/",
+  "source": "base",
+  "entity": "temperance"
+ },
+ {
+  "phrase": "карта Башня значение в любви",
+  "lang": "ru",
+  "intent": "карта {card} значение в любви",
+  "score": 49,
+  "page": "ru/cards/the-tower/",
+  "source": "base",
+  "entity": "the-tower"
+ },
+ {
+  "phrase": "карта Дьявол значение в любви",
+  "lang": "ru",
+  "intent": "карта {card} значение в любви",
+  "score": 49,
+  "page": "ru/cards/the-devil/",
+  "source": "base",
+  "entity": "the-devil"
+ },
+ {
+  "phrase": "карта Звезда значение в любви",
+  "lang": "ru",
+  "intent": "карта {card} значение в любви",
+  "score": 49,
+  "page": "ru/cards/the-star/",
+  "source": "base",
+  "entity": "the-star"
+ },
+ {
+  "phrase": "карта Луна значение в любви",
+  "lang": "ru",
+  "intent": "карта {card} значение в любви",
+  "score": 49,
+  "page": "ru/cards/the-moon/",
+  "source": "base",
+  "entity": "the-moon"
+ },
+ {
+  "phrase": "карта Маг значение в любви",
+  "lang": "ru",
+  "intent": "карта {card} значение в любви",
+  "score": 49,
+  "page": "ru/cards/the-magician/",
+  "source": "base",
+  "entity": "the-magician"
+ },
+ {
+  "phrase": "карта Мир значение в любви",
+  "lang": "ru",
+  "intent": "карта {card} значение в любви",
+  "score": 49,
+  "page": "ru/cards/the-world/",
+  "source": "base",
+  "entity": "the-world"
+ },
+ {
+  "phrase": "карта Сила значение в любви",
+  "lang": "ru",
+  "intent": "карта {card} значение в любви",
+  "score": 49,
+  "page": "ru/cards/strength/",
+  "source": "base",
+  "entity": "strength"
+ },
+ {
+  "phrase": "карта Смерть значение в любви",
+  "lang": "ru",
+  "intent": "карта {card} значение в любви",
+  "score": 49,
+  "page": "ru/cards/death/",
+  "source": "base",
+  "entity": "death"
+ },
+ {
+  "phrase": "карта Солнце значение в любви",
+  "lang": "ru",
+  "intent": "карта {card} значение в любви",
+  "score": 49,
+  "page": "ru/cards/the-sun/",
+  "source": "base",
+  "entity": "the-sun"
+ },
+ {
+  "phrase": "карта Суд значение в любви",
+  "lang": "ru",
+  "intent": "карта {card} значение в любви",
+  "score": 49,
+  "page": "ru/cards/judgement/",
+  "source": "base",
+  "entity": "judgement"
+ },
+ {
+  "phrase": "карта Шут значение в любви",
+  "lang": "ru",
+  "intent": "карта {card} значение в любви",
+  "score": 49,
+  "page": "ru/cards/the-fool/",
+  "source": "base",
+  "entity": "the-fool"
+ },
+ {
+  "phrase": "перевёрнутая карта Верховная Жрица",
+  "lang": "ru",
+  "intent": "перевёрнутая карта {card}",
+  "score": 46,
+  "page": "ru/cards/the-high-priestess/",
+  "source": "base",
+  "entity": "the-high-priestess"
+ },
+ {
+  "phrase": "перевёрнутая карта Колесо Фортуны",
+  "lang": "ru",
+  "intent": "перевёрнутая карта {card}",
+  "score": 46,
+  "page": "ru/cards/wheel-of-fortune/",
+  "source": "base",
+  "entity": "wheel-of-fortune"
+ },
+ {
+  "phrase": "перевёрнутая карта Справедливость",
+  "lang": "ru",
+  "intent": "перевёрнутая карта {card}",
+  "score": 45,
+  "page": "ru/cards/justice/",
+  "source": "base",
+  "entity": "justice"
+ },
+ {
+  "phrase": "таро прогноз на 2027 год",
+  "lang": "ru",
+  "intent": "season",
+  "score": 45,
+  "page": "ru/arcana-2027/",
+  "source": "base",
+  "entity": ""
+ },
+ {
+  "phrase": "аркан года 2027",
+  "lang": "ru",
+  "intent": "season",
+  "score": 44,
+  "page": "ru/arcana-2027/",
+  "source": "base",
+  "entity": ""
+ },
+ {
+  "phrase": "перевёрнутая карта Башня",
+  "lang": "ru",
+  "intent": "перевёрнутая карта {card}",
+  "score": 43,
+  "page": "ru/cards/the-tower/",
+  "source": "base",
+  "entity": "the-tower"
+ },
+ {
+  "phrase": "перевёрнутая карта Влюблённые",
+  "lang": "ru",
+  "intent": "перевёрнутая карта {card}",
+  "score": 43,
+  "page": "ru/cards/the-lovers/",
+  "source": "base",
+  "entity": "the-lovers"
+ },
+ {
+  "phrase": "перевёрнутая карта Дьявол",
+  "lang": "ru",
+  "intent": "перевёрнутая карта {card}",
+  "score": 43,
+  "page": "ru/cards/the-devil/",
+  "source": "base",
+  "entity": "the-devil"
+ },
+ {
+  "phrase": "перевёрнутая карта Звезда",
+  "lang": "ru",
+  "intent": "перевёрнутая карта {card}",
+  "score": 43,
+  "page": "ru/cards/the-star/",
+  "source": "base",
+  "entity": "the-star"
+ },
+ {
+  "phrase": "перевёрнутая карта Иерофант",
+  "lang": "ru",
+  "intent": "перевёрнутая карта {card}",
+  "score": 43,
+  "page": "ru/cards/the-hierophant/",
+  "source": "base",
+  "entity": "the-hierophant"
+ },
+ {
+  "phrase": "перевёрнутая карта Император",
+  "lang": "ru",
+  "intent": "перевёрнутая карта {card}",
+  "score": 43,
+  "page": "ru/cards/the-emperor/",
+  "source": "base",
+  "entity": "the-emperor"
+ },
+ {
+  "phrase": "перевёрнутая карта Императрица",
+  "lang": "ru",
+  "intent": "перевёрнутая карта {card}",
+  "score": 43,
+  "page": "ru/cards/the-empress/",
+  "source": "base",
+  "entity": "the-empress"
+ },
+ {
+  "phrase": "перевёрнутая карта Колесница",
+  "lang": "ru",
+  "intent": "перевёрнутая карта {card}",
+  "score": 43,
+  "page": "ru/cards/the-chariot/",
+  "source": "base",
+  "entity": "the-chariot"
+ },
+ {
+  "phrase": "перевёрнутая карта Луна",
+  "lang": "ru",
+  "intent": "перевёрнутая карта {card}",
+  "score": 43,
+  "page": "ru/cards/the-moon/",
+  "source": "base",
+  "entity": "the-moon"
+ },
+ {
+  "phrase": "перевёрнутая карта Маг",
+  "lang": "ru",
+  "intent": "перевёрнутая карта {card}",
+  "score": 43,
+  "page": "ru/cards/the-magician/",
+  "source": "base",
+  "entity": "the-magician"
+ },
+ {
+  "phrase": "перевёрнутая карта Мир",
+  "lang": "ru",
+  "intent": "перевёрнутая карта {card}",
+  "score": 43,
+  "page": "ru/cards/the-world/",
+  "source": "base",
+  "entity": "the-world"
+ },
+ {
+  "phrase": "перевёрнутая карта Отшельник",
+  "lang": "ru",
+  "intent": "перевёрнутая карта {card}",
+  "score": 43,
+  "page": "ru/cards/the-hermit/",
+  "source": "base",
+  "entity": "the-hermit"
+ },
+ {
+  "phrase": "перевёрнутая карта Повешенный",
+  "lang": "ru",
+  "intent": "перевёрнутая карта {card}",
+  "score": 43,
+  "page": "ru/cards/the-hanged-man/",
+  "source": "base",
+  "entity": "the-hanged-man"
+ },
+ {
+  "phrase": "перевёрнутая карта Сила",
+  "lang": "ru",
+  "intent": "перевёрнутая карта {card}",
+  "score": 43,
+  "page": "ru/cards/strength/",
+  "source": "base",
+  "entity": "strength"
+ },
+ {
+  "phrase": "перевёрнутая карта Смерть",
+  "lang": "ru",
+  "intent": "перевёрнутая карта {card}",
+  "score": 43,
+  "page": "ru/cards/death/",
+  "source": "base",
+  "entity": "death"
+ },
+ {
+  "phrase": "перевёрнутая карта Солнце",
+  "lang": "ru",
+  "intent": "перевёрнутая карта {card}",
+  "score": 43,
+  "page": "ru/cards/the-sun/",
+  "source": "base",
+  "entity": "the-sun"
+ },
+ {
+  "phrase": "перевёрнутая карта Суд",
+  "lang": "ru",
+  "intent": "перевёрнутая карта {card}",
+  "score": 43,
+  "page": "ru/cards/judgement/",
+  "source": "base",
+  "entity": "judgement"
+ },
+ {
+  "phrase": "перевёрнутая карта Умеренность",
+  "lang": "ru",
+  "intent": "перевёрнутая карта {card}",
+  "score": 43,
+  "page": "ru/cards/temperance/",
+  "source": "base",
+  "entity": "temperance"
+ },
+ {
+  "phrase": "перевёрнутая карта Шут",
+  "lang": "ru",
+  "intent": "перевёрнутая карта {card}",
+  "score": 43,
+  "page": "ru/cards/the-fool/",
+  "source": "base",
+  "entity": "the-fool"
+ },
+ {
+  "phrase": "да или нет таро",
+  "lang": "ru",
+  "intent": "spread",
+  "score": 41,
+  "page": "ru/spreads/yes-no/",
+  "source": "base",
+  "entity": "yes-no"
+ },
+ {
+  "phrase": "расклад таро на три карты",
+  "lang": "ru",
+  "intent": "spread",
+  "score": 41,
+  "page": "ru/spreads/past-present-future/",
+  "source": "base",
+  "entity": "past-present-future"
+ },
+ {
+  "phrase": "значение карт таро",
+  "lang": "ru",
+  "intent": "bot",
+  "score": 39,
+  "page": "ru/index.html",
+  "source": "base",
+  "entity": ""
+ },
+ {
+  "phrase": "расклад на любовь таро",
+  "lang": "ru",
+  "intent": "spread",
+  "score": 38,
+  "page": "ru/spreads/love-deep/",
+  "source": "base",
+  "entity": "love-deep"
+ },
+ {
+  "phrase": "таро телеграм бот",
+  "lang": "ru",
+  "intent": "bot",
+  "score": 35,
+  "page": "ru/index.html",
+  "source": "base",
+  "entity": ""
+ },
+ {
+  "phrase": "бот расклад таро бесплатно",
+  "lang": "ru",
+  "intent": "bot",
+  "score": 32,
+  "page": "ru/index.html",
+  "source": "base",
+  "entity": ""
+ },
+ {
+  "phrase": "мой аркан 2027",
+  "lang": "ru",
+  "intent": "season",
+  "score": 32,
+  "page": "ru/arcana-2027/",
+  "source": "base",
+  "entity": ""
+ }
+]

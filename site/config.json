@@ -1,0 +1,17 @@
+{
+  "brand": "Destiny Oracle",
+  "bot_username": "destiny_oracle_bot",
+  "site_url": "https://ale007xd.github.io/Tarot-Nano-Bot",
+  "repo_url": "https://github.com/Ale007XD/Tarot-Nano-Bot",
+  "channel_url": "https://t.me/destiny_oracle_channel",
+  "chat_url": "",
+  "support_url": "",
+  "miniapp_path": "/app/",
+  "money_enabled": true,
+  "languages": ["ru", "en"],
+  "policy_date": "2026-12-20",
+  "seo": {
+    "head_metas": [],
+    "indexnow_key": "a7c3f9d2e4b80615c2a1d5f7b9e04a6c"
+  }
+}

@@ -1,0 +1,13 @@
+{
+ "spread": "choice-a-b",
+ "lang": "en",
+ "generated_at": "2026-12-20",
+ "intro": "Two options compared in three cards: option A, option B, and the hidden factor that shapes the choice.",
+ "body": [
+  "Describe the two options — 'stay or leave', 'this job or that one' — up to 300 characters. The bot lays out the positions: what stands behind A, what stands behind B, and what is not visible at first glance.",
+  "The hidden factor — the third card — is often the most useful part of the spread: the thing that keeps you from seeing the difference honestly.",
+  "The spread is free. The button below opens the bot; the link carries a source tag."
+ ],
+ "meta_title": "Choice A vs B Tarot Spread — Two Options",
+ "meta_description": "Three cards: option A, option B and the hidden factor between them. A free two-option tarot reading in a Telegram bot."
+}

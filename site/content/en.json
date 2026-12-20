@@ -1,0 +1,181 @@
+{
+  "lang_name": "English",
+  "meta": {
+    "title": "Tarot card meanings and readings — Destiny Oracle",
+    "description": "All 78 tarot card meanings with Rider-Waite scene notes, yes/no and three-card spreads, free guides. Try a reading in Telegram — nothing to install."
+  },
+  "nav": {
+    "cards": "Cards",
+    "spreads": "Spreads",
+    "guides": "Guides",
+    "community": "Community"
+  },
+  "hero": {
+    "h1": "Tarot card meanings and free readings",
+    "lead": "A card reference with Rider-Waite scene notes, spread breakdowns and practical guides. Every page leads into the Telegram bot: a reading in a minute, nothing to install.",
+    "cta": "Open in Telegram",
+    "cta_note": "Free to start. Yes/No and card of the day are free; deep readings cost Telegram Stars."
+  },
+  "how": {
+    "title": "How it works",
+    "steps": [
+      {
+        "title": "Open a card page",
+        "text": "Scene notes from the deck artwork, upright and reversed meanings — editorial material only, nothing invented."
+      },
+      {
+        "title": "Pick a spread",
+        "text": "One-card yes/no, past-present-future, choice A vs B — each spread has a page with positions and a sample question."
+      },
+      {
+        "title": "Get the reading in the bot",
+        "text": "Links carry a source tag, so the search funnel shows up in the bot's analytics. The interpretation follows your question, not a template."
+      }
+    ]
+  },
+  "teasers": {
+    "cards_title": "Tarot cards",
+    "cards_lead": "All 78 cards: the scene on the artwork, upright and reversed meanings on one page.",
+    "spreads_title": "Spreads",
+    "spreads_lead": "Yes/no, three cards, choice A vs B and a deep love spread: mechanics, positions and a sample question.",
+    "guides_title": "Guides",
+    "guides_lead": "How to ask a question, how to read reversed cards, and what a three-card spread really shows."
+  },
+  "faq": {
+    "title": "FAQ",
+    "items": [
+      {
+        "q": "Is it free?",
+        "a": "The reference and the guides are fully free. In the bot, yes/no and card of the day are free; deep readings are paid with Telegram Stars."
+      },
+      {
+        "q": "How are these meanings different from other sites?",
+        "a": "The scene notes describe the deck artwork shipped in the project repository, and the meanings are an editorial adaptation of the Rider-Waite tradition. We do not copy other sites."
+      },
+      {
+        "q": "Do I need to install anything?",
+        "a": "No. The reading happens in Telegram: follow the link, ask, and read the answer in the chat."
+      },
+      {
+        "q": "How do I pick a card of the day from a card page?",
+        "a": "The 'Pick a card' block has three buttons. A tap opens the bot with a source tag, and the chosen card is interpreted for your question."
+      },
+      {
+        "q": "What does a reversed card mean?",
+        "a": "In our practice a reversed card is not a bad card: it is an inner lesson, a delay or an aspect asking for attention. See the reversed-cards guide."
+      },
+      {
+        "q": "Where do I go if a payment failed?",
+        "a": "Use /paysupport in the bot; the terms are on the Terms page."
+      }
+    ]
+  },
+  "community": {
+    "title": "Community and support",
+    "channel": "News channel",
+    "chat": "Chat",
+    "support": "Support"
+  },
+  "cards": {
+    "title": "Tarot card meanings",
+    "lead": "Card meanings with scene notes; upright and reversed positions on one page.",
+    "scene": "The scene on the card",
+    "upright": "Upright",
+    "reversed": "Reversed",
+    "try_title": "Read this card in the bot",
+    "pick_note": "Or pick a card of the day: a tap opens the bot and the interpretation arrives in the chat.",
+    "pick": "Pick card {slot}",
+    "in_bot": "Open a reading in Telegram",
+    "back": "All cards",
+    "more": "See also",
+    "spreads_title": "Spreads in the bot"
+  },
+  "spreads": {
+    "title": "Tarot spreads",
+    "lead": "The bot's spread formats: mechanics, positions and a sample question on every page.",
+    "positions": "Positions",
+    "example_question": "Sample question",
+    "try_title": "Do this spread in the bot",
+    "in_bot": "Open in Telegram",
+    "back": "All spreads",
+    "more": "See also"
+  },
+  "guides": {
+    "title": "Tarot guides",
+    "lead": "Practical guides: how to ask, how to read reversed cards, how to read a three-card spread.",
+    "in_bot": "Ask the bot",
+    "back": "All guides",
+    "more": "See also"
+  },
+  "special": {
+    "title": "Your 2027 Arcana",
+    "in_bot": "Get my 2027 forecast",
+    "back": "Home"
+  },
+  "terms": {
+    "title": "Terms of Use",
+    "sections": [
+      {
+        "h": "The service",
+        "p": [
+          "Destiny Oracle is a Telegram tarot-reading bot and a reference website. Readings are for entertainment and reflection; they do not replace professional advice."
+        ]
+      },
+      {
+        "h": "Use",
+        "p": [
+          "Do not use the bot for automated data collection or deliberate overload; access may be restricted in case of abuse."
+        ]
+      },
+      {
+        "h": "Payments",
+        "p": [
+          "Deep readings are paid with Telegram Stars inside Telegram. Payment issues: /paysupport in the bot."
+        ]
+      },
+      {
+        "h": "Refunds and support",
+        "p": [
+          "For payment problems use /paysupport or /feedback with your payment ID."
+        ]
+      }
+    ]
+  },
+  "privacy": {
+    "title": "Privacy Policy",
+    "updated": "Version of {date}",
+    "note": "A draft prepared by the project owner; it is not legal advice.",
+    "sections": [
+      {
+        "h": "What data the bot processes",
+        "p": [
+          "Your Telegram account ID and language; the question text and drawn cards — to run the reading; analytics events for source attribution.",
+          "The website carries no trackers unless a counter is configured."
+        ]
+      },
+      {
+        "h": "Who receives data",
+        "p": [
+          "The question goes to the bot's LLM provider for interpretation; no bank card data is collected — payments are handled by Telegram."
+        ]
+      },
+      {
+        "h": "Your rights",
+        "p": [
+          "Profile data can be deleted with /deleteme; reading history is available in /history."
+        ]
+      }
+    ]
+  },
+  "footer": {
+    "terms": "Terms",
+    "privacy": "Privacy",
+    "cards": "Cards",
+    "spreads": "Spreads",
+    "guides": "Guides",
+    "app": "Mini App",
+    "source": "Source code",
+    "attribution": "Rider-Waite deck, artwork shipped in the project repository",
+    "disclaimer": "An independent project; not affiliated with Telegram Inc."
+  }
+}

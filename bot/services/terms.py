@@ -5,7 +5,6 @@ from __future__ import annotations
 import inspect
 from collections.abc import Awaitable, Callable
 from functools import partial, wraps
-from typing import ParamSpec
 
 from aiogram import Bot
 from aiogram.types import InlineKeyboardButton, InlineKeyboardMarkup
@@ -17,7 +16,6 @@ from bot.i18n import t
 TERMS_VERSION = 1
 ACCEPT_CALLBACK = "terms:accept"
 
-_P = ParamSpec("_P")
 
 # Invoice the user asked for before accepting. In memory only: after a restart they tap buy again.
 _pending: dict[int, Callable[[], Awaitable[None]]] = {}
@@ -36,12 +34,12 @@ def pop_pending_invoice(user_id: int) -> Callable[[], Awaitable[None]] | None:
     return _pending.pop(user_id, None)
 
 
-def requires_terms(func: Callable[_P, Awaitable[None]]) -> Callable[_P, Awaitable[None]]:
+def requires_terms[**P](func: Callable[P, Awaitable[None]]) -> Callable[P, Awaitable[None]]:
     """Hold an invoice until the terms are accepted. `func` needs bot, user_id and lang."""
     signature = inspect.signature(func)
 
     @wraps(func)
-    async def wrapper(*args: _P.args, **kwargs: _P.kwargs) -> None:
+    async def wrapper(*args: P.args, **kwargs: P.kwargs) -> None:
         bound = signature.bind(*args, **kwargs)
         bound.apply_defaults()
         user_id: int = bound.arguments["user_id"]
