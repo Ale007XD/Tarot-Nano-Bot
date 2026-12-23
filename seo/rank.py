@@ -5,13 +5,21 @@ Export → «Top queries»/«Запросы»), движок их разбира
 парсинг выдачи без API движется против правил и блокируется — честные пути: GSC (бесплатно) и
 SerpAPI (ключ SERPAPI_KEY, когда появится бюджет) — оба поддерживаются, оба опциональны.
 
+Экспортировать CSV руками не обязательно: `--gsc api` (или `google`) забирает данные Search
+Analytics API — сервисный аккаунт Google (ключ GSC_SA_JSON), подпись JWT RS256 через openssl,
+снапшот seo/reports/gsc-api-<дата>.csv того же формата (модуль seo/gsc.py); `--gsc yandex` —
+то же для Яндекса через API Вебмастера (токен YANDEX_WEBMASTER_TOKEN, модуль seo/ywm.py,
+снапшот ywm-api-<дата>.csv, отчёт rank-yandex-<дата>.md). Без --prev в API-режиме динамика
+считается к прошлому снапшоту того же источника — по крону ничего помнить не нужно.
+
 SerpAPI-режим проверяет ключ В ЕГО ПОИСКОВИКЕ (движок выбирается по языку ключа):
   ru → Google + Яндекс (yandex.ru), en → Google — так позиция имеет смысл
 для той аудитории, которая реально ищет на этом языке. Яндекс удваивает число вызовов
 SerpAPI против одного Google — квоту бесплатного тарифа расходуем осознанно (limit 20 ключей).
 
 Режимы:
-  gsc      : разбор CSV-экспорта Search Console + динамика к прошлому экспорту (--prev) +
+  gsc      : разбор CSV-экспорта Search Console или API-снапшот (--gsc api|yandex: seo/gsc.py, seo/ywm.py) +
+             динамика к прошлому экспорту (--prev) +
              покрытие: какие ключи из seo/keywords/*.json получают показы/клики, а какие ещё нет.
   serp     : прямой чек позиций по keywords-карте, если задан SERPAPI_KEY (бесплатного аналога
              нет; без ключа режим молча пропускается с пояснением в логе).
@@ -30,10 +38,15 @@ from typing import Any
 
 import httpx
 
+from seo import gsc as gsc_api
+from seo import ywm as ywm_api
 from seo.config import Config
 from seo.config import load as load_config
 
 logger = logging.getLogger(__name__)
+
+# --gsc <значение>: эти слова вместо пути к CSV — забрать данные по API (Google / Яндекс)
+_API_SOURCES = {"api": "google", "google": "google", "yandex": "yandex"}
 
 # Поисковик для чека позиций выбирается по языку ключа — аудитория ищет на «своём» движке
 _SERP_ENGINES: dict[str, tuple[str, ...]] = {"ru": ("google", "yandex"), "en": ("google",)}
@@ -280,14 +293,30 @@ def markdown(
 
 
 def run(
-    cfg: Config, gsc: Path, prev: Path | None, keywords_dir: Path, out_report: Path | None
+    cfg: Config,
+    gsc: Path,
+    prev: Path | None,
+    keywords_dir: Path,
+    out_report: Path | None,
+    days: int = 28,
 ) -> str:
+    source = _API_SOURCES.get(str(gsc).lower())
+    if source:  # --gsc api|google|yandex: снапшот по API без ручного экспорта
+        gsc = (ywm_api if source == "yandex" else gsc_api).fetch(cfg, days=days)
+        if prev is None:  # прошлый снапшот того же источника — динамика по крону без учёта дат
+            prev = gsc_api.previous_snapshot(gsc)
+            if prev:
+                logger.info("rank: --prev не задан — динамика к %s", prev.name)
     rows = parse_gsc_csv(gsc)
     prev_rows = parse_gsc_csv(prev) if prev else []
     cov = coverage(cfg, rows, keywords_dir)
     serp = serp_check(cfg, keywords_dir)
     md = markdown(cfg, rows, prev_rows, cov, serp)
-    out_report = out_report or Path("seo/reports") / f"rank-{date.today().isoformat()}.md"
+    if source == "yandex":  # шапку не меняем (report.py режет по ней), источник — второй строкой
+        head, _, rest = md.partition("\n")
+        md = f"{head}\nИсточник: Яндекс.Вебмастер (статистика по хосту целиком).\n{rest}"
+    prefix = "rank-yandex" if source == "yandex" else "rank"
+    out_report = out_report or gsc_api.REPORTS_DIR / f"{prefix}-{date.today().isoformat()}.md"
     out_report.parent.mkdir(parents=True, exist_ok=True)
     out_report.write_text(md, encoding="utf-8")
     print(md)
@@ -297,11 +326,26 @@ def run(
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--gsc", required=True, help="CSV-экспорт Search Console (Top queries)")
-    parser.add_argument("--prev", default=None, help="прошлый CSV для динамики")
+    parser.add_argument(
+        "--gsc",
+        required=True,
+        help="CSV-экспорт Search Console (Top queries), api/google — Search Console API, "
+        "yandex — API Вебмастера",
+    )
+    parser.add_argument(
+        "--prev",
+        default=None,
+        help="прошлый CSV для динамики (в API-режиме по умолчанию — прошлый снапшот)",
+    )
     parser.add_argument("--keywords", default="seo/keywords", help="каталог карты ключей")
     parser.add_argument(
         "--out", default=None, help="путь отчёта (по умолчанию seo/reports/rank-<дата>.md)"
+    )
+    parser.add_argument(
+        "--days",
+        type=int,
+        default=28,
+        help="окно API-режима (--gsc api|yandex) в днях, по умолчанию 28",
     )
     parser.add_argument("--verbose", action="store_true")
     args = parser.parse_args(argv)
@@ -313,6 +357,7 @@ def main(argv: list[str] | None = None) -> int:
         Path(args.prev) if args.prev else None,
         Path(args.keywords),
         Path(args.out) if args.out else None,
+        days=args.days,
     )
     return 0
 

@@ -52,6 +52,9 @@ scripts/pair.py
 _site/
 .announce-cache/
 
+# Ключ сервисного аккаунта Google для --gsc api (секрет; см. seo/README.md)
+gsc-sa*.json
+
 *:Zone.Identifier
 /tarot_deploy
 /tarot_deploy.pub
