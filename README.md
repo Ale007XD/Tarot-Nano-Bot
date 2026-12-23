@@ -88,6 +88,7 @@ Tarot-Nano-Bot/
 │   ├── i18n.py                      # Локализация интерфейса (RU / EN)
 │   ├── keyboards.py                 # Пользовательские и админские Inline-клавиатуры
 │   ├── main.py                      # Точка входа aiogram + slash-меню + reminder_loop
+│   ├── models.py                    # Модели данных и структуры раскладов
 │   ├── vm_runner.py                 # Фабрика ExecutionVM и запуск FSM-программ
 │   ├── handlers/
 │   │   ├── admin.py                 # Админка, аналитика, цены, промокоды, CSAT (/feedback), возвраты, LLM-пульт
@@ -99,7 +100,7 @@ Tarot-Nano-Bot/
 │   │   ├── shop.py                  # Магазин пакетов раскладов (/packs) и промокоды (/promo)
 │   │   ├── reminder.py              # Opt-in напоминания (/reminder), вечерняя сверка дня (checkin) и streak-панель
 │   │   ├── lang.py                  # Переключатель языка интерфейса (/lang RU / EN)
-│   │   ├── payment.py               # Оплата Telegram Stars (XTR), бандлы, уточнения, 2027, pair_deep, gift_spread и /paysupport
+│   │   ├── payment.py               # Оплата Telegram Stars (XTR), бандлы, уточнения, 2027, pair_deep, gift_spread, /terms и /paysupport
 │   │   ├── history.py               # История раскладов (/history)
 │   │   ├── showcase.py              # Верификация FSM-трейсов и честность (/fairness, /verify, /trace)
 │   │   ├── referral.py              # Реферальная ссылка, партнёрка и статистика (/invite)
@@ -125,6 +126,8 @@ Tarot-Nano-Bot/
 │   │   ├── promos.py                # Нормализация и валидация промокодов
 │   │   ├── pricing.py               # Живые цены Stars (.env + SQLite bot_settings)
 │   │   ├── payment_service.py       # Инвойсы Telegram Stars (расклады, пакеты, уточнения, 2027, pair_deep, gift_spread)
+│   │   ├── payment_recovery.py      # Автовозврат/эскалация зависших платежей processing при старте бота
+│   │   ├── terms.py                 # Версия и проверка принятия условий сервиса (/terms)
 │   │   ├── attribution.py           # Парсер /start payload и генератор ref/src/pick/view/pair/gift-ссылок
 │   │   ├── retention.py             # Чистая математика streak-серий, таймзон, вечернего чек-ина и 48ч возврата
 │   │   ├── reminder_scheduler.py    # Фоновый планировщик утренних напоминаний, вечернего чек-ина и 48ч триггера
@@ -148,11 +151,12 @@ Tarot-Nano-Bot/
 ├── scripts/eval_prompts.py          # Офлайн-прогон эталонных кейсов через боевые промпты
 ├── scripts/build_site.py            # Сборка статического сайта в _site/ (+ --check ссылок)
 ├── scripts/autopost.py              # Пост в канал из опубликованного контента (approval post:ok)
+├── scripts/deploy.sh                # Ручной деплой на сервере с бэкапом БД и откатом (--rollback)
 ├── scripts/ai/                      # LLM-клиент и announce (релизные объявления)
 ├── tests/                           # Unit- и интеграционные тесты (pytest + моки LLM)
-├── .github/workflows/               # CI + pages/seo/seo-generate/autopost/announce + deploy (self-hosted)
+├── .github/workflows/               # ci, pages, seo, seo-generate, autopost, announce, snapshot
 ├── Dockerfile                       # Контейнерный образ
-├── docker-compose.yml               # Docker Compose (том ./data:/app/data + healthcheck)
+├── docker-compose.yml               # Docker Compose (том ./data-new:/app/data + healthcheck)
 ├── healthcheck.py                   # Read-only проверка доступности SQLite для Docker
 └── .env.example                     # Шаблон переменных окружения
 ```
@@ -181,10 +185,11 @@ Tarot-Nano-Bot/
 | `ADMIN_ID` | Числовой Telegram ID администратора (`@userinfobot`) | `0` |
 | `CHANNEL_ID` | ID канала для автопостинга сайта (seo-конвейер); бот — админ канала, хендлер `post:ok` в admin.py | пусто |
 | `SUPPORT_CONTACT` | Контакт поддержки в `/paysupport` (например `@support`) | пусто |
-| `OPENROUTER_API_KEY`, `GROQ_API_KEY`, `OPENAI_API_KEY`, `GEMINI_API_KEY`, `CEREBRAS_API_KEY`, `ZAI_API_KEY` | Ключи LLM-провайдеров (можно загрузить позже через `/llm` или `/setkey`) | пусто |
+| `OPENROUTER_API_KEY`, `GROQ_API_KEY`, `OPENAI_API_KEY`, `GEMINI_API_KEY` (`GOOGLE_API_KEY`), `CEREBRAS_API_KEY`, `ZAI_API_KEY` | Ключи LLM-провайдеров (можно загрузить позже через `/llm` или `/setkey`) | пусто |
 | `LLM_MODEL` | Стартовая модель для seed-конфигурации | `openrouter/google/gemini-2.5-flash-lite` |
 | `LLM_MODEL_LITE`, `LLM_MODEL_PREMIUM` | Опциональные пины моделей по тирам SKU: LITE — бесплатные/дешёвые форматы (карта дня, да/нет, уточнение, weekly, pair/gift-тизеры), PREMIUM — платные глубокие расклады (full, choice, love, pair_deep, 2027). Пусто — использовать `LLM_MODEL` и рантайм `/setmodel` | пусто |
-| `LLM_TEMPERATURE`, `LLM_MAX_TOKENS`, `LLM_TIMEOUT` | Параметры генерации LLM | `0.7` / `1024` / `45.0` |
+| `LLM_TEMPERATURE`, `LLM_MAX_TOKENS`, `LLM_TIMEOUT` | Параметры генерации LLM | `0.7` / `2048` / `45.0` |
+| `LLM_AUTO_MODEL_FAILOVER` | Автопереключение на резервную модель того же провайдера при сбое | `true` |
 | `LLM_HEALTH_INTERVAL`, `LLM_HEALTH_PROBE`, `LLM_HEALTH_FAIL_THRESHOLD`, `LLM_HEALTH_ALERT_COOLDOWN` | Мониторинг LLM: интервал (сек, `0` — выкл.), реальный 1-токенный проб активной модели, число неудач до алерта админу, пауза между алертами (сек) | `600` / `true` / `2` / `3600` |
 | `MIGRATION_ENABLED`, `MIGRATION_NEW_BOT`, `MIGRATION_LINK_TAG`, `MIGRATION_NOTICE_COOLDOWN_HOURS` | Уведомление о переезде на нового бота: включить режим заглушки (каждое сообщение пользователя получает уведомление с кнопкой-диплинком), имя нового бота, тег атрибуции диплинка (`t.me/<new_bot>?start=src_<tag>` виден в `/sources` нового бота), окно повторного уведомления одного пользователя (часы) | `false` / `@destiny_oracle_bot` / `migration` / `12` |
 | `DB_PATH` | Путь к SQLite БД (в Docker — внутри примонтированной папки `/app/data`) | `/app/data/tarot.db` (если есть `/app/data`) или `data/tarot.db` |
@@ -301,6 +306,7 @@ sudo systemctl status tarot-bot
 - `/fairness` — 🔐 Объяснение детерминированной колоды
 - `/stars` — ❓ Мини-гайд «Как купить Telegram Stars за 30 секунд» (также доступен под тизером и в `/packs`)
 - `/paysupport` — ⭐ Поддержка по платежам Telegram Stars
+- `/terms` — 📄 Условия сервиса (требуется принятие перед оплатой)
 
 Дополнительные команды верификации трейсов (скрыты из пользовательского slash-меню): `/my_traces`, `/verify <hash>`, `/trace <hash>`.
 
@@ -314,7 +320,7 @@ sudo systemctl status tarot-bot
 - `/delpromo <КОД>` — отключение промокода
 - `/feedback [дни]` — отчёт по оценкам качества раскладов (👍 / 👎, CSAT по форматам, последние `👎`)
 - `/stats` — выручка, конверсия, оценки качества, активные напоминания/серии и график продаж
-- `/sources [дни]`, `/funnel [дни|all]`, `/link <метка>`, `/link pick <метка>` — атрибуция по каналам, воронка + экономика (AOV, ARPPU, повторные оплаты, выручка по SKU, тизеры/апселл, сценарии 2027/пары/подарки/инлайн/чек-ин), ссылки интерактива 1-2-3 и когорты D1/D7
+- `/sources [дни]`, `/funnel [дни|all]`, `/link <метка>` (`/utm <метка>`), `/link pick <метка>` — атрибуция по каналам, воронка + экономика (AOV, ARPPU, повторные оплаты, выручка по SKU, тизеры/апселл, сценарии 2027/пары/подарки/инлайн/чек-ин), ссылки интерактива 1-2-3 и когорты D1/D7
 - `/broadcast [all|ru|en|unpaid|reminders] <текст>`, `/broadcast status`, `/broadcast cancel` — фоновая сегментированная рассылка с подтверждением и обработкой `429`
 - `/announce_migration`, `/announce_migration status`, `/announce_migration cancel` — рассылка уведомления о переезде на нового бота (`MIGRATION_NEW_BOT`): текст локализуется по `users.language` (RU / EN, остальным — двуязычный), к сообщению крепится кнопка-диплинк с тегом атрибуции `src_<MIGRATION_LINK_TAG>`; при `MIGRATION_ENABLED=true` старый бот дополнительно отвечает уведомлением на любое сообщение пользователя (раз в `MIGRATION_NOTICE_COOLDOWN_HOURS` часов, админ-команды работают как обычно)
 - `/users`, `/traces`, `/payments`, `/refund <user_id> <charge_id>`, `/give <user_id> <кол-во>`, `/getdb` (WAL-снапшот), `/getlogs` (последние 500 строк `bot.log`)

@@ -34,6 +34,7 @@ python -m seo indexnow --write-key --site _site | --submit
 | `audit.py`     | 30+ проверок; exit 1 при критике — для CI (критика роняет деплой pages) |
 | `rank.py`      | позиции: разбор экспорта Search Console (RU/EN-шапки) + покрытие картой ключей; `--gsc api` — Search Analytics API напрямую (seo/gsc.py), `--gsc yandex` — API Яндекс.Вебмастера (seo/ywm.py); SerpAPI (Google/Яндекс) опционально |
 | `report.py`    | сводный Markdown: аудит + ключи + позиции + чек-лист |
+| `indexnow.py`  | уведомление Яндекса и Bing об адресах сайта по протоколу IndexNow (`--write-key`, `--submit`) |
 
 ## Окружение
 
