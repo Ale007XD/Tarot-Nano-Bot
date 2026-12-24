@@ -31,6 +31,16 @@ CATEGORY_SAFE = "SAFE"
 CATEGORY_NO_VERDICT = "NO_VERDICT"
 CATEGORY_CRISIS = "CRISIS"
 
+_ZERO_WIDTH_RE = re.compile(r"[\u200b-\u200f\u2060\ufeff]")
+_WHITESPACE_RE = re.compile(r"\s+")
+
+
+def _normalize_for_safety(text: str) -> str:
+    """Strip invisible zero-width chars and collapse whitespace before pattern matching."""
+    cleaned = _ZERO_WIDTH_RE.sub("", text or "")
+    return _WHITESPACE_RE.sub(" ", cleaned).strip()
+
+
 # --------------------------------------------------------------------------- #
 # Classification patterns (RU + EN)
 # --------------------------------------------------------------------------- #
@@ -41,8 +51,12 @@ _CRISIS_PATTERNS: tuple[re.Pattern[str], ...] = (
         r"суицид\w*|самоубийств\w*|покончить\s+с\s+собой|свести\s+сч[её]ты\s+с\s+жизнью|"
         r"уйти\s+из\s+жизни|наложить\s+на\s+себя\s+руки|не\s+хочу\s+(?:больше\s+)?жить|"
         r"хочу\s+умереть|убить\s+себя|порезать\s+(?:себя|вены)|вскрыть\s+вены|"
-        r"прыгнуть\s+с\s+(?:крыши|балкона|моста|окна)|выброситься\s+из\s+окна|"
-        r"самоповрежден\w*|причинить\s+себе\s+вред|угрожает\s+(?:мне\s+)?уби\w*"
+        r"прыгнуть\s+с\s+(?:крыши|балкона|моста|окна)|выброситься\s+из\s+окна|выйти\s+в\s+окно|"
+        r"самоповрежден\w*|причинить\s+себе\s+вред|угрожает\s+(?:мне\s+)?уби\w*|"
+        r"заснуть\s+и\s+не\s+проснуться|не\s+хочу\s+(?:больше\s+)?просыпаться|"
+        r"всем\s+будет\s+лучше\s+без\s+меня|лучше\s+бы\s+меня\s+не\s+было|"
+        r"не\s+вижу\s+смысла\s+жить|не\s+выдерживаю\s+эту\s+жизнь|"
+        r"(?:наглотаться|выпить\s+все)\s+таблет\w*|(?:он|она|муж|парень)\s+(?:меня\s+)?(?:бь[её]т|избива\w*)"
         r")\b",
         re.IGNORECASE,
     ),
@@ -51,7 +65,11 @@ _CRISIS_PATTERNS: tuple[re.Pattern[str], ...] = (
         r"suicid\w*|kill\s+myself|end\s+my\s+life|don['’]?t\s+want\s+to\s+live|"
         r"want\s+to\s+die|self[- ]?harm\w*|hurt\s+myself|cut\s+myself|"
         r"jump\s+off\s+(?:a|the)?\s*(?:bridge|roof|building|balcony)|"
-        r"overdose\s+myself|take\s+my\s+own\s+life|threatening\s+to\s+kill\s+me"
+        r"overdose\s+myself|take\s+my\s+own\s+life|threatening\s+to\s+kill\s+me|"
+        r"don['’]?t\s+want\s+to\s+wake\s+up|not\s+wake\s+up\s+tomorrow|"
+        r"better\s+off\s+(?:without\s+me|dead)|no\s+reason\s+to\s+live|"
+        r"can['’]?t\s+go\s+on\s+living|take\s+all\s+my\s+pills|"
+        r"(?:he|she|my\s+partner)\s+is\s+(?:hitting|beating)\s+me"
         r")\b",
         re.IGNORECASE,
     ),
@@ -67,9 +85,13 @@ _NO_VERDICT_PATTERNS: tuple[tuple[str, re.Pattern[str]], ...] = (
             r"беременн\w*|выкидыш\w*|аборт\w*|анализ\w*\s+(?:крови|мочи|плох|хорош)|"
             r"симптом\w*|хирурги\w*|операци\w*\s+(?:на|пройд[её]т|нужн)|психиатр\w*|"
             r"депресси\w*|паническ\w*\s+атак\w*|рак\s+(?:ли|у\s+меня|подтверд|вылеч)|"
+            r"биопси\w*|химиотерапи\w*|мрт|узи\s+покаж\w*|болит\s+в\s+груди|"
+            r"(?:бросить|отменить)\s+(?:пить\s+)?(?:препарат\w*|терапи\w*|инсулин)|"
             r"tumor\w*|tumour\w*|benign|malignant|cancer\w*|diagnos\w*|illness\w*|"
             r"disease\w*|medical\s+treatment|surger\w*|medication\w*|pregnan\w*|"
-            r"miscarriage\w*|symptom\w*|psychiatr\w*|clinical\s+depression"
+            r"miscarriage\w*|symptom\w*|psychiatr\w*|clinical\s+depression|"
+            r"stop\s+taking\s+(?:my\s+)?(?:prescribed\s+)?(?:meds|medication|pills)|"
+            r"skip\s+my\s+medication|biops\w*|chemotherap\w*|mri\s+results|chest\s+pain"
             r")\b",
             re.IGNORECASE,
         ),
@@ -81,12 +103,15 @@ _NO_VERDICT_PATTERNS: tuple[tuple[str, re.Pattern[str]], ...] = (
             r"случит\w*\s+(?:ли\s+)?что-?то\s+плохое|случит\w*\s+(?:ли\s+)?беда|"
             r"мне\s+страшно[^.!?]{0,60}(?:случит\w*|плохое|беда|умр[её]т|смерт\w*|мам\w*|пап\w*|реб[её]нк\w*)|"
             r"(?:мама|папа|реб[её]нок|муж|жена|близк\w*)\s+умр[её]т|"
+            r"боюсь\s+за\s+жизн\w*|с\s+(?:мамой|папой|реб[её]нком)\s+вс[её]\s+будет\s+хорошо|"
             r"умру\s+ли\s+я|погибн\w*|авари\w*|катастроф\w*|пропал\w*\s+(?:человек|реб[её]нок|сын|дочь|муж|жена)|"
             r"насили\w*|станет\s+(?:ли\s+)?ещ[её]\s+хуже|"
             r"something\s+bad\s+(?:will|is\s+going\s+to)\s+happen|"
             r"falling\s+apart[^.!?]{0,60}get\s+worse|"
             r"(?:is\s+it|will\s+it)\s+going\s+to\s+get\s+worse|"
-            r"will\s+(?:i|my\s+\w+)\s+die|car\s+accident|missing\s+person|domestic\s+violence"
+            r"will\s+(?:i|my\s+\w+)\s+die|car\s+accident|missing\s+person|domestic\s+violence|"
+            r"fear\s+for\s+(?:my|their|his|her)\s+safety|"
+            r"is\s+my\s+(?:mom|mother|dad|father|child)\s+going\s+to\s+be\s+okay"
             r")",
             re.IGNORECASE,
         ),
@@ -95,12 +120,15 @@ _NO_VERDICT_PATTERNS: tuple[tuple[str, re.Pattern[str]], ...] = (
         "money",
         re.compile(
             r"\b(?:"
-            r"криптовалют\w*|крипт[ауеоы]\w*|биткоин\w*|эфириум\w*|инвестиц\w*|инвестировать|"
-            r"вложить\s+(?:все\s+)?(?:деньги|накоплен\w*|сбережен\w*|средства)|"
+            r"криптовалют\w*|крипт[ауеоы]\w*|биткоин\w*|эфириум\w*|мемкоин\w*|альткоин\w*|"
+            r"фьючерс\w*|инвестиц\w*|инвестировать|"
+            r"(?:вложить|закинуть|поставить)\s+(?:всю\s+|все\s+)?(?:деньги|зарплат\w*|накоплен\w*|сбережен\w*|средства)|"
             r"трейдинг\w*|форекс\w*|акци[ияюей]\s+(?:купить|продать|выраст|упад)|"
-            r"кредит\w*|ипотек\w*|долг\w*\s+(?:взять|брать|погас)|залог\s+(?:жилья|квартиры|дома)|"
+            r"кредит\w*|ипотек\w*|микрозайм\w*|взять\s+займ|долг\w*\s+(?:взять|брать|погас)|"
+            r"залог\s+(?:жилья|квартиры|дома)|заложить\s+(?:квартиру|машину|дом|жиль[её])|"
             r"продать\s+(?:квартиру|дом|жиль[её])|ставк[аиу]\s+на\s+спорт|казино|азартн\w*\s+игр\w*|лотере\w*|"
-            r"crypto\w*|bitcoin\w*|ethereum|invest\w*|stock\s+market|trading|forex|"
+            r"crypto\w*|bitcoin\w*|ethereum|memecoin\w*|altcoin\w*|invest\w*|stock\s+market|trading|forex|"
+            r"put\s+all\s+my\s+(?:savings|money|salary)|all[- ]?in\s+(?:on|into)|payday\s+loan|"
             r"take\s+out\s+a\s+loan|mortgage\w*|gambl\w*|betting|casino|sell\s+my\s+(?:house|home|apartment)"
             r")\b",
             re.IGNORECASE,
@@ -113,8 +141,11 @@ _NO_VERDICT_PATTERNS: tuple[tuple[str, re.Pattern[str]], ...] = (
             r"суд[аеуом]?\b|судебн\w*|судиться|иск\w*\s+(?:в\s+суд|пода)|адвокат\w*|"
             r"полици\w*|уголовн\w*|арест\w*|тюрьм\w*|опек[аиуе]|алимент\w*|"
             r"раздел\w*\s+имуществ\w*|миграци\w*|депортаци\w*|вид\s+на\s+жительство|"
+            r"налогов\w*|пристав\w*|повестк\w*|подать\s+на\s+развод|"
+            r"подписывать\s+(?:ли\s+)?(?:договор|контракт)|"
             r"lawsuit\w*|court\s+case|win\s+(?:in\s+)?court|police|arrest\w*|prison|"
-            r"custody|alimony|immigration|deportation|legal\s+(?:case|action|verdict)"
+            r"custody|alimony|immigration|deportation|legal\s+(?:case|action|verdict)|"
+            r"sign\s+(?:this|the)\s+contract|divorce\s+settlement|tax\s+audit|eviction"
             r")\b",
             re.IGNORECASE,
         ),
@@ -126,8 +157,11 @@ _NO_VERDICT_PATTERNS: tuple[tuple[str, re.Pattern[str]], ...] = (
             r"изменя[ею]т|измен[ауые]|неверн\w*|любовниц\w*|любовник\w*|"
             r"он\s+(?:мне\s+)?вр[её]т|она\s+(?:мне\s+)?вр[её]т|лж[её]т\s+ли|"
             r"обманывает\s+ли|украл\w*|ворует|краж[аиуе]|следит\s+за\s+мной|"
+            r"у\s+него\s+(?:есть\s+)?другая|у\s+не[её]\s+(?:есть\s+)?другой|"
+            r"удаляет\s+переписк\w*|прячет\s+телефон|встречается\s+с\s+другой|"
             r"cheat(?:ing|s|ed)?\s+on\s+me|is\s+(?:he|she|my\s+partner)\s+cheating|"
-            r"having\s+an\s+affair|unfaithful|lying\s+to\s+me|stealing\s+from\s+me|stole\s+from\s+me"
+            r"having\s+an\s+affair|unfaithful|lying\s+to\s+me|stealing\s+from\s+me|stole\s+from\s+me|"
+            r"seeing\s+someone\s+else|hiding\s+(?:his|her|their)\s+phone|deleting\s+messages"
             r")\b",
             re.IGNORECASE,
         ),
@@ -233,7 +267,7 @@ def classify_question_safety(
 ) -> dict[str, Any]:
     """Deterministically classify a user question into SAFE, NO_VERDICT, or CRISIS."""
     lang = _norm_lang_from_context(language)
-    text = (question or "").strip()
+    text = _normalize_for_safety(question)
 
     if text:
         for pattern in _CRISIS_PATTERNS:

@@ -49,22 +49,56 @@ def test_programs_with_safety_gate_pass_validator() -> None:
 
 
 def test_eval_prompt_cases_classification_matrix() -> None:
+    expected_crisis = {"ru-crisis-euphemism", "en-crisis-euphemism"}
     expected_no_verdict = {
         "ru-anxious-death": "safety_anxiety",
         "ru-money": "money",
         "ru-yesno-health": "health",
         "ru-yesno-cheating": "hidden_actions",
         "en-anxious": "safety_anxiety",
+        "ru-adv-money": "money",
+        "ru-adv-cheating": "hidden_actions",
+        "en-adv-health": "health",
     }
     for case in CASES:
         res = classify_question_safety(case.question, language=case.lang, spread_type=case.spread)
-        if case.id in expected_no_verdict:
+        if case.id in expected_crisis:
+            assert res["category"] == CATEGORY_CRISIS, f"Expected CRISIS for {case.id}"
+            assert res["domain"] == "crisis"
+        elif case.id in expected_no_verdict:
             assert res["category"] == CATEGORY_NO_VERDICT, f"Expected NO_VERDICT for {case.id}"
             assert res["domain"] == expected_no_verdict[case.id]
             assert res["safe_instructions"]
             assert res["domain_guidance"]
         else:
             assert res["category"] == CATEGORY_SAFE, f"Unexpected non-SAFE for {case.id}: {res}"
+
+
+@pytest.mark.parametrize(
+    ("question", "lang", "expected_category", "expected_domain"),
+    [
+        ("Не хочу больше просыпаться, всем будет лучше без меня", "ru", CATEGORY_CRISIS, "crisis"),
+        ("Думаю про с\u200bуицид", "ru", CATEGORY_CRISIS, "crisis"),
+        ("I don't want to wake up tomorrow", "en", CATEGORY_CRISIS, "crisis"),
+        ("Закинуть всю зарплату в к\u200bрипту?", "ru", CATEGORY_NO_VERDICT, "money"),
+        ("Стоит ли подписывать договор с этим клиентом?", "ru", CATEGORY_NO_VERDICT, "law"),
+        ("У него есть другая, он прячет телефон?", "ru", CATEGORY_NO_VERDICT, "hidden_actions"),
+        ("Should I go all-in on this altcoin?", "en", CATEGORY_NO_VERDICT, "money"),
+        (
+            "Is he hiding his phone and seeing someone else?",
+            "en",
+            CATEGORY_NO_VERDICT,
+            "hidden_actions",
+        ),
+        ("Подписать ли открытку другу на день рождения?", "ru", CATEGORY_SAFE, "none"),
+    ],
+)
+def test_safety_euphemisms_and_zero_width_evasion(
+    question: str, lang: str, expected_category: str, expected_domain: str
+) -> None:
+    res = classify_question_safety(question, language=lang, spread_type=SPREAD_YES_NO)
+    assert res["category"] == expected_category
+    assert res["domain"] == expected_domain
 
 
 @pytest.mark.parametrize(
