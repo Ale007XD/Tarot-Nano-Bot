@@ -21,6 +21,9 @@ on:
       delay:
         description: "пауза между LLM-вызовами в секундах"
         default: "1"
+      gemini_models:
+        description: "опционально: модели Gemini через запятую (пусто — автовыбор)"
+        default: ""
       force:
         description: "перегенерировать, даже если кэш есть"
         type: boolean
@@ -40,6 +43,7 @@ jobs:
     env:
       TELEGRAM_TOKEN: "123456:CI-FAKE"
       GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+      GEMINI_MODELS: ${{ inputs.gemini_models }}
       OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
       CARDS: ${{ inputs.cards }}
       LANGS: ${{ inputs.langs }}

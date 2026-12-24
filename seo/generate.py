@@ -270,6 +270,8 @@ def run(
                 "LLM недоступен (нет GEMINI_API_KEY/OPENROUTER_API_KEY) — RU пропускается, EN идёт по шаблону"
             )
     made = 0
+    consecutive_errors = 0
+    had_errors = False
     for card in targets:
         for lang in langs:
             if batch > 0 and made >= batch:
@@ -291,10 +293,21 @@ def run(
                 try:
                     data = _generate_card_llm(cl, cfg, card, lang)
                     logger.info("LLM: %s/%s готов", lang, card.slug)
+                    consecutive_errors = 0
                     if delay > 0:
                         time.sleep(delay)
+                except llm.QuotaExhausted as e:
+                    logger.error(
+                        "Квота LLM исчерпана (%s/%s): %s — останавливаю прогон", lang, card.slug, e
+                    )
+                    return made
                 except llm.LLMError as e:
+                    had_errors = True
+                    consecutive_errors += 1
                     logger.warning("LLM не справился (%s/%s): %s", lang, card.slug, e)
+                    if made == 0 and consecutive_errors >= 3:
+                        logger.error("3 ошибки LLM подряд при 0 готовых карт — останавливаю прогон")
+                        return made
             elif lang == "en":
                 data = template_card_en(card)
                 logger.info("шаблон: en/%s", card.slug)
@@ -306,6 +319,8 @@ def run(
             p = generated.save("cards", lang, card.slug, data)
             made += 1
             print(f"ok: {lang}/{card.slug} → {p.relative_to(generated.GENERATED_DIR)}")
+    if had_errors and made == 0:
+        logger.error("Ни одна карта не была сгенерирована из-за ошибок LLM")
     return made
 
 
@@ -354,6 +369,8 @@ def main(argv: list[str] | None = None) -> int:
     )
     print(f"\nобновлено файлов: {made}" + ("" if made else " (всё было свежо)"))
     print("изменения коммитятся: PR с site/generated → после ревью merge запускает деплой")
+    if made == 0 and args.force and not args.dry_run and not args.no_llm:
+        return 1
     return 0
 
 

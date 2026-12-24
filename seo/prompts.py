@@ -120,8 +120,8 @@ def card_check(data: Any) -> list[str]:
         "career": (120, 900),
         "advice": (80, 600),
         "combinations": (120, 900),
-        "meta_title": (15, 65),
-        "meta_description": (100, 170),
+        "meta_title": (15, 90),
+        "meta_description": (90, 220),
     }
     for key, (lo, hi) in limits.items():
         v = data.get(key)

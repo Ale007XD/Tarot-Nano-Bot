@@ -232,3 +232,52 @@ def test_full_site_build_enhance_and_audit_zero_warnings(tmp_path: Path) -> None
         ld_blocks = audit._LDJ.findall(html)
         types = {json.loads(b).get("@type") for b in ld_blocks}
         assert {"Article", "BreadcrumbList", "FAQPage"} <= types
+
+
+def test_gemini_client_discovers_live_models_on_404() -> None:
+    import httpx
+
+    from scripts.ai.llm import GeminiClient
+
+    seen_urls: list[str] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        seen_urls.append(str(request.url))
+        if request.method == "GET" and request.url.path.endswith("/models"):
+            return httpx.Response(
+                200,
+                json={
+                    "models": [
+                        {
+                            "name": "models/gemini-embedding-001",
+                            "supportedGenerationMethods": ["embedContent"],
+                        },
+                        {
+                            "name": "models/gemini-3.1-flash-lite",
+                            "supportedGenerationMethods": ["generateContent"],
+                        },
+                        {
+                            "name": "models/gemini-2.5-flash-tts",
+                            "supportedGenerationMethods": ["generateContent"],
+                        },
+                    ]
+                },
+            )
+        if "gemini-2.5-flash" in request.url.path:
+            return httpx.Response(
+                404,
+                json={"error": {"message": "This model is no longer available to new users."}},
+            )
+        if "gemini-3.1-flash-lite" in request.url.path:
+            return httpx.Response(
+                200,
+                json={"candidates": [{"content": {"parts": [{"text": '{"ok": true}'}]}}]},
+            )
+        return httpx.Response(500)
+
+    http = httpx.Client(transport=httpx.MockTransport(handler))
+    client = GeminiClient(api_key="test-key", http=http, sleep=lambda _: None)
+    out = client.complete([{"role": "user", "content": "hi"}], json_mode=True)
+    assert out == '{"ok": true}'
+    assert client.models == ["gemini-3.1-flash-lite"]
+    assert any(u.endswith("/models") for u in seen_urls)

@@ -226,9 +226,35 @@ class _BaseClient:
         raise LLMError("ответ не прошёл проверку: " + "; ".join(problems[:6]))
 
 
+_GEMINI_EXCLUDE_TOKENS = (
+    "embedding",
+    "tts",
+    "image",
+    "audio",
+    "robotics",
+    "computer-use",
+    "live",
+    "veo",
+    "imagen",
+    "aqa",
+    "bisect",
+    "deep-research",
+)
+
+
+def _gemini_model_rank(model_id: str) -> tuple[int, tuple[int, ...], int]:
+    """Rank Gemini models: prefer newest flash/flash-lite text models, avoid retired/pro-only."""
+    low = model_id.lower()
+    is_flash = 2 if "flash-lite" in low else (1 if "flash" in low else 0)
+    nums = tuple(int(x) for x in re.findall(r"\d+", low)[:3])
+    is_stable = 0 if ("preview" in low or "exp" in low) else 1
+    return (is_flash, nums, is_stable)
+
+
 class GeminiClient(_BaseClient):
     """Прямой клиент Google Gemini API (AI Studio) — ключ в заголовке x-goog-api-key,
-    нативный JSON-режим (`responseMimeType: application/json`), цепочка запасных моделей."""
+    нативный JSON-режим (`responseMimeType: application/json`), цепочка запасных моделей
+    и автоматический discovery живых моделей через GET /v1beta/models при 404."""
 
     def __init__(
         self,
@@ -245,27 +271,52 @@ class GeminiClient(_BaseClient):
         self._base_url = base_url.rstrip("/")
         self._headers = {"x-goog-api-key": api_key, "Content-Type": "application/json"}
         self.models = models or list(DEFAULT_GEMINI_MODELS)
+        self._discovered = False
         self.requests = 0
 
-    def complete(
-        self,
-        messages: list[dict[str, str]],
-        *,
-        max_tokens: int = 4096,
-        temperature: float = 0.2,
-        json_mode: bool = False,
-    ) -> str:
-        errors: list[str] = []
-        body = _gemini_payload(
-            messages, max_tokens=max_tokens, temperature=temperature, json_mode=json_mode
-        )
-        for model in self.models:
+    def _discover_models(self) -> list[str]:
+        """Query GET /v1beta/models to find currently available generateContent Gemini models."""
+        try:
+            r = self._http.get(f"{self._base_url}/models", headers=self._headers)
+            if r.status_code != 200:
+                return []
+            payload = r.json()
+        except (httpx.HTTPError, ValueError):
+            return []
+        candidates: list[str] = []
+        for item in payload.get("models", []):
+            if not isinstance(item, dict):
+                continue
+            methods = item.get("supportedGenerationMethods") or []
+            if "generateContent" not in methods:
+                continue
+            raw_name = str(item.get("name", ""))
+            mid = raw_name.removeprefix("models/").strip()
+            low = mid.lower()
+            if not low.startswith("gemini-"):
+                continue
+            if any(tok in low for tok in _GEMINI_EXCLUDE_TOKENS):
+                continue
+            candidates.append(mid)
+        candidates.sort(key=_gemini_model_rank, reverse=True)
+        return candidates[:6]
+
+    def _try_models(
+        self, models: list[str], body: dict[str, Any], errors: list[str]
+    ) -> tuple[str | None, bool]:
+        """Try a sequence of models; return (text_or_None, saw_404)."""
+        saw_404 = False
+        for model in models:
             self.requests += 1
             url = f"{self._base_url}/models/{model}:generateContent"
             try:
                 r = self._http.post(url, headers=self._headers, json=body)
             except httpx.HTTPError as e:
                 errors.append(f"gemini/{model}: {type(e).__name__}")
+                continue
+            if r.status_code == 404:
+                saw_404 = True
+                errors.append(f"gemini/{model}: {_error_detail(r)}")
                 continue
             if r.status_code == 429:
                 low = r.text.lower()
@@ -288,8 +339,33 @@ class GeminiClient(_BaseClient):
                 continue
             text, reason = _extract_gemini_content(data)
             if text.strip():
-                return text
+                return text, saw_404
             errors.append(f"gemini/{model}: {reason}")
+        return None, saw_404
+
+    def complete(
+        self,
+        messages: list[dict[str, str]],
+        *,
+        max_tokens: int = 4096,
+        temperature: float = 0.2,
+        json_mode: bool = False,
+    ) -> str:
+        errors: list[str] = []
+        body = _gemini_payload(
+            messages, max_tokens=max_tokens, temperature=temperature, json_mode=json_mode
+        )
+        text, saw_404 = self._try_models(self.models, body, errors)
+        if text is not None:
+            return text
+        if saw_404 and not self._discovered:
+            self._discovered = True
+            fresh = [m for m in self._discover_models() if m not in self.models]
+            if fresh:
+                self.models = fresh
+                text, _ = self._try_models(fresh, body, errors)
+                if text is not None:
+                    return text
         raise LLMError(f"Gemini: ни одна модель не ответила ({'; '.join(errors) or 'нет моделей'})")
 
 
