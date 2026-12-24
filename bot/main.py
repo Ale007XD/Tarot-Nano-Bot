@@ -12,8 +12,15 @@ from aiogram.enums import ParseMode
 from aiogram.types import BotCommand, BotCommandScopeAllPrivateChats
 from aiogram.utils.backoff import BackoffConfig
 
-from bot.config import ADMIN_ID, REMINDER_ENABLED, TELEGRAM_TOKEN
-from bot.database import init_db, load_user_languages_from_db
+from bot.config import (
+    ADMIN_ID,
+    DB_ENCRYPTION_KEY,
+    DEFAULT_TAROT_SALT,
+    REMINDER_ENABLED,
+    TAROT_SALT,
+    TELEGRAM_TOKEN,
+)
+from bot.database import init_db, load_user_languages_from_db, migrate_plaintext_provider_keys
 from bot.handlers import (
     admin,
     feedback,
@@ -115,7 +122,22 @@ async def main() -> None:
     dp.include_router(payment.router)
     dp.include_router(referral.router)
 
+    if not TAROT_SALT or TAROT_SALT == DEFAULT_TAROT_SALT:
+        logging.warning(
+            "SECURITY: TAROT_SALT is using the public default (%s). "
+            "Set a unique secret TAROT_SALT in .env so Card of the Day draws cannot be precomputed.",
+            DEFAULT_TAROT_SALT,
+        )
+    if not DB_ENCRYPTION_KEY:
+        logging.warning(
+            "SECURITY: DB_ENCRYPTION_KEY is not set — LLM provider API keys in SQLite are "
+            "stored unencrypted at rest. Set DB_ENCRYPTION_KEY in .env to enable Fernet encryption."
+        )
+
     await init_db()
+    migrated_keys = await migrate_plaintext_provider_keys()
+    if migrated_keys:
+        logging.info("Encrypted %d legacy plaintext LLM provider key(s) in SQLite", migrated_keys)
     loaded_langs = await load_user_languages_from_db()
     logging.info("Loaded %d manual user language override(s)", loaded_langs)
     from bot.services.llm_client import llm_client

@@ -1,11 +1,11 @@
-"""vm_runner.py — ExecutionVM factory and run/resume helpers."""
+"""vm_runner.py — ExecutionVM factory and FSM program runners."""
 
 from __future__ import annotations
 
 from collections.abc import Callable
 from typing import Any
 
-from nano_vm import ExecutionVM, WebhookEvent
+from nano_vm import ExecutionVM
 from nano_vm.analyzer import TraceAnalyzer
 from nano_vm.models import Trace
 
@@ -126,17 +126,3 @@ async def run_full_reading(
         "question": resolved_q,
     }
     return await vm.run(SPREAD_READING, context=context)
-
-
-async def resume_full_reading(
-    trace: Trace,
-    charge_id: str,
-    model: str | None = None,
-) -> Trace:
-    vm = _build_vm(model)
-    event = WebhookEvent(
-        trace_id=trace.trace_id,
-        payload={"charge_id": charge_id, "paid": 1},
-        source="WEBHOOK",
-    )
-    return await vm.resume_with_program(event, FULL_READING)

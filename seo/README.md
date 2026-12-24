@@ -98,7 +98,7 @@ EN-карты собираются шаблоном из card_notes.json (без
 ## Настройка после merge
 
 1. Settings → Pages → Build and deployment → Source: **GitHub Actions**.
-2. BotFather → Web App URL: `https://ale007xd.github.io/Tarot-Nano-Bot/app/` (лаунчер
+2. BotFather → Web App URL: `https://destinyoracle.top/app/` (лаунчер
    переехал с корня на /app/; файл `docs/index.html` в репозитории не трогается).
 3. Секреты: `INDEXNOW_KEY`, `YANDEX_VERIFICATION`, `YANDEX_METRICA_ID` (Вебмастер/Метрика),
    `GEMINI_API_KEY`/`OPENROUTER_API_KEY` (seo-generate), `BOT_TOKEN`, `ADMIN_ID`,

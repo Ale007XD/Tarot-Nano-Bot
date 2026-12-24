@@ -32,6 +32,7 @@ __all__ = [
     "upsert_llm_provider",
     "get_llm_providers",
     "get_llm_provider",
+    "migrate_plaintext_provider_keys",
     "record_payment_if_new",
     "update_payment_status",
     "get_payment_by_charge_id",
@@ -129,6 +130,7 @@ from bot.services.retention import (
     compute_streak_transition,
     default_tz_for_lang,
 )
+from bot.services.secrets import decrypt_secret, encrypt_secret, is_encrypted_secret
 
 # ---------------------------------------------------------------------------
 # Schema init
@@ -1019,7 +1021,7 @@ def _row_to_provider_dict(row: aiosqlite.Row | tuple[Any, ...]) -> dict[str, Any
         custom_list = []
     return {
         "name": str(row[0]),
-        "api_key": str(row[1] or ""),
+        "api_key": decrypt_secret(str(row[1] or "")),
         "active_model": str(row[2] or ""),
         "priority": int(row[3]) if row[3] is not None else 0,
         "enabled": bool(int(row[4])) if row[4] is not None else True,
@@ -1065,6 +1067,7 @@ async def upsert_llm_provider(
     """Insert or update persisted LLM provider settings (partial updates supported)."""
     existing = await get_llm_provider(name)
     final_key = api_key if api_key is not None else str(existing["api_key"] if existing else "")
+    stored_key = encrypt_secret(final_key)
     final_model = (
         active_model
         if active_model is not None
@@ -1098,9 +1101,38 @@ async def upsert_llm_provider(
                 custom_models = excluded.custom_models,
                 updated_at = unixepoch()
             """,
-            (name, final_key, final_model, final_priority, final_enabled, final_custom),
+            (name, stored_key, final_model, final_priority, final_enabled, final_custom),
         )
         await db.commit()
+
+
+async def migrate_plaintext_provider_keys() -> int:
+    """Encrypt any legacy plaintext ``llm_providers.api_key`` rows when ``DB_ENCRYPTION_KEY`` is set.
+
+    Returns the number of migrated rows (0 if encryption key is unset or all rows are already encrypted).
+    """
+    if not str(getattr(bot_config, "DB_ENCRYPTION_KEY", "") or "").strip():
+        return 0
+    migrated = 0
+    async with aiosqlite.connect(DB_PATH) as db:
+        cursor = await db.execute(
+            "SELECT name, api_key FROM llm_providers WHERE api_key IS NOT NULL AND api_key != ''"
+        )
+        rows = await cursor.fetchall()
+        for name, raw_key in rows:
+            key_str = str(raw_key or "")
+            if not key_str or is_encrypted_secret(key_str):
+                continue
+            encrypted = encrypt_secret(key_str)
+            if encrypted != key_str:
+                await db.execute(
+                    "UPDATE llm_providers SET api_key = ?, updated_at = unixepoch() WHERE name = ?",
+                    (encrypted, str(name)),
+                )
+                migrated += 1
+        if migrated:
+            await db.commit()
+    return migrated
 
 
 # ---------------------------------------------------------------------------

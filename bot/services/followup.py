@@ -2,8 +2,8 @@
 
 from __future__ import annotations
 
-import random
 import re
+import secrets
 from typing import Any
 
 from bot.services.card_notes import build_card_notes
@@ -13,6 +13,8 @@ from bot.services.prompt_style import clean_llm_output, sections_block, system_p
 from bot.services.spreads import SPREAD_FOLLOWUP, spread_display_name
 from bot.services.tarot_prompts import language_instruction, normalize_lang, sanitize_question
 from bot.tools.tarot_tools import CARD_FILES, FULL_DECK
+
+_RNG = secrets.SystemRandom()
 
 FOLLOWUP_SKU = "followup"
 MAX_CONTEXT_INTERPRETATION_CHARS = 700
@@ -54,8 +56,8 @@ def draw_clarifier_card(existing_cards_text: str | None = None) -> dict[str, Any
     if not available_indices:
         available_indices = list(range(len(FULL_DECK)))
 
-    idx = random.choice(available_indices)
-    is_reversed = random.choice([True, False])
+    idx = _RNG.choice(available_indices)
+    is_reversed = _RNG.choice([True, False])
     base_name = FULL_DECK[idx]
     card_name = f"{base_name} (Reversed)" if is_reversed else base_name
     return {

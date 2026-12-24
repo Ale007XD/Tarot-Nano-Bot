@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import hashlib
 import logging
-import random
 import re
 import secrets
 from typing import Any
@@ -16,6 +15,8 @@ from bot.services.prompt_style import clean_llm_output, sections_block, system_p
 from bot.services.spreads import SPREAD_PAIR, SPREAD_PAIR_DEEP
 from bot.services.tarot_prompts import language_instruction, normalize_lang, sanitize_question
 from bot.tools.tarot_tools import CARD_FILES, FULL_DECK
+
+_RNG = secrets.SystemRandom()
 
 PAIR_DEEP_SKU = "pair_deep"
 GIFT_SPREAD_SKU = "gift_spread"
@@ -119,9 +120,9 @@ def draw_pair_half(exclude_cards: list[str] | str | None = None) -> dict[str, An
     pool = [idx for idx, name in enumerate(FULL_DECK) if name not in excluded]
     if len(pool) < 2:
         pool = list(range(len(FULL_DECK)))
-    random.shuffle(pool)
+    _RNG.shuffle(pool)
     chosen = pool[:2]
-    rev_flags = [random.choice([True, False]) for _ in range(2)]
+    rev_flags = [_RNG.choice([True, False]) for _ in range(2)]
     cards = [
         f"{FULL_DECK[idx]} (Reversed)" if rev else FULL_DECK[idx]
         for idx, rev in zip(chosen, rev_flags)

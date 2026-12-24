@@ -2,12 +2,14 @@
 
 from __future__ import annotations
 
-import random
+import secrets
 from typing import Any
 
 from bot.services.spreads import get_spread
 from bot.services.tarot_prompts import normalize_lang
 from bot.tools.tarot_tools import CARD_FILES, FULL_DECK
+
+_RNG = secrets.SystemRandom()
 
 _MAJOR_GLIMPSES: dict[str, tuple[str, str]] = {
     "The Fool": (
@@ -162,9 +164,9 @@ def draw_teaser_preview(spread_key: str, lang: str = "ru") -> dict[str, Any]:
     count = max(1, spec.card_count)
 
     pool = list(range(len(FULL_DECK)))
-    random.shuffle(pool)
+    _RNG.shuffle(pool)
     chosen = pool[:count]
-    rev_flags = [random.choice([True, False]) for _ in range(count)]
+    rev_flags = [_RNG.choice([True, False]) for _ in range(count)]
 
     cards_list = [
         f"{FULL_DECK[idx]} (Reversed)" if rev else FULL_DECK[idx]

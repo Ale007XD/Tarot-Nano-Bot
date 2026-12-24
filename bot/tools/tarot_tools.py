@@ -3,12 +3,14 @@
 from __future__ import annotations
 
 import hashlib
-import random
+import secrets
 from datetime import date
 from pathlib import Path
 
 from bot.services.card_notes import build_card_notes
 from bot.services.spreads import get_spread
+
+_RNG = secrets.SystemRandom()
 
 # ---------------------------------------------------------------------------
 # Deck definition
@@ -148,14 +150,14 @@ def draw_deterministic_card(
 
 
 def draw_three_card_spread(**kwargs: object) -> dict[str, object]:
-    """Random Past/Present/Future spread.
+    """Random Past/Present/Future spread using OS CSPRNG.
 
-    Randomness is intentional — interpretation is the governed artifact.
+    Randomness is intentional — interpretation and FSM step chain are the governed artifacts.
     """
     indices = list(range(78))
-    random.shuffle(indices)
+    _RNG.shuffle(indices)
     drawn_indices = indices[:3]
-    reversed_flags = [random.choice([True, False]) for _ in range(3)]
+    reversed_flags = [_RNG.choice([True, False]) for _ in range(3)]
     cards = [
         f"{FULL_DECK[idx]} (Reversed)" if rev else FULL_DECK[idx]
         for idx, rev in zip(drawn_indices, reversed_flags)
@@ -180,9 +182,9 @@ def draw_custom_spread(
     spec = get_spread(spread_type)
     count = spec.card_count
     indices = list(range(78))
-    random.shuffle(indices)
+    _RNG.shuffle(indices)
     drawn_indices = indices[:count]
-    reversed_flags = [random.choice([True, False]) for _ in range(count)]
+    reversed_flags = [_RNG.choice([True, False]) for _ in range(count)]
     cards = [
         f"{FULL_DECK[idx]} (Reversed)" if rev else FULL_DECK[idx]
         for idx, rev in zip(drawn_indices, reversed_flags)

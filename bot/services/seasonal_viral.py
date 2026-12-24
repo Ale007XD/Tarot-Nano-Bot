@@ -5,8 +5,8 @@ from __future__ import annotations
 import datetime
 import hashlib
 import logging
-import random
 import re
+import secrets
 from collections.abc import Sequence
 from typing import Any
 
@@ -18,6 +18,8 @@ from bot.services.prompt_style import clean_llm_output, sections_block, system_p
 from bot.services.spreads import SPREAD_YEAR_2027
 from bot.services.tarot_prompts import language_instruction, normalize_lang
 from bot.tools.tarot_tools import CARD_FILES, FULL_DECK, MAJOR_ARCANA
+
+_RNG = secrets.SystemRandom()
 
 YEAR_2027_SKU = "year_2027"
 ARCANA_YEAR = 2027
@@ -175,9 +177,9 @@ def draw_pick_card(
 def draw_year_2027_spread(arcana_index: int) -> dict[str, Any]:
     """Draw 4 unique Rider-Waite cards (excluding the year anchor arcana) for 2027 spheres."""
     pool = [idx for idx in range(len(FULL_DECK)) if idx != (arcana_index % len(FULL_DECK))]
-    random.shuffle(pool)
+    _RNG.shuffle(pool)
     chosen = pool[:4]
-    reversed_flags = [random.choice([True, False]) for _ in range(4)]
+    reversed_flags = [_RNG.choice([True, False]) for _ in range(4)]
     cards = [
         f"{FULL_DECK[idx]} (Reversed)" if rev else FULL_DECK[idx]
         for idx, rev in zip(chosen, reversed_flags)

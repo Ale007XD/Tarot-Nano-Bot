@@ -72,8 +72,8 @@ Telegram-бот для таро-раскладов с детерминирова
 - **Пер-тировый роутинг моделей по SKU (`LLM_MODEL_LITE` / `LLM_MODEL_PREMIUM`)**: дешёвая модель для бесплатных и лёгких SKU («Карта дня», «Да/Нет», уточнение, weekly, pair/gift-тизеры) и сильная модель для платных глубоких раскладов (`full_reading`, `choice_ab`, `love_deep`, `pair_deep`, прогноз 2027). Оба тира опциональны: пустые значения — всё идёт через `LLM_MODEL` и рантайм `/setmodel` (легаси-поведение); пин-модель с чужим префиксом провайдера автоматически откатывается на его `active_model`, так что фоллбэк между провайдерами сохраняется.
 - **Атрибуция трафика и продуктовая воронка**: разбор диплинков и Mini App (`docs/index.html`) — `/start ref_<id>`, `/start src_<tag>`, `/start utm_<tag>`, `/start _tgr_...`, `/start miniapp`, `/start pick_<1..3>_<tag>`, `/start view_<hash>`, `/start pair_<token>`, `/start gift_<token>`, first-touch сохранение очищенного payload в `users.ref_source` и нормализация канала в `users.source` (`tg_affiliate`, `miniapp`, `share_view`, `pair`, `gift`), когорты `D1`/`D7` retention и отчёты `/sources`, `/funnel`, `/link`, `/stats`.
 - **Динамические цены**: базовые цены задаются в `.env`, а меняются мгновенно без рестарта через SQLite (`/price`, `/setprice`).
-- **Прозрачная верификация колоды**: `/my_traces`, `/verify <hash>`, `/trace <hash>`, `/fairness`.
-- **Production Hardening**: per-user lock и sliding-window rate-limit на LLM-хендлеры (защита от даблкликов и двойного списания), консистентный WAL-снапшот БД (`/getdb` через `sqlite3.Connection.backup()`), ротируемый лог-файл `bot.log` (`RotatingFileHandler` + `/getlogs`) и фоновая сегментированная рассылка `/broadcast` (`all` / `ru` / `en` / `unpaid` / `reminders`) с подтверждением и обработкой `429 RetryAfter`.
+- **Прозрачный аудит исполнения и колода**: `/my_traces`, `/verify <hash>`, `/trace <hash>`, `/fairness`. `ExecutionReceipt` (`SHA-256` цепочка шагов) подтверждает целостность маршрута FSM и баланс-гейта; «Карта дня» детерминирована через `SHA-256(user_id:date:salt)` (требует приватной `TAROT_SALT` в `.env`), а платные и уточняющие расклады тянутся через системный CSPRNG (`secrets.SystemRandom`).
+- **Production Hardening и безопасность**: per-user lock и sliding-window rate-limit на LLM-хендлеры (защита от даблкликов и двойного списания), шифрование API-ключей провайдеров в SQLite (`Fernet` через `DB_ENCRYPTION_KEY`), консистентный WAL-снапшот БД (`/getdb` через `sqlite3.Connection.backup()` с автоматической зачисткой `llm_providers.api_key` перед отправкой), ротируемый лог-файл `bot.log` (`RotatingFileHandler` + `/getlogs`) и фоновая сегментированная рассылка `/broadcast` (`all` / `ru` / `en` / `unpaid` / `reminders`) с подтверждением и обработкой `429 RetryAfter`.
 
 ---
 
@@ -163,7 +163,7 @@ Tarot-Nano-Bot/
 
 ### 🌐 Сайт и SEO-конвейер
 
-Статический RU/EN-сайт (`ale007xd.github.io/Tarot-Nano-Bot`) — справочник 78 карт с разбором
+Статический RU/EN-сайт (`https://destinyoracle.top`) — справочник 78 карт с разбором
 сцены Райдера—Уэйта (EN — из `card_notes.json` шаблоном, RU — LLM-адаптацией, первые 22
 Старших Аркана уже в кэше), страницы раскладов и руководств, сезонная `/arcana-2027`.
 Сборка: `pages.yml` (тесты → build → enhance → аудит, критика роняет деплой → Pages → IndexNow).
@@ -193,7 +193,8 @@ Tarot-Nano-Bot/
 | `LLM_HEALTH_INTERVAL`, `LLM_HEALTH_PROBE`, `LLM_HEALTH_FAIL_THRESHOLD`, `LLM_HEALTH_ALERT_COOLDOWN` | Мониторинг LLM: интервал (сек, `0` — выкл.), реальный 1-токенный проб активной модели, число неудач до алерта админу, пауза между алертами (сек) | `600` / `true` / `2` / `3600` |
 | `MIGRATION_ENABLED`, `MIGRATION_NEW_BOT`, `MIGRATION_LINK_TAG`, `MIGRATION_NOTICE_COOLDOWN_HOURS` | Уведомление о переезде на нового бота: включить режим заглушки (каждое сообщение пользователя получает уведомление с кнопкой-диплинком), имя нового бота, тег атрибуции диплинка (`t.me/<new_bot>?start=src_<tag>` виден в `/sources` нового бота), окно повторного уведомления одного пользователя (часы) | `false` / `@destiny_oracle_bot` / `migration` / `12` |
 | `DB_PATH` | Путь к SQLite БД (в Docker — внутри примонтированной папки `/app/data`) | `/app/data/tarot.db` (если есть `/app/data`) или `data/tarot.db` |
-| `TAROT_SALT` | Криптографическая соль детерминированной «Карты дня» | `TAROT_************************` |
+| `DB_ENCRYPTION_KEY` | Ключ шифрования `llm_providers.api_key` в SQLite (`Fernet`); при наличии legacy-ключи автоматически шифруются на старте | пусто (WARNING при старте) |
+| `TAROT_SALT` | Приватная соль детерминированной «Карты дня» (переопределите в `.env`, иначе WARNING при старте) | `TAROT_************************` |
 | `READING_PRICE_STARS` | Цена расклада «Прошлое • Настоящее • Будущее» (`full_reading`) | `69` |
 | `YES_NO_PRICE_STARS` | Цена расклада «Да / Нет» (`yes_no`) | `29` |
 | `CHOICE_PRICE_STARS` | Цена расклада «Выбор А или Б» (`choice_ab`) | `69` |

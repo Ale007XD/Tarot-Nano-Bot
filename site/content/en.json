@@ -116,27 +116,30 @@
     "title": "Terms of Use",
     "sections": [
       {
-        "h": "The service",
+        "h": "The service and age eligibility",
         "p": [
-          "Destiny Oracle is a Telegram tarot-reading bot and a reference website. Readings are for entertainment and reflection; they do not replace professional advice."
+          "Destiny Oracle is an independent project (Telegram bot @destiny_oracle_bot and reference website destinyoracle.top) offering AI-generated digital Tarot readings. The service is intended for users aged 18+ (or with parental/guardian consent).",
+          "Readings are strictly for entertainment and personal reflection; they do not predict the future with certainty and do not replace medical, legal, financial, or psychological advice."
         ]
       },
       {
-        "h": "Use",
+        "h": "Acceptable use",
         "p": [
-          "Do not use the bot for automated data collection or deliberate overload; access may be restricted in case of abuse."
+          "Do not use the bot for automated scraping, spam, or deliberate service overload; access may be restricted in case of abuse."
         ]
       },
       {
-        "h": "Payments",
+        "h": "Payments via Telegram Stars",
         "p": [
-          "Deep readings are paid with Telegram Stars inside Telegram. Payment issues: /paysupport in the bot."
+          "Paid readings and credit packs are purchased with Telegram Stars (XTR) at the price displayed prior to checkout. Digital readings are delivered immediately after payment confirmation.",
+          "Before the first purchase, users accept the current Terms version via /terms. Telegram support cannot resolve purchase disputes for third-party bots."
         ]
       },
       {
-        "h": "Refunds and support",
+        "h": "Refunds, compensation, and support",
         "p": [
-          "For payment problems use /paysupport or /feedback with your payment ID."
+          "If a paid reading fails to deliver due to a technical error: premium formats priced above the standard full reading are refunded in Stars automatically; other formats are automatically compensated with +1 free full reading or refunded in Stars on request. Payments stuck in processing during a bot restart (under 24 hours old) are refunded automatically.",
+          "For manual refund requests or to contact the service operator, use /paysupport (include your payment ID) or /feedback in @destiny_oracle_bot."
         ]
       }
     ]

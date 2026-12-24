@@ -577,7 +577,7 @@ async def admin_getdb(message: Message) -> None:
         size_kb = max(1, snapshot_path.stat().st_size // 1024)
         await message.answer_document(
             FSInputFile(snapshot_path, filename=snapshot_path.name),
-            caption=f"📂 WAL-консистентный снапшот БД ({size_kb} КБ)",
+            caption=f"📂 WAL-консистентный снапшот БД ({size_kb} КБ, ключи LLM очищены)",
             parse_mode=None,
         )
     except Exception as e:

@@ -27,7 +27,12 @@ LLM_MODEL_LITE: str = os.getenv("LLM_MODEL_LITE", "").strip()
 LLM_MODEL_PREMIUM: str = os.getenv("LLM_MODEL_PREMIUM", "").strip()
 
 # Tarot determinism salt — change to rotate card assignments across all users
-TAROT_SALT: str = os.getenv("TAROT_SALT", "TAROT_GOVERNANCE_SALT_2026")
+DEFAULT_TAROT_SALT: str = "TAROT_GOVERNANCE_SALT_2026"
+TAROT_SALT: str = os.getenv("TAROT_SALT", DEFAULT_TAROT_SALT)
+
+# Optional Fernet encryption key for secrets persisted in SQLite (llm_providers.api_key).
+# Generate via: python -c "from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())"
+DB_ENCRYPTION_KEY: str = os.getenv("DB_ENCRYPTION_KEY", "").strip()
 
 
 def _int_env(name: str, default: int, *, minimum: int = 1) -> int:

@@ -27,8 +27,27 @@ __all__ = [
 LOG_FORMAT = "%(asctime)s | %(levelname)s | %(name)s | %(message)s"
 
 
-def create_sqlite_backup(source_path: str | Path, dest_path: str | Path) -> Path:
-    """Create a transactionally consistent SQLite snapshot (including WAL frames)."""
+def _sanitize_snapshot_secrets(conn: sqlite3.Connection) -> None:
+    """Strip LLM provider API keys from an exported DB snapshot."""
+    row = conn.execute(
+        "SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'llm_providers'"
+    ).fetchone()
+    if row is not None:
+        conn.execute("UPDATE llm_providers SET api_key = '' WHERE api_key != ''")
+        conn.commit()
+
+
+def create_sqlite_backup(
+    source_path: str | Path,
+    dest_path: str | Path,
+    *,
+    sanitize_secrets: bool = True,
+) -> Path:
+    """Create a transactionally consistent SQLite snapshot (including WAL frames).
+
+    When ``sanitize_secrets`` is True (default), ``llm_providers.api_key`` is wiped
+    inside the backup copy so provider keys are never exported over Telegram.
+    """
     src_path = Path(source_path)
     if not src_path.exists():
         raise FileNotFoundError(f"Database file not found: {src_path}")
@@ -42,6 +61,8 @@ def create_sqlite_backup(source_path: str | Path, dest_path: str | Path) -> Path
         src_conn = sqlite3.connect(str(src_path), timeout=30.0)
         dst_conn = sqlite3.connect(str(dst_path))
         src_conn.backup(dst_conn)
+        if sanitize_secrets:
+            _sanitize_snapshot_secrets(dst_conn)
     finally:
         if dst_conn is not None:
             dst_conn.close()
@@ -50,7 +71,11 @@ def create_sqlite_backup(source_path: str | Path, dest_path: str | Path) -> Path
     return dst_path
 
 
-async def create_db_snapshot(source_path: str | Path | None = None) -> tuple[Path, Path]:
+async def create_db_snapshot(
+    source_path: str | Path | None = None,
+    *,
+    sanitize_secrets: bool = True,
+) -> tuple[Path, Path]:
     """Build an isolated temporary WAL-safe SQLite backup file.
 
     Returns ``(temp_dir, snapshot_path)``; callers must remove ``temp_dir`` when finished.
@@ -60,7 +85,12 @@ async def create_db_snapshot(source_path: str | Path | None = None) -> tuple[Pat
     stamp = datetime.now(tz=UTC).strftime("%Y%m%d_%H%M%S")
     snapshot_path = tmp_dir / f"tarot_backup_{stamp}.db"
     try:
-        await asyncio.to_thread(create_sqlite_backup, src, snapshot_path)
+        await asyncio.to_thread(
+            create_sqlite_backup,
+            src,
+            snapshot_path,
+            sanitize_secrets=sanitize_secrets,
+        )
     except Exception:
         shutil.rmtree(tmp_dir, ignore_errors=True)
         raise

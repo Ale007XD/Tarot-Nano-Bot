@@ -1,6 +1,8 @@
 from __future__ import annotations
 
-import random
+import secrets
+
+_RNG = secrets.SystemRandom()
 
 MAJOR_ARCANA: list[str] = [
     "The Fool",
@@ -55,8 +57,8 @@ DECK: list[str] = build_deck()
 
 
 def draw_card() -> str:
-    card = random.choice(DECK)
-    if random.choice([True, False]):
+    card = _RNG.choice(DECK)
+    if _RNG.choice([True, False]):
         card += " (Reversed)"
     return card
 
