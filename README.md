@@ -193,7 +193,7 @@ Tarot-Nano-Bot/
 | `LLM_HEALTH_INTERVAL`, `LLM_HEALTH_PROBE`, `LLM_HEALTH_FAIL_THRESHOLD`, `LLM_HEALTH_ALERT_COOLDOWN` | Мониторинг LLM: интервал (сек, `0` — выкл.), реальный 1-токенный проб активной модели, число неудач до алерта админу, пауза между алертами (сек) | `600` / `true` / `2` / `3600` |
 | `MIGRATION_ENABLED`, `MIGRATION_NEW_BOT`, `MIGRATION_LINK_TAG`, `MIGRATION_NOTICE_COOLDOWN_HOURS` | Уведомление о переезде на нового бота: включить режим заглушки (каждое сообщение пользователя получает уведомление с кнопкой-диплинком), имя нового бота, тег атрибуции диплинка (`t.me/<new_bot>?start=src_<tag>` виден в `/sources` нового бота), окно повторного уведомления одного пользователя (часы) | `false` / `@destiny_oracle_bot` / `migration` / `12` |
 | `DB_PATH` | Путь к SQLite БД (в Docker — внутри примонтированной папки `/app/data`) | `/app/data/tarot.db` (если есть `/app/data`) или `data/tarot.db` |
-| `TAROT_SALT` | Криптографическая соль детерминированной «Карты дня» | `TAROT_GOVERNANCE_SALT_2026` |
+| `TAROT_SALT` | Криптографическая соль детерминированной «Карты дня» | `TAROT_************************` |
 | `READING_PRICE_STARS` | Цена расклада «Прошлое • Настоящее • Будущее» (`full_reading`) | `69` |
 | `YES_NO_PRICE_STARS` | Цена расклада «Да / Нет» (`yes_no`) | `29` |
 | `CHOICE_PRICE_STARS` | Цена расклада «Выбор А или Б» (`choice_ab`) | `69` |
