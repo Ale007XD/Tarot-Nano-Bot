@@ -9,11 +9,18 @@ on:
   workflow_dispatch:
     inputs:
       cards:
-        description: "слаги карт через пробел (пусто — все без кэша ru)"
+        description: "слаги карт через пробел (пусто — все)"
         default: ""
       langs:
-        description: "языки через пробел"
-        default: "ru"
+        description: "языки через пробел (ru en)"
+        default: "ru en"
+      major_only:
+        description: "только 22 Старших Аркана"
+        type: boolean
+        default: false
+      delay:
+        description: "пауза между LLM-вызовами в секундах"
+        default: "1"
       force:
         description: "перегенерировать, даже если кэш есть"
         type: boolean
@@ -36,6 +43,8 @@ jobs:
       OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
       CARDS: ${{ inputs.cards }}
       LANGS: ${{ inputs.langs }}
+      MAJOR_FLAG: ${{ inputs.major_only && '--major-only' || '' }}
+      DELAY_VAL: ${{ inputs.delay }}
       FORCE_FLAG: ${{ inputs.force && '--force' || '' }}
       GH_TOKEN: ${{ github.token }}
     steps:
@@ -52,12 +61,12 @@ jobs:
       - name: проверка ключа
         run: |
           if [ -z "$GEMINI_API_KEY$OPENROUTER_API_KEY" ]; then
-            echo "::error::Нет GEMINI_API_KEY/OPENROUTER_API_KEY в Secrets — RU не сгенерируется (EN и так шаблонный)"
+            echo "::error::Нет GEMINI_API_KEY/OPENROUTER_API_KEY в Secrets — без ключа уникальная генерация невозможна"
             exit 1
           fi
 
       - name: генерация
-        run: python -m seo generate --type cards $([ -n "$CARDS" ] && echo "--cards $CARDS") --langs $LANGS $FORCE_FLAG
+        run: python -m seo generate --type cards $([ -n "$CARDS" ] && echo "--cards $CARDS") --langs $LANGS $MAJOR_FLAG --delay "${DELAY_VAL:-0}" $FORCE_FLAG
 
       - name: проверка сборки с новыми текстами
         run: |

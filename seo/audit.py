@@ -440,6 +440,54 @@ def _check_engines(r: Report, pages: list[Page]) -> None:
         r.add("yandex-metrica", INFO, "нет счётчика Яндекс.Метрики (секрет YANDEX_METRICA_ID)")
 
 
+_ARTICLE_RE = re.compile(r"<article[^>]*>(.*?)</article>", re.DOTALL | re.IGNORECASE)
+_CTA_SECTION_RE = re.compile(r'<section class="cta-block".*?</section>', re.DOTALL | re.IGNORECASE)
+
+
+def _card_shingles(html: str, n: int = 6) -> set[tuple[str, ...]]:
+    """Extract lowercase word n-grams from card <article> excluding CTA buttons."""
+    m = _ARTICLE_RE.search(html)
+    body = m.group(1) if m else html
+    body = _CTA_SECTION_RE.sub(" ", body)
+    words = [w.lower() for w in _WORD.findall(_TAGS_RE.sub(" ", body))]
+    if len(words) < n:
+        return set()
+    return {tuple(words[i : i + n]) for i in range(len(words) - n + 1)}
+
+
+def _check_card_uniqueness(r: Report, pages: list[Page]) -> None:
+    """Detect templated/scaled boilerplate across card pages of the same language."""
+    by_lang: dict[str, list[tuple[str, set[tuple[str, ...]]]]] = {}
+    for p in pages:
+        if not _is_card(p.rel):
+            continue
+        lang = p.rel.split("/", 1)[0]
+        shingles = _card_shingles(p.html)
+        if shingles:
+            by_lang.setdefault(lang, []).append((p.rel, shingles))
+
+    for lang, entries in sorted(by_lang.items()):
+        if len(entries) < 4:
+            continue
+        doc_freq: dict[tuple[str, ...], int] = {}
+        for _, sh in entries:
+            for gram in sh:
+                doc_freq[gram] = doc_freq.get(gram, 0) + 1
+        ratios = [sum(1 for gram in sh if doc_freq[gram] >= 3) / len(sh) for _, sh in entries]
+        avg_ratio = sum(ratios) / len(ratios)
+        if avg_ratio >= 0.30:
+            r.add(
+                "content-uniqueness",
+                INFO,
+                f"{lang}: высокая доля шаблонного текста в картах (~{avg_ratio:.0%}) — "
+                f"обновите через python -m seo generate --langs {lang} --force с LLM",
+            )
+        else:
+            r.ok(
+                "content-uniqueness", f"{lang}: уникальность карт в норме (шаблон ~{avg_ratio:.0%})"
+            )
+
+
 def audit_dir(cfg: Config, site: Path) -> Report:
     """Аудит локальной сборки: всё с диска, быстрые проверки битых ссылок по файлам."""
     r = Report()
@@ -468,6 +516,7 @@ def audit_dir(cfg: Config, site: Path) -> Report:
     )
     _check_sitemap(r, pages, sitemap, cfg)
     _check_duplicates(r, pages)
+    _check_card_uniqueness(r, pages)
     _check_engines(r, pages)
     _check_links_dir(r, pages, site)
     css_files = list(site.rglob("*.css"))
