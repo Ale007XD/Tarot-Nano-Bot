@@ -224,7 +224,13 @@ async def _run_case(case: Case, model: str | None) -> str:
             0, 1, model=model, language=case.lang, question=case.question, spread_type=case.spread
         )
     for step in trace.steps:
-        if step.step_id == "llm_interpret" and step.output:
+        if step.step_id == "crisis_response" and isinstance(step.output, dict):
+            return str(step.output.get("message", ""))
+    for step in trace.steps:
+        if step.step_id == "enforce_safety" and step.output:
+            return str(step.output)
+    for step in trace.steps:
+        if step.step_id in ("llm_interpret", "llm_interpret_no_verdict") and step.output:
             return str(step.output)
     raise RuntimeError(f"no interpretation, status={trace.status}: {trace.error}")
 

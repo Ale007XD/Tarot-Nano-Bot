@@ -22,6 +22,11 @@ from bot.services.tarot_prompts import (
     sanitize_question,
 )
 from bot.tools.balance_tools import charge_free_spread, check_balance
+from bot.tools.safety_tools import (
+    build_crisis_response,
+    classify_question_safety,
+    enforce_no_verdict_output,
+)
 from bot.tools.storage_tools import (
     build_card_of_day_save_params,
     build_full_reading_save_params,
@@ -43,6 +48,9 @@ def _build_vm(model: str | None = None) -> ExecutionVM:
         "draw_custom_spread": draw_custom_spread,
         "check_balance": check_balance,
         "charge_free_spread": charge_free_spread,
+        "classify_question_safety": classify_question_safety,
+        "build_crisis_response": build_crisis_response,
+        "enforce_no_verdict_output": enforce_no_verdict_output,
         "build_card_of_day_save_params": build_card_of_day_save_params,
         "build_full_reading_save_params": build_full_reading_save_params,
         "build_spread_save_params": build_spread_save_params,

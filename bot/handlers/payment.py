@@ -881,6 +881,7 @@ async def process_successful_payment(message: Message) -> None:
         await _handle_failed_delivery(message, user_id, username, charge_id, amount_stars, lang)
         return
 
+    crisis_message: str | None = None
     cards_text = ""
     card_files: list[str] = []
     interpretation = ""
@@ -889,17 +890,32 @@ async def process_successful_payment(message: Message) -> None:
         for step in steps:
             step_id = getattr(step, "step_id", "") or getattr(step, "id", "")
             out = getattr(step, "output", None)
-            if step_id == "draw_spread" and isinstance(out, dict):
+            if isinstance(out, dict) and (
+                step_id == "crisis_response" or out.get("action") == "CRISIS_SUPPORT"
+            ):
+                crisis_message = str(out.get("message", "")).strip() or None
+            elif step_id == "draw_spread" and isinstance(out, dict):
                 cards_text = str(out.get("cards_text", ""))
                 _cfs = out.get("card_files")
                 if isinstance(_cfs, list):
                     card_files = [str(f) for f in _cfs]
-            elif step_id == "llm_interpret" and isinstance(out, str):
+            elif step_id == "enforce_safety" and isinstance(out, str):
                 interpretation = out
-            elif step_id == "llm_interpret" and isinstance(out, dict):
-                interpretation = str(out.get("output", out.get("text", "")))
+            elif step_id in ("llm_interpret", "llm_interpret_no_verdict") and isinstance(out, str):
+                if not interpretation:
+                    interpretation = out
+            elif step_id in ("llm_interpret", "llm_interpret_no_verdict") and isinstance(out, dict):
+                if not interpretation:
+                    interpretation = str(out.get("output", out.get("text", "")))
     except Exception as e:
         logging.error(f"[Payment] trace extraction failed: {e}")
+
+    if crisis_message:
+        await _safe_clear_pending_question(user_id)
+        await _safe_log_event(user_id, "safety_crisis_redirect", meta=payload.sku)
+        await _safe_answer(message, crisis_message)
+        await _handle_failed_delivery(message, user_id, username, charge_id, amount_stars, lang)
+        return
 
     trace_hash = get_trace_hash(resumed)
     resumed_id = str(getattr(resumed, "trace_id", ""))

@@ -216,6 +216,22 @@ def _extract_card_of_day(trace: object) -> tuple[str, str, str | None] | None:
         return None
 
 
+def _extract_crisis_message(trace: object) -> str | None:
+    try:
+        for step in getattr(trace, "steps", []):
+            step_id = getattr(step, "step_id", "") or getattr(step, "id", "")
+            out = getattr(step, "output", None)
+            if isinstance(out, dict) and (
+                step_id == "crisis_response" or out.get("action") == "CRISIS_SUPPORT"
+            ):
+                msg = str(out.get("message", "")).strip()
+                if msg:
+                    return msg
+        return None
+    except Exception:
+        return None
+
+
 def _extract_full_reading(trace: object) -> tuple[str, str, list[str]] | None:
     try:
         steps = getattr(trace, "steps", [])
@@ -230,10 +246,14 @@ def _extract_full_reading(trace: object) -> tuple[str, str, list[str]] | None:
                 _cfs = out.get("card_files")
                 if isinstance(_cfs, list):
                     card_files = [str(f) for f in _cfs]
-            elif step_id == "llm_interpret" and isinstance(out, str):
+            elif step_id == "enforce_safety" and isinstance(out, str):
                 interpretation = out
-            elif step_id == "llm_interpret" and isinstance(out, dict):
-                interpretation = str(out.get("output", out.get("text", "")))
+            elif step_id in ("llm_interpret", "llm_interpret_no_verdict") and isinstance(out, str):
+                if not interpretation:
+                    interpretation = out
+            elif step_id in ("llm_interpret", "llm_interpret_no_verdict") and isinstance(out, dict):
+                if not interpretation:
+                    interpretation = str(out.get("output", out.get("text", "")))
         if cards_text or interpretation:
             return cards_text, interpretation, card_files
         return None
@@ -663,6 +683,13 @@ async def _execute_full_reading_inner(
         return
 
     status = str(getattr(trace, "status", "")).upper()
+
+    crisis_message = _extract_crisis_message(trace)
+    if crisis_message:
+        await _safe_clear_pending_question(user_id)
+        await _safe_log_event(user_id, "safety_crisis_redirect", meta=spec.key)
+        await _safe_answer(target_message, crisis_message)
+        return
 
     _payment_required = False
     for _s in getattr(trace, "steps", []):

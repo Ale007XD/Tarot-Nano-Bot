@@ -12,6 +12,13 @@ from bot.services.model_tiers import model_for_sku
 from bot.services.prompt_style import clean_llm_output, sections_block, system_prompt
 from bot.services.spreads import SPREAD_FOLLOWUP, spread_display_name
 from bot.services.tarot_prompts import language_instruction, normalize_lang, sanitize_question
+from bot.tools.safety_tools import (
+    CATEGORY_CRISIS,
+    CATEGORY_NO_VERDICT,
+    build_crisis_response,
+    classify_question_safety,
+    enforce_no_verdict_output,
+)
 from bot.tools.tarot_tools import CARD_FILES, FULL_DECK
 
 _RNG = secrets.SystemRandom()
@@ -90,6 +97,7 @@ def build_followup_prompt(
     clarifier_card: str,
     question: str | None,
     language: str = "en",
+    safety_override: dict[str, Any] | None = None,
 ) -> str:
     """Build a prompt interpreting the clarifying card in the context of the parent spread."""
     norm_lang = normalize_lang(language)
@@ -111,6 +119,14 @@ def build_followup_prompt(
     )
     interp_block = interp_trimmed or "(unavailable)"
 
+    if safety_override and safety_override.get("category") == CATEGORY_NO_VERDICT:
+        instructions_block = (
+            f"Safety boundary (enforced by runtime): {safety_override.get('domain_guidance', '')}\n\n"
+            f"{safety_override.get('safe_instructions', '')}"
+        )
+    else:
+        instructions_block = sections_block("followup", norm_lang)
+
     return (
         "Provide a focused 1-card clarifying follow-up interpretation for the seeker's previous spread.\n\n"
         f"Previous Spread Type: {spread_label}\n"
@@ -124,7 +140,7 @@ def build_followup_prompt(
         "Write ~150-230 words connecting this new clarifying card directly to the previous spread "
         "and the seeker's question. If the card is marked (Reversed), interpret its inward lesson, "
         "delay, shadow aspect, or block thoughtfully — never as doom.\n\n"
-        f"{sections_block('followup', norm_lang)}\n\n"
+        f"{instructions_block}\n\n"
         f"Respond strictly in {language_instruction(norm_lang)}."
     )
 
@@ -139,6 +155,14 @@ async def generate_followup_reading(
     language: str = "en",
 ) -> str:
     """Call multi-provider LLM client to interpret the clarifying card."""
+    safety = classify_question_safety(
+        question=sanitize_question(question),
+        language=language,
+        spread_type=SPREAD_FOLLOWUP,
+    )
+    if safety["category"] == CATEGORY_CRISIS:
+        return str(build_crisis_response(language=language)["message"])
+
     prompt = build_followup_prompt(
         parent_spread=parent_spread,
         parent_cards=parent_cards,
@@ -146,6 +170,7 @@ async def generate_followup_reading(
         clarifier_card=clarifier_card,
         question=question,
         language=language,
+        safety_override=safety,
     )
     response = await llm_client.chat_with_fallback(
         model=model_for_sku(SPREAD_FOLLOWUP),
@@ -157,4 +182,11 @@ async def generate_followup_reading(
     text = clean_llm_output(response.content)
     if not text:
         raise RuntimeError("Empty follow-up interpretation")
+    if safety["category"] == CATEGORY_NO_VERDICT:
+        text = enforce_no_verdict_output(
+            text,
+            category=CATEGORY_NO_VERDICT,
+            domain=str(safety.get("domain", "")),
+            language=language,
+        )
     return text
