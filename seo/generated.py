@@ -49,6 +49,7 @@ _REQUIRED = {
     "special": {"page", "lang", "generated_at", "intro", "body", "meta_title", "meta_description"},
 }
 _ID_KEY = {"cards": "card", "spreads": "spread", "guides": "guide", "special": "page"}
+_OPTIONAL_CARD_FIELDS = {"love", "career", "advice", "combinations"}
 
 
 def validate(kind: str, data: Any) -> list[str]:
@@ -61,7 +62,8 @@ def validate(kind: str, data: Any) -> list[str]:
     missing = _REQUIRED[kind] - set(data)
     if missing:
         errs.append(f"нет ключей {sorted(missing)}")
-    extra = set(data) - _REQUIRED[kind] - {"faq"}
+    allowed_extra = {"faq"} | (_OPTIONAL_CARD_FIELDS if kind == "cards" else set())
+    extra = set(data) - _REQUIRED[kind] - allowed_extra
     if extra:
         errs.append(f"лишние ключи {sorted(extra)}")
     idv = data.get(_ID_KEY[kind])
@@ -73,6 +75,12 @@ def validate(kind: str, data: Any) -> list[str]:
         v = data.get(key)
         if not isinstance(v, str) or not v.strip():
             errs.append(f"{key}: непустая строка")
+    if kind == "cards":
+        for key in _OPTIONAL_CARD_FIELDS:
+            if key in data:
+                v = data.get(key)
+                if not isinstance(v, str) or not v.strip():
+                    errs.append(f"{key}: непустая строка")
     if kind != "cards":
         body = data.get("body")
         if not (

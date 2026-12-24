@@ -134,12 +134,33 @@ def card_body(cfg: dict[str, Any], lang: str, card_slug_: str, note: dict[str, A
         f"<h2>{esc(cc['scene'])}</h2><p>{esc(note['scene'])}</p>",
         f'<div class="dish"><h2>{esc(cc["upright"])}</h2><p>{esc(note["upright"])}</p></div>',
         f'<div class="dish"><h2>{esc(cc["reversed"])}</h2><p>{esc(note["reversed"])}</p></div>',
-        f'<section class="cta-block"><h2>{esc(cc["try_title"])}</h2><p class="note">{esc(cc["pick_note"])}</p>'
-        f'<div class="cta-row">{picks}</div>'
-        f'<div class="cta-row"><a class="btn" href="{esc(site_link)}"><span>{esc(cc["in_bot"])}</span>{_ICONS["arrow"]}</a></div></section>',
-        f'<p class="note">{esc(cc["more"])}: {more_cards} · <a href="{spreads_link}">{esc(cc["spreads_title"])}</a> · '
-        f'<a href="{back}">{esc(cc["back"])}</a></p>',
     ]
+    for field in ("love", "career", "advice", "combinations"):
+        text = note.get(field)
+        if isinstance(text, str) and text.strip():
+            blocks.append(f"<h2>{esc(cc[field])}</h2><p>{esc(text)}</p>")
+    faq_items = note.get("faq")
+    if isinstance(faq_items, list) and faq_items:
+        faq_html = "".join(
+            f"<details><summary><span>{esc(i['q'])}</span>{_ICONS['plus']}</summary>"
+            f"<p>{esc(i['a'])}</p></details>"
+            for i in faq_items
+            if isinstance(i, dict) and i.get("q") and i.get("a")
+        )
+        if faq_html:
+            blocks.append(
+                f'<section id="faq"><h2>{esc(cc["faq_title"])}</h2>'
+                f'<div class="faq-list">{faq_html}</div></section>'
+            )
+    blocks.extend(
+        [
+            f'<section class="cta-block"><h2>{esc(cc["try_title"])}</h2><p class="note">{esc(cc["pick_note"])}</p>'
+            f'<div class="cta-row">{picks}</div>'
+            f'<div class="cta-row"><a class="btn" href="{esc(site_link)}"><span>{esc(cc["in_bot"])}</span>{_ICONS["arrow"]}</a></div></section>',
+            f'<p class="note">{esc(cc["more"])}: {more_cards} · <a href="{spreads_link}">{esc(cc["spreads_title"])}</a> · '
+            f'<a href="{back}">{esc(cc["back"])}</a></p>',
+        ]
+    )
     return f'<main class="wrap"><article><h1>{esc(h1)}</h1>' + "".join(blocks) + "</article></main>"
 
 

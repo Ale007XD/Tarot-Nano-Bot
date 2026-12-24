@@ -24,14 +24,93 @@ from seo.config import load as load_config
 logger = logging.getLogger(__name__)
 
 
+def _trim_meta(text: str, limit: int) -> str:
+    """Trim meta title/description cleanly at a word boundary without cutting mid-word."""
+    cleaned = " ".join(text.split())
+    if len(cleaned) <= limit:
+        return cleaned
+    cut = cleaned[: limit - 1].rsplit(" ", 1)[0].rstrip(" ,;:-—")
+    return (cut + ".") if cut and cut[-1] not in ".!?" else cut
+
+
+def _card_arcana_context_en(name: str) -> tuple[str, str, str]:
+    """Return (arcana_label, suit_focus, pair_hint) tailored to the card's suit or Major Arcana."""
+    if " of Wands" in name:
+        return (
+            "Minor Arcana (Wands, Fire)",
+            "initiative, momentum, creative ambition, and personal drive",
+            "Alongside Cups it turns feeling into visible action; beside Pentacles it asks for a realistic pace; next to Swords it sharpens bold ideas into clear decisions.",
+        )
+    if " of Cups" in name:
+        return (
+            "Minor Arcana (Cups, Water)",
+            "emotion, attachment, intuition, and closeness between people",
+            "Paired with Wands it adds warmth and initiative to feelings; beside Swords it tests whether heart and facts align; next to Pentacles it grounds affection in steady everyday care.",
+        )
+    if " of Swords" in name:
+        return (
+            "Minor Arcana (Swords, Air)",
+            "clarity, boundaries, honest speech, and mental tension",
+            "Beside Cups it balances emotion with clear thinking; next to Pentacles it turns analysis into a concrete plan; paired with Wands it accelerates a decisive conversation or move.",
+        )
+    if " of Pentacles" in name:
+        return (
+            "Minor Arcana (Pentacles, Earth)",
+            "tangible work, daily habits, reliability, and material resources",
+            "Alongside Wands it gives energy a durable form; beside Cups it turns care into dependable support; next to Swords it helps weigh practical trade-offs without guesswork.",
+        )
+    return (
+        "Major Arcana",
+        "a wider turning point, core values, and long-term direction",
+        "When surrounded by Minor Arcana cards, this Major Arcana sets the main theme of the spread while neighboring cards show the concrete area of daily life where it plays out.",
+    )
+
+
 def template_card_en(card: Card) -> dict[str, Any]:
-    """EN-страница карты без LLM: детерминированно из полей card_notes.json."""
+    """EN-страница карты без LLM: детерминированно из полей card_notes.json + контексты и FAQ."""
     name = card.name
-    meta_title = f"{name}: tarot card meaning, upright and reversed"[:70]
-    meta_description = (
-        f"Upright: {card.upright}. Reversed: {card.reversed_}. "
-        "Scene notes from the Rider-Waite artwork and a free reading in Telegram."
-    )[:175]
+    arcana_label, suit_focus, pair_hint = _card_arcana_context_en(name)
+    meta_title = _trim_meta(f"{name}: Tarot Card Meaning, Upright & Reversed", 64)
+    meta_description = _trim_meta(
+        f"{name} tarot meaning. Upright: {card.upright}. Reversed: {card.reversed_}. "
+        f"Rider-Waite imagery, love, career, advice, and FAQ.",
+        165,
+    )
+    love = (
+        f"In love and relationship readings, {name} upright highlights {card.upright}. "
+        f"Because this card belongs to the {arcana_label}, it points toward {suit_focus} in how two people "
+        f"relate and communicate. Reversed, it draws attention to {card.reversed_} — a signal to slow down, "
+        f"check assumptions openly, and speak plainly rather than reading silence as certainty."
+    )
+    career = (
+        f"For career, study, and practical decisions, {name} upright reflects {card.upright}. "
+        f"Look closely at where {suit_focus} can move your current task forward without overpromising. "
+        f"Reversed, it flags {card.reversed_}, inviting you to review commitments, clarify expectations, "
+        f"and adjust the plan before investing more time or resources."
+    )
+    advice = (
+        f"When {name} appears as advice, use the visual anchor of the Rider-Waite scene to stay grounded. "
+        f"Lean into {card.upright}, while watching for the shadow side of {card.reversed_}. "
+        f"Pick one small, concrete action you can test in real life this week rather than waiting for an ideal sign."
+    )
+    combinations = (
+        f"In a three-card Past / Present / Future or Choice A / B spread, {name} frames the position through "
+        f"{card.upright} (or {card.reversed_} when reversed). {pair_hint}"
+    )
+    faq = [
+        {
+            "q": f"What does {name} mean upright in a Tarot reading?",
+            "a": f"Upright, {name} points to {card.upright}. In the Rider-Waite deck it belongs to the {arcana_label} and speaks directly to {suit_focus}.",
+        },
+        {
+            "q": f"What does {name} reversed mean?",
+            "a": f"Reversed, {name} is not doom or a fixed sentence; it indicates {card.reversed_}, showing a delay, an inner block, or a habit worth revisiting.",
+        },
+        {
+            "q": f"How should I read {name} in a Yes or No spread?",
+            "a": f"In a Yes / No spread, {name} upright leans toward its core theme ({card.upright}), while reversed suggests pausing around {card.reversed_}. For high-stakes medical, legal, or financial choices, cards cannot replace real-world facts or qualified advice.",
+        },
+    ]
     return {
         "card": card.slug,
         "lang": "en",
@@ -39,6 +118,11 @@ def template_card_en(card: Card) -> dict[str, Any]:
         "scene": card.scene,
         "upright": card.upright,
         "reversed": card.reversed_,
+        "love": love,
+        "career": career,
+        "advice": advice,
+        "combinations": combinations,
+        "faq": faq,
         "meta_title": meta_title,
         "meta_description": meta_description,
     }

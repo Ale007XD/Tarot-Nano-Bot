@@ -82,7 +82,7 @@ def _thin_limit(rel: str) -> int:
     if rel.endswith("terms.html") or rel.endswith("privacy.html"):
         return 100
     if _is_card(rel):
-        return 110  # справочник: сцена + два значения — эталонная страница словаря
+        return 250  # расширенная страница карты: сцена, положения, контексты, сочетания и FAQ
     if _is_content(rel):
         return 150  # v1-посев; P2-обогащение поднимет планку
     if re.match(r"^[a-z]{2}/(cards|spreads|guides)/index\.html$", rel):
@@ -296,7 +296,7 @@ def check_page(r: Report, page: Page, cfg: Config | None) -> None:
             r.add("json-ld", WARN, "на контентной странице нет Article", rel)
         if "BreadcrumbList" not in types:
             r.add("json-ld", INFO, "нет BreadcrumbList", rel)
-        if "FAQPage" not in types and not _is_card(rel):  # у карт FAQ не предусмотрен схемой
+        if "FAQPage" not in types:
             r.add("json-ld", INFO, "нет FAQPage (есть FAQ в контенте?)", rel)
     # — веса и скрипты
     size_kb = len(html.encode()) / 1024
