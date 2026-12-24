@@ -78,7 +78,7 @@ API не отдаёт анонимизированные (редкие) запр
 ## Схема кэша `site/generated/<тип>/<lang>/<слаг>.json`
 
 ```
-cards:   {"card", "lang", "generated_at", "scene", "upright", "reversed", "meta_title", "meta_description", "faq"?}
+cards:   {"card", "lang", "generated_at", "scene", "upright", "reversed", "meta_title", "meta_description", "love"?, "career"?, "advice"?, "combinations"?, "faq"?}
 spreads: {"spread", "lang", "generated_at", "intro", "body[]", "meta_title", "meta_description"}
 guides:  {"guide", ...}
 special: {"page", ...}          # сезонная страница arcana-2027

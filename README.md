@@ -133,17 +133,18 @@ Tarot-Nano-Bot/
 │   │   ├── reminder_scheduler.py    # Фоновый планировщик утренних напоминаний, вечернего чек-ина и 48ч триггера
 │   │   ├── story_card.py            # Рендер 9:16 PNG-карточек (Карта дня, Аркан 2027 и Weekly Tarot Wrapped)
 │   │   ├── rate_limit.py            # Per-user in-flight lock и sliding-window rate-limit
-│   │   ├── ops.py                   # WAL-снапшоты SQLite (/getdb) и RotatingFileHandler (bot.log)
+│   │   ├── ops.py                   # WAL-снапшоты SQLite (/getdb с очисткой ключей) и RotatingFileHandler (bot.log)
+│   │   ├── secrets.py               # Fernet-шифрование API-ключей провайдеров в SQLite (DB_ENCRYPTION_KEY)
 │   │   ├── broadcast.py             # Фоновые сегментированные рассылки с backoff 429 и отменой
 │   │   ├── tarot_prompts.py         # Темы раскладов и санитизация вопросов пользователя
 │   │   └── tarot_engine.py          # Загрузка карт из локальных ассетов
-│   ├── tools/                       # Детерминированные инструменты колоды, баланса и сохранения
+│   ├── tools/                       # Детерминированные инструменты колоды, баланса, сохранения и runtime safety gate (safety_tools.py)
 │   └── observatory/                 # Аналитика конверсии и состояний рантайма
 ├── assets/cards/                    # Изображения 78 карт Райдера–Уэйта
 ├── site/                            # Статический сайт (RU/EN): контент, кэш страниц, сборка на GitHub Pages
 │   ├── config.json                  # Бренд, юзернейм бота, канал, URL, ключ IndexNow
 │   ├── content/{ru,en}.json         # Тексты интерфейса сайта, лендинг, legal, FAQ
-│   ├── generated/                   # Кэш контентных страниц: карты/расклады/гайды/arcana-2027 (коммитится)
+│   ├── generated/                   # Кэш контентных страниц: 78×2 карт, расклады, гайды, arcana-2027 (коммитится)
 │   ├── static/                      # style.css, favicon, og.png
 │   └── app/… (собирается из docs/)   # Лаунчер Mini App живёт в сборке на /app/
 ├── seo/                             # SEO-движок: generate/enhance/keywords/audit/rank/report/indexnow (см. seo/README.md)
@@ -153,7 +154,7 @@ Tarot-Nano-Bot/
 ├── scripts/autopost.py              # Пост в канал из опубликованного контента (approval post:ok)
 ├── scripts/deploy.sh                # Ручной деплой на сервере с бэкапом БД и откатом (--rollback)
 ├── scripts/ai/                      # LLM-клиент и announce (релизные объявления)
-├── tests/                           # Unit- и интеграционные тесты (pytest + моки LLM)
+├── tests/                           # Unit- и интеграционные тесты (pytest + моки LLM, safety gate, security hardening, SEO audit)
 ├── .github/workflows/               # ci, pages, seo, seo-generate, autopost, announce, snapshot
 ├── Dockerfile                       # Контейнерный образ
 ├── docker-compose.yml               # Docker Compose (том ./data-new:/app/data + healthcheck)
@@ -163,15 +164,18 @@ Tarot-Nano-Bot/
 
 ### 🌐 Сайт и SEO-конвейер
 
-Статический RU/EN-сайт (`https://destinyoracle.top`) — справочник 78 карт с разбором
-сцены Райдера—Уэйта (EN — из `card_notes.json` шаблоном, RU — LLM-адаптацией, первые 22
-Старших Аркана уже в кэше), страницы раскладов и руководств, сезонная `/arcana-2027`.
+Статический RU/EN-сайт (`https://destinyoracle.top`) — полный справочник всех **78 карт**
+колоды Райдера—Уэйта на обоих языках (**156 страниц карт**, двусторонний `hreflang` по всей
+колоде): сцена, прямое и перевёрнутое положения, разделы «Любовь и отношения», «Работа и дела»,
+«Совет карты», «В сочетаниях и раскладах» и блок FAQ с разметкой **`FAQPage` JSON-LD**
+(~490–615 слов на страницу, порог `thin-content` для карт в `seo/audit.py` — `250` слов), а также
+страницы раскладов, руководств и сезонная `/arcana-2027`.
 Сборка: `pages.yml` (тесты → build → enhance → аудит, критика роняет деплой → Pages → IndexNow).
 Диплинки с метками `src_seo_*`/`pick_*` атрибутируются существующим `attribution.py` (`/sources`,
 `/funnel`). Автопостинг в `@destiny_oracle_channel` — `autopost.yml` (вт/пт 12:00 Хошимин):
-черновик админу в ЛС, публикация по кнопке `post:ok` (bot/handlers/admin.py, нужен
-`CHANNEL_ID`). Новые RU-карты — `seo-generate.yml` (результат приходит PR-ом). Подробности:
-`seo/README.md`.
+черновик админу в ЛС, публикация по кнопке `post:ok` (`bot/handlers/admin.py`, нужен
+`CHANNEL_ID`). Генерация/обновление кэша карт — `seo-generate.yml` (результат приходит PR-ом).
+Подробности: `seo/README.md`.
 
 ---
 
