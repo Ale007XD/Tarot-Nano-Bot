@@ -84,7 +84,7 @@ def _thin_limit(rel: str) -> int:
     if _is_card(rel):
         return 250  # расширенная страница карты: сцена, положения, контексты, сочетания и FAQ
     if _is_content(rel):
-        return 150  # v1-посев; P2-обогащение поднимет планку
+        return 250  # полноценные авторские страницы раскладов, руководств и сезонного прогноза
     if re.match(r"^[a-z]{2}/(cards|spreads|guides)/index\.html$", rel):
         return 60  # хаб-страница навигации
     if rel.endswith("index.html"):

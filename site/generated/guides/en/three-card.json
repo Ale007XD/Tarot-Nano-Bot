@@ -1,13 +1,28 @@
 {
- "guide": "three-card",
- "lang": "en",
- "generated_at": "2026-12-20",
- "intro": "The three-card spread is our most used format. Here is how to read it without collapsing into three separate cards.",
+ "generated_at": "2026-12-26",
+ "meta_title": "How to Read a Three-Card Tarot Spread — Step-by-Step",
+ "meta_description": "Learn how to connect Past, Present, and Future cards into one coherent story: spotting Major Arcana weight, suit balance, and visual cues in Rider-Waite.",
+ "intro": "Three cards are the cleanest way to read a living story — cause, active tension, and likely trajectory — instead of isolated dictionary definitions.",
  "body": [
-  "Read it as a chain. The past answers 'from where', the present 'where the choice sits', the future 'where the theme drifts on the current course'. The meaning lives in the transitions between positions.",
-  "If a card seems 'not about that' — it is not a broken spread; it is a sign that the topic currently lives somewhere else than you assumed. That shift is often the most useful part of the reading.",
-  "To practise: pick one topic, up to 300 characters, and run the spread in the bot — free. Then see the Yes/No page when you need a short answer instead of a picture."
+  "Beginners often read a three-card spread as three separate definitions: card one means A, card two means B, card three means C. That misses the real power of a triplet, which lives in the transitions between cards — how the first scene sets up the second and what shifts by the third.",
+  "Before diving into single cards, scan the whole table. How many Major Arcana appeared? Two or three Majors (for example The Tower, Death, and The Star) signal a broad turning point rather than a routine week. Next, check the suits: heavy Cups point to emotion and closeness, Swords to thought and tough conversations, Wands to drive and pace, and Pentacles to tangible work and money.",
+  "Pay attention to where figures look and move in the Rider-Waite artwork. If the Present card faces left toward the Past — like the cloaked figure staring at spilled cups in Five of Cups — attention is still anchored in what was lost. When figures look right or advance forward (The Chariot, Three of Wands), energy is ready to move into the next stage.",
+  "Finish by distilling all three cards into one plain synthesis sentence and one or two realistic actions for the coming week. That exact structure — positions, synthesis, and grounded steps — is how the classic three-card spread works in Destiny Oracle."
  ],
- "meta_title": "How to Read a Three-Card Tarot Spread",
- "meta_description": "Three cards read as a chain: past-present-future as one story. A guide plus a free spread in a Telegram bot."
+ "faq": [
+  {
+   "q": "What other three-card layouts work besides Past, Present, Future?",
+   "a": "Popular alternatives include Situation / Obstacle / Advice, You / Partner / Bond, and Option A / Option B / Hidden Factor — which is built into the bot as the Choice A or B spread."
+  },
+  {
+   "q": "What does it mean when all three cards share the same suit?",
+   "a": "It highlights intense focus in one life area. Three Swords, for instance, suggest the situation is dominated by mental loops and words, and may benefit from grounding action (Pentacles) or warmth (Cups)."
+  },
+  {
+   "q": "How do I read a reversed card sitting in the middle position?",
+   "a": "A reversed card in Present points to an inner block, delay, or hesitation right now. Address that friction first before expecting the Future card's momentum to unfold cleanly."
+  }
+ ],
+ "guide": "three-card",
+ "lang": "en"
 }

@@ -164,8 +164,26 @@ def card_body(cfg: dict[str, Any], lang: str, card_slug_: str, note: dict[str, A
     return f'<main class="wrap"><article><h1>{esc(h1)}</h1>' + "".join(blocks) + "</article></main>"
 
 
+def _render_faq_section(note: dict[str, Any], heading: str) -> str:
+    """Render optional FAQ items as a <section id='faq'> accordion matching the landing page."""
+    faq_items = note.get("faq")
+    if not isinstance(faq_items, list) or not faq_items:
+        return ""
+    faq_html = "".join(
+        f"<details><summary><span>{esc(i['q'])}</span>{_ICONS['plus']}</summary>"
+        f"<p>{esc(i['a'])}</p></details>"
+        for i in faq_items
+        if isinstance(i, dict) and i.get("q") and i.get("a")
+    )
+    if not faq_html:
+        return ""
+    return (
+        f'<section id="faq"><h2>{esc(heading)}</h2><div class="faq-list">{faq_html}</div></section>'
+    )
+
+
 def spread_body(cfg: dict[str, Any], lang: str, slug: str, note: dict[str, Any]) -> str:
-    """Тело страницы расклада: механика, позиции, пример вопроса, CTA."""
+    """Тело страницы расклада: механика, позиции, пример вопроса, FAQ, CTA."""
     c = load_content(lang)
     sc = c["spreads"]
     bot = cfg["bot_username"]
@@ -183,11 +201,13 @@ def spread_body(cfg: dict[str, Any], lang: str, slug: str, note: dict[str, Any])
         for s in others
     )
     back = posixpath.relpath(f"{lang}/spreads/index.html", posixpath.dirname(path))
+    faq_block = _render_faq_section(note, c["faq"]["title"])
     blocks = [
         f'<p class="lede">{esc(note["intro"])}</p>',
         paras,
         f"<h2>{esc(sc['positions'])}</h2><ol>{positions}</ol>",
         f'<h2>{esc(sc["example_question"])}</h2><p class="note">{esc(spec["example"][lang])}</p>',
+        faq_block,
         f'<div class="cta-row"><a class="btn" href="{esc(site_link)}"><span>{esc(sc["in_bot"])}</span>{_ICONS["arrow"]}</a></div>',
         f'<p class="note">{esc(sc["more"])}: {more} · <a href="{back}">{esc(sc["back"])}</a></p>',
     ]
@@ -197,7 +217,7 @@ def spread_body(cfg: dict[str, Any], lang: str, slug: str, note: dict[str, Any])
 
 
 def guide_body(cfg: dict[str, Any], lang: str, slug: str, note: dict[str, Any]) -> str:
-    """Тело страницы руководства."""
+    """Тело страницы руководства с опциональным FAQ."""
     c = load_content(lang)
     gc = c["guides"]
     bot = cfg["bot_username"]
@@ -212,9 +232,11 @@ def guide_body(cfg: dict[str, Any], lang: str, slug: str, note: dict[str, Any]) 
         for s in others
     )
     back = posixpath.relpath(f"{lang}/guides/index.html", posixpath.dirname(path))
+    faq_block = _render_faq_section(note, c["faq"]["title"])
     blocks = [
         f'<p class="lede">{esc(note["intro"])}</p>',
         paras,
+        faq_block,
         f'<div class="cta-row"><a class="btn" href="{esc(site_link)}"><span>{esc(gc["in_bot"])}</span>{_ICONS["arrow"]}</a></div>',
         f'<p class="note">{esc(gc["more"])}: {more} · <a href="{back}">{esc(gc["back"])}</a></p>',
     ]
@@ -224,16 +246,18 @@ def guide_body(cfg: dict[str, Any], lang: str, slug: str, note: dict[str, Any]) 
 
 
 def special_body(cfg: dict[str, Any], lang: str, slug: str, note: dict[str, Any]) -> str:
-    """Тело сезонной страницы (аркана-2027): интро, абзацы, CTA в существующий сценарий бота."""
+    """Тело сезонной страницы (аркана-2027): интро, абзацы, FAQ, CTA в сценарий бота."""
     c = load_content(lang)
     sp = c["special"]
     bot = cfg["bot_username"]
     paras = "".join(f"<p>{esc(p)}</p>" for p in note["body"])
     site_link = f"https://t.me/{bot}?start=src_seo_{lang}_arcana2027"
     home = "index.html"
+    faq_block = _render_faq_section(note, c["faq"]["title"])
     blocks = [
         f'<p class="lede">{esc(note["intro"])}</p>',
         paras,
+        faq_block,
         f'<div class="cta-row"><a class="btn" href="{esc(site_link)}"><span>{esc(sp["in_bot"])}</span>{_ICONS["arrow"]}</a></div>',
         f'<p class="note"><a href="{home}">{esc(sp["back"])}</a></p>',
     ]

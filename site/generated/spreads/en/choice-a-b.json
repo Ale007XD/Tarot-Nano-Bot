@@ -1,13 +1,28 @@
 {
- "spread": "choice-a-b",
- "lang": "en",
- "generated_at": "2026-12-20",
- "intro": "Two options compared in three cards: option A, option B, and the hidden factor that shapes the choice.",
+ "generated_at": "2026-12-26",
+ "meta_title": "Choice A or B Tarot Spread (3 Cards) — Compare Paths",
+ "meta_description": "Three-card decision Tarot spread: compare Option A, Option B, and the Hidden Factor shaping your choice. Clear trade-offs and practical next steps.",
+ "intro": "When you face a concrete fork in the road, three cards lay out the gains and trade-offs of each path alongside the blind spot shaping your decision.",
  "body": [
-  "Describe the two options — 'stay or leave', 'this job or that one' — up to 300 characters. The bot lays out the positions: what stands behind A, what stands behind B, and what is not visible at first glance.",
-  "The hidden factor — the third card — is often the most useful part of the spread: the thing that keeps you from seeing the difference honestly.",
-  "The spread is free. The button below opens the bot; the link carries a source tag."
+  "The Choice A or B spread is built for real-world crossroads: taking a startup offer versus staying at a large company, relocating versus staying close to family, or launching a project now versus waiting a quarter. Instead of forcing a complex choice into yes or no, it places both options side by side.",
+  "The first card examines Option A — what that path offers and what it asks of your time, comfort, or focus. The second card does the same for Option B. The real differentiator is position three, the Hidden Factor: an unspoken motive, fear of loss, outside pressure, or blind spot that rarely makes it onto a pros-and-cons list.",
+  "For instance, if Option A draws The Fool (fresh open risk), Option B draws Ten of Pentacles (established security), and the Hidden Factor draws The Devil, the spread highlights that comfort or fear of letting go — not pure logic — is pulling the strings. The bot concludes with a direct comparison and two grounded steps to take before committing.",
+  "Name both concrete alternatives inside your question so the interpretation ties every card directly to your actual choices rather than generic paths."
  ],
- "meta_title": "Choice A vs B Tarot Spread — Two Options",
- "meta_description": "Three cards: option A, option B and the hidden factor between them. A free two-option tarot reading in a Telegram bot."
+ "faq": [
+  {
+   "q": "Will the Choice A or B spread tell me which option I must pick?",
+   "a": "No — the decision always stays yours. The spread clarifies trade-offs and surfaces hidden motives so you can choose with open eyes."
+  },
+  {
+   "q": "How should I phrase a Choice A or B question?",
+   "a": "Include both options explicitly in one sentence, such as 'Take the startup offer or stay at my current company for another year?'. Keep it to two clear paths per spread."
+  },
+  {
+   "q": "Can I use free credits for the Choice A or B spread?",
+   "a": "Yes. It works with your free reading balance, credit packs (3 or 10 readings), or a single purchase of 69 Telegram Stars."
+  }
+ ],
+ "spread": "choice-a-b",
+ "lang": "en"
 }

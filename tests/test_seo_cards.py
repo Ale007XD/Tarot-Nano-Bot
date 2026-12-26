@@ -221,8 +221,17 @@ def test_full_site_build_enhance_and_audit_zero_warnings(tmp_path: Path) -> None
         i.line for i in report.items if i.severity == audit.WARN
     ]
 
-    # Spot-check a Minor Arcana page in both languages for FAQPage JSON-LD and hreflang
-    for rel in ("en/cards/ace-of-wands/index.html", "ru/cards/ace-of-wands/index.html"):
+    # Spot-check card, spread, guide, and seasonal pages in both languages for FAQPage JSON-LD
+    for rel in (
+        "en/cards/ace-of-wands/index.html",
+        "ru/cards/ace-of-wands/index.html",
+        "en/spreads/yes-no/index.html",
+        "ru/spreads/love-deep/index.html",
+        "en/guides/how-to-ask/index.html",
+        "ru/guides/upright-vs-reversed/index.html",
+        "en/arcana-2027/index.html",
+        "ru/arcana-2027/index.html",
+    ):
         html = (out_dir / rel).read_text(encoding="utf-8")
         assert 'hreflang="ru"' in html
         assert 'hreflang="en"' in html

@@ -1,13 +1,28 @@
 {
- "spread": "yes-no",
- "lang": "en",
- "generated_at": "2026-12-20",
- "intro": "A quick Yes, No or Conditional answer from a single card: the key reason and one concrete step.",
+ "generated_at": "2026-12-26",
+ "meta_title": "Yes / No Tarot Spread (1 Card) — How It Works",
+ "meta_description": "One-card Rider-Waite Yes or No Tarot reading: how to phrase a clear question, how reversed cards work, and which topics stay verdict-free.",
+ "intro": "A single Rider-Waite card drawn for a crisp, focused answer to a closed question — grounded in concrete artwork imagery and one realistic next step.",
  "body": [
-  "The mechanics are simple: send a question that needs a clear answer — up to 300 characters. The bot draws one card and gives a decision, not an 'it depends'.",
-  "A reversed card in this spread is not a bad omen. It marks an inner lesson, a delay or an aspect worth knowing before you decide; the bot explains what it changes in the answer.",
-  "The spread is free. The button below opens the bot; the link carries a source tag, so the search funnel shows up in analytics."
+  "The Yes / No spread is designed for moments when you already understand the context and want a concise directional check: move forward now, wait, or adjust one condition first. The bot draws one card using a cryptographically secure random generator (CSPRNG) and structures the reply into three short sections: the direct verdict, how the card's imagery supports it, and one practical action.",
+  "In real Tarot practice, not every card reduces to a blunt yes or no. Upright action cards like The Chariot or Ace of Wands generally lean toward moving ahead, while reflective cards like Four of Swords or The Hanged Man often point to a conditional pause. A reversed card is never a doom sentence — it usually signals a delay, missing preparation, or an inner block worth clearing before you commit.",
+  "Safety boundaries are enforced at the llm-nano-vm runtime level, not just in prompts. If your question involves medical diagnoses, major investments or crypto, court cases, physical safety, or hidden actions such as cheating, the bot automatically switches out of verdict mode: it will not print YES or NO, and instead reflects your stance while pointing to real-world verification (a doctor, lawyer, financial adviser, or direct conversation).",
+  "For the sharpest reading, ask one specific question with a clear timeframe — 'Should I apply for this role this week?' works far better than a vague 'Will I be lucky?'. If a single card leaves a nuance open, you can pull a one-card clarifying follow-up right underneath the reading."
  ],
- "meta_title": "Yes / No Tarot Spread — One Card",
- "meta_description": "A quick yes, no or conditional answer from one tarot card: the key reason and a piece of advice. Free reading in a Telegram bot."
+ "faq": [
+  {
+   "q": "Can I try the Yes / No Tarot spread for free?",
+   "a": "Yes. New users receive a welcome free reading, and you can earn extra free credits through friend referrals or a 7-day daily-card streak. Without free credits, the format costs 29 Telegram Stars."
+  },
+  {
+   "q": "Why does the bot sometimes refuse to give a YES or NO verdict?",
+   "a": "Tarot cards cannot diagnose illness, guarantee investment returns, predict court rulings, or prove secret behaviour. On those topics, our runtime safety gate strips the verdict format and keeps the reading grounded in reflection and real-world checks."
+  },
+  {
+   "q": "Does a reversed card always mean No?",
+   "a": "No. A reversed card often means 'not yet' or 'yes, if you address one obstacle first'. Read the Card Meaning and Practical Advice sections to see what needs adjustment."
+  }
+ ],
+ "spread": "yes-no",
+ "lang": "en"
 }

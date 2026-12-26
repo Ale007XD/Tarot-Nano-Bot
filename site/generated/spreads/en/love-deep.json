@@ -1,13 +1,28 @@
 {
- "spread": "love-deep",
- "lang": "en",
- "generated_at": "2026-12-20",
- "intro": "A deep relationship reading in five cards: your feelings, their feelings, the bond, the obstacle and the near outlook.",
+ "generated_at": "2026-12-26",
+ "meta_title": "Deep Love Tarot Spread (5 Cards) — Relationship Map",
+ "meta_description": "Five-card relationship Tarot spread covering your feelings, your partner's stance, the core bond, main obstacle, and near outlook — without mind-reading.",
+ "intro": "A five-card relationship map that examines both sides of the bond, the repeating friction between you, and where the dynamic is heading.",
  "body": [
-  "Five positions: what you actually feel, what the other person feels, what is happening between you, what mainly blocks closeness, and where it is heading in the near term.",
-  "Reversed cards read as vulnerability or an emotional block, never as a verdict: the reading is gentle, with no doom-saying.",
-  "This is a paid deep reading — Telegram Stars. The button below opens the bot on the spread; payment help is /paysupport."
+  "When a relationship feels tangled in mixed signals, distance, or recurring arguments, a quick one-card pull rarely captures the full picture. The Deep Love spread breaks the dynamic into five clear positions: Your Feelings, Their Feelings, The Bond, Main Obstacle, and Near Outlook.",
+  "The first two cards look at both people separately — what you genuinely want or hold back, and the emotional signal coming from the other person. We keep strict ethical boundaries here: Their Feelings is never presented as mind-reading or proven fact about secret actions. It frames likely expectations and emotional tone that you can verify through honest dialogue.",
+  "Positions three and four — The Bond and Main Obstacle — usually deliver the sharpest clarity. Even when a warm card like Two of Cups anchors the connection, position four might reveal Five of Wands (competing priorities) or Two of Swords (avoiding tough talks). Position five, Near Outlook, shows how the bond develops if current patterns stay unchanged.",
+  "This premium format runs on a stronger reasoning tier (119 Telegram Stars) and produces a structured 350–450 word reading with two practical next steps. It works well for established couples, long-distance relationships, or sorting out tension after a pause."
  ],
- "meta_title": "Deep Love Tarot Reading — 5 Cards",
- "meta_description": "Five cards: your feelings, their feelings, the bond, the obstacle and the outlook. A deep love reading in a Telegram bot."
+ "faq": [
+  {
+   "q": "Can the 5-card Love spread tell me if my partner is cheating?",
+   "a": "No. Questions about another person's hidden actions trigger our no-verdict safety mode: Tarot reflects your worry and relationship dynamics, while facts can only come from real-world conversation."
+  },
+  {
+   "q": "Why is Deep Love Stars-only?",
+   "a": "It is a five-card deep synthesis routed to our premium LLM tier (119 Telegram Stars). Free credits and credit packs apply to Yes / No, Past / Present / Future, and Choice A or B."
+  },
+  {
+   "q": "Does Deep Love work for long-distance relationships or an ex?",
+   "a": "Yes. Share brief context in your question (up to 300 characters) so all five positions and the practical steps speak directly to your situation."
+  }
+ ],
+ "spread": "love-deep",
+ "lang": "en"
 }

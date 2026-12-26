@@ -1,13 +1,28 @@
 {
- "spread": "past-present-future",
- "lang": "en",
- "generated_at": "2026-12-20",
- "intro": "The classic three-card spread: the past as the source, the present as the point of choice, the future as a tendency.",
+ "generated_at": "2026-12-26",
+ "meta_title": "Past, Present, Future Tarot Spread (3 Cards)",
+ "meta_description": "Classic three-card Tarot reading: what Past, Present, and Future positions mean, how to read the timeline together, and how to ask a sharp question.",
+ "intro": "The classic three-card timeline reveals how a situation took shape, what drives it today, and where the current momentum leads if nothing changes.",
  "body": [
-  "Three positions are read together: the past shows where the situation came from, the present is where the choice sits now, the future is where the theme drifts if nothing changes.",
-  "Write the question in your own words, up to 300 characters. The more concrete the topic, the more specific each position reads — one card per position, plus the link between them.",
-  "The spread is free; a sample question sits lower on this page. The button opens the bot with a source tag."
+  "The Past / Present / Future spread is Tarot's most versatile three-card layout because it shows motion rather than a frozen snapshot. The first card traces the roots — past decisions, habits, or events that set up today's situation. The second card pinpoints the live nerve of the present: your active resource, tension, or turning point right now.",
+  "The third position (Future) is read as a likely trajectory rather than fixed fate. If a challenging card such as Ten of Wands or The Tower appears there, treat it as an early warning signal: you still have room to shed excess load or fix a shaky foundation before momentum carries it further.",
+  "What makes a three-card spread genuinely useful is the interplay between cards rather than three disconnected paragraphs. The bot injects editorial Rider-Waite scene notes for all three drawn cards and builds a unified synthesis plus two concrete, realistic steps. When your free balance is zero, a free Value-First preview shows your drawn cards and a first-card glimpse before any payment prompt.",
+  "Use this spread for relationships, career transitions, moving cities, creative plans, or a monthly check-in. You can pick a preset topic in one tap or type your own question up to 300 characters."
  ],
- "meta_title": "Three-Card Tarot Spread — Past, Present, Future",
- "meta_description": "Three cards: the past as the source, the present as the choice point, the future as a tendency. Free reading in a Telegram bot."
+ "faq": [
+  {
+   "q": "Does the Future card mean the outcome is guaranteed?",
+   "a": "No. It reflects where current habits and momentum are heading if nothing shifts. The practical value of the spread is spotting that trajectory early so you can make an intentional choice."
+  },
+  {
+   "q": "How much does a three-card reading cost?",
+   "a": "You can use a free reading credit (welcome bonus, referral reward, or 7-day streak) or pay 69 Telegram Stars. Discounted 3-reading and 10-reading packs are also available."
+  },
+  {
+   "q": "Can I pull an extra clarifying card after a three-card spread?",
+   "a": "Yes. Right below the reading you can draw a 1-card follow-up from the remaining 75 cards in the deck, interpreted directly in the context of your original spread."
+  }
+ ],
+ "spread": "past-present-future",
+ "lang": "en"
 }

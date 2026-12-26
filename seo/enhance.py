@@ -285,7 +285,7 @@ def _guide_pages(cfg: Config, site: Path) -> int:
     made = 0
     from scripts import build_site
 
-    for slug in generated.slugs("guides", "en") + generated.slugs("guides", "ru"):
+    for slug in dict.fromkeys(generated.slugs("guides", "en") + generated.slugs("guides", "ru")):
         for lang in cfg.langs:
             note = generated.load("guides", lang, slug)
             if not note:
@@ -309,6 +309,8 @@ def _guide_pages(cfg: Config, site: Path) -> int:
                 ),
                 render.schema_article(cfg, lang, title, note.get("meta_description", ""), path),
             ]
+            if note.get("faq"):
+                schemas.append(render.schema_faqpage_from(note["faq"]))
             page = render.chrome(
                 cfg,
                 lang,
@@ -329,7 +331,7 @@ def _special_pages(cfg: Config, site: Path) -> int:
     made = 0
     from scripts import build_site
 
-    for slug in generated.slugs("special", "en") + generated.slugs("special", "ru"):
+    for slug in dict.fromkeys(generated.slugs("special", "en") + generated.slugs("special", "ru")):
         for lang in cfg.langs:
             note = generated.load("special", lang, slug)
             if not note:
@@ -346,6 +348,8 @@ def _special_pages(cfg: Config, site: Path) -> int:
                 ),
                 render.schema_article(cfg, lang, title, note.get("meta_description", ""), path),
             ]
+            if note.get("faq"):
+                schemas.append(render.schema_faqpage_from(note["faq"]))
             page = render.chrome(
                 cfg,
                 lang,

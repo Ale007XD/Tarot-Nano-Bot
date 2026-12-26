@@ -1,13 +1,28 @@
 {
- "page": "arcana-2027",
- "lang": "en",
- "generated_at": "2026-12-20",
- "intro": "Which card carries you through 2027: a four-sphere spread — love and relationships, career and money, inner growth, and the turning point of the year.",
+ "generated_at": "2026-12-26",
+ "meta_title": "Your 2027 Tarot Arcana by Birth Date — Year Forecast",
+ "meta_description": "Calculate your personal Major Arcana for 2027 from your birth day and month (DD.MM): free 9:16 story poster and a 4-sphere forecast in Telegram.",
+ "intro": "Using only your birth day and month (DD.MM — no birth year asked or stored), calculate your personal Major Arcana for 2027 and discover the year's anchor theme.",
  "body": [
-  "The '2027 Year Forecast' spread reads the year across four positions: love and relationships; career and money; inner growth; the turning point of 2027. Each sphere is its own card, read for your question about the year.",
-  "The arcana of the year is a theme, not a verdict. Reversed cards in a yearly spread read as the inner lessons of the period; in our practice they never turn into 'a bad year'.",
-  "The spread already lives in the bot: the button below opens it with a source tag. Late December to mid-January is when the year question is asked most."
+  "Your personal Year Arcana connects your birth date with the 22 Major Arcana of the Rider-Waite deck: your day, month, and the digits of 2027 are reduced deterministically to a number from 1 to 22 (The Magician through The Fool). The same date always yields the exact same Major Arcana — consistent and verifiable.",
+  "Inside the Destiny Oracle Telegram bot (/arcana2027), the free step immediately reveals your 2027 Major Arcana, gives you a tailored teaser, and renders a 1080×1920 vertical story poster featuring the Rider-Waite artwork ready to save or share.",
+  "When you want the full roadmap, you can unlock the complete 4-sphere 2027 forecast right below the poster (199 Telegram Stars): the year's core tone, love and personal boundaries, career and steady financial moves, inner mindset shift, and the main turning point of 2027 with two concrete actions.",
+  "We never ask for your birth year and never write fatalistic predictions: think of your 2027 Arcana as a structured reflection map you can revisit across the year."
  ],
- "meta_title": "Your 2027 Arcana — Tarot Year Forecast by Four Spheres",
- "meta_description": "Which card carries you through 2027: love, career and money, inner growth, the turning point of the year. A yearly spread in a Telegram bot."
+ "faq": [
+  {
+   "q": "Do I need to enter my birth year to calculate my 2027 Arcana?",
+   "a": "No. Only your day and month (DD.MM, for example 14.05) are used. Your birth year is never requested or stored."
+  },
+  {
+   "q": "What is free and what is included in the paid 2027 forecast?",
+   "a": "Your 2027 Major Arcana calculation, personal teaser, and 9:16 story poster are completely free. The full forecast (199 Telegram Stars) covers four life spheres: love, career and money, inner growth, and your key turning point of 2027."
+  },
+  {
+   "q": "Will I get the same 2027 Arcana if I enter the same date again?",
+   "a": "Yes. The formula is completely deterministic, so the same day and month always map to the same Major Arcana for 2027."
+  }
+ ],
+ "page": "arcana-2027",
+ "lang": "en"
 }
